@@ -21,6 +21,8 @@ import { generatePrefixedId } from '../../utils/idGenerator';
 import { dbQueryCore } from '../../utils/dbQueryCore';
 import { sanitizeComment, sanitizePlainText } from '../../utils/sanitizer';
 import { motion, AnimatePresence } from 'motion/react';
+import { ReactionsBar } from '../ui/ReactionsBar';
+import { SvgReaction } from '../ui/SvgReaction';
 
 interface Comment {
   id: string;
@@ -223,6 +225,10 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
       } else {
         setNewComment('');
       }
+
+      window.dispatchEvent(new CustomEvent('aha_comment_submitted', { 
+        detail: { targetId, isReply: !!parentId } 
+      }));
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, 'comments');
     } finally {
@@ -654,35 +660,40 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
             )}
 
             {/* Actions bottom footer */}
-            <div className="mt-2.5 flex items-center justify-between flex-wrap gap-2">
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1 bg-[#0d0b14]/50 p-1 rounded-xl border border-[#3d2b4f]/30">
+            <div className="mt-3 flex items-center justify-between flex-wrap gap-2.5 pt-2 border-t border-[#231538]/60">
+              <div className="flex items-center gap-3 flex-wrap">
+                <div className="flex items-center gap-1 bg-[#120a1c] p-1 rounded-xl border border-[#2b1c3e]">
                   <button
                     onClick={() => handleVote(comment, 'up')}
                     disabled={!user}
-                    className={`p-1.5 rounded-lg transition-all ${hasUpvoted ? 'text-green-500 bg-green-500/10' : 'text-white/40 hover:text-green-500 hover:bg-green-500/5'}`}
+                    className={`p-1.5 rounded-lg transition-all ${hasUpvoted ? 'text-emerald-400 bg-emerald-500/15' : 'text-white/40 hover:text-emerald-400 hover:bg-emerald-500/10'}`}
                   >
-                    <ChevronUp size={18} />
+                    <ChevronUp size={16} />
                   </button>
-                  <span className={`text-xs font-black px-1.5 min-w-[1.5rem] text-center ${score > 0 ? 'text-green-500' : score < 0 ? 'text-red-500' : 'text-white/40'}`}>
+                  <span className={`text-xs font-black px-1.5 min-w-[1.5rem] text-center font-mono ${score > 0 ? 'text-emerald-400' : score < 0 ? 'text-rose-400' : 'text-white/40'}`}>
                     {score > 0 ? `+${score}` : score}
                   </span>
                   <button
                     onClick={() => handleVote(comment, 'down')}
                     disabled={!user}
-                    className={`p-1.5 rounded-lg transition-all ${hasDownvoted ? 'text-red-500 bg-red-500/10' : 'text-white/40 hover:text-red-500 hover:bg-red-500/5'}`}
+                    className={`p-1.5 rounded-lg transition-all ${hasDownvoted ? 'text-rose-400 bg-rose-500/15' : 'text-white/40 hover:text-rose-400 hover:bg-rose-500/10'}`}
                   >
-                    <ChevronDown size={18} />
+                    <ChevronDown size={16} />
                   </button>
+                </div>
+
+                {/* Live reactions on comment */}
+                <div className="scale-90 origin-left">
+                  <ReactionsBar targetId={comment.id} lang={lang} collectionName="commentReactions" />
                 </div>
               </div>
 
               {user && isVerified && (
                 <button
                   onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)}
-                  className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-white/40 hover:text-[#ff4d4d] transition-all px-3 py-2 rounded-xl hover:bg-[#ff4d4d]/10 border border-transparent hover:border-[#ff4d4d]/30"
+                  className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-white/50 hover:text-[#e04343] transition-all px-3 py-1.5 rounded-xl hover:bg-[#e04343]/10 border border-transparent hover:border-[#e04343]/30"
                 >
-                  <CornerDownRight size={14} className="opacity-80" />
+                  <CornerDownRight size={13} className="opacity-80" />
                   {t.reply || "Ответить"}
                 </button>
               )}
@@ -730,25 +741,25 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                       onChange={(e) => setReplyContent(e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, comment.id)}
                       placeholder={`${lang === 'ru' ? 'Написать ответ...' : 'Write a reply...'} (Enter для отправки)`}
-                      className="w-full bg-[#15101e]/30 border border-[#3d2b4f]/25 rounded-2xl p-4 pr-14 text-white/90 focus:outline-none focus:border-[#ff4d4d]/50 focus:bg-[#15101e]/50 transition-all resize-none min-h-[100px] text-sm font-medium"
+                      className="w-full bg-[#120a1c] border border-[#2b1c3e] rounded-2xl p-4 pr-14 text-white/90 focus:outline-none focus:border-[#e04343]/60 focus:bg-[#181126] transition-all resize-none min-h-[100px] text-sm font-medium"
                       maxLength={1000}
                     />
                     <button
                       type="submit"
                       disabled={!replyContent.trim() || isSubmitting}
-                      className="absolute bottom-4 right-4 p-2.5 bg-[#ff4d4d] text-[#15101e] rounded-xl disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#ff7a7a] hover:scale-105 active:scale-95 transition-all shadow-[0_0_15px_rgba(255,77,77,0.3)] border border-white/10"
+                      className="absolute bottom-4 right-4 p-2.5 bg-[#e04343] text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#ff5252] hover:scale-105 active:scale-95 transition-all shadow-[0_0_15px_rgba(224,67,67,0.3)] border border-white/10"
                     >
                       <Send size={14} />
                     </button>
                   </div>
 
                   {/* Toolbar inside reply form */}
-                  <div className="flex justify-between items-center bg-[#0d0b14]/40 px-3 py-2 rounded-xl border border-[#3d2b4f]/20">
-                    <div className="flex gap-1">
+                  <div className="flex justify-between items-center bg-[#120a1c] px-3 py-2 rounded-xl border border-[#2b1c3e]">
+                    <div className="flex gap-1 items-center">
                       <button
                         type="button"
                         onClick={() => insertTextFormat('bold', true)}
-                        className="p-1.5 text-white/40 hover:text-white rounded hover:bg-[#3d2b4f]/30"
+                        className="p-1.5 text-white/40 hover:text-white rounded hover:bg-[#2b1c3e]/50"
                         title="Bold"
                       >
                         <Bold size={13} />
@@ -756,7 +767,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                       <button
                         type="button"
                         onClick={() => insertTextFormat('italic', true)}
-                        className="p-1.5 text-white/40 hover:text-white rounded hover:bg-[#3d2b4f]/30"
+                        className="p-1.5 text-white/40 hover:text-white rounded hover:bg-[#2b1c3e]/50"
                         title="Italic"
                       >
                         <Italic size={13} />
@@ -764,11 +775,26 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                       <button
                         type="button"
                         onClick={() => insertTextFormat('code', true)}
-                        className="p-1.5 text-white/40 hover:text-white rounded hover:bg-[#3d2b4f]/30"
+                        className="p-1.5 text-white/40 hover:text-white rounded hover:bg-[#2b1c3e]/50"
                         title="Code block"
                       >
                         <Code size={13} />
                       </button>
+                    </div>
+
+                    {/* Quick Emojis inside reply */}
+                    <div className="flex gap-1 items-center">
+                      {['❤️', '🔥', '👍', '😂', '👑'].map((e) => (
+                        <button
+                          key={e}
+                          type="button"
+                          onClick={() => setReplyContent((prev) => prev + e)}
+                          className="p-1 hover:bg-[#25163a] rounded-lg transition-all"
+                          title={e}
+                        >
+                          <SvgReaction type={e} size={14} />
+                        </button>
+                      ))}
                     </div>
                   </div>
                 </form>
@@ -781,23 +807,23 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
   };
 
   return (
-    <div className="mt-12 pt-12 border-t border-[#15101e]/60">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
-        <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tighter uppercase flex items-center gap-3">
-          <MessageSquare className="text-[#ff4d4d] shrink-0" size={28} />
+    <div className="mt-12 pt-12 border-t border-[#231538]/60">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase flex items-center gap-3">
+          <MessageSquare className="text-[#e04343] shrink-0" size={26} />
           <span>{t.comments || "Комментарии"}</span>
-          <span className="bg-[#ff4d4d]/10 text-[#ff4d4d] text-base px-3 py-1 rounded-full border border-[#ff4d4d]/25 shadow-[0_0_15px_rgba(255,77,77,0.15)] font-mono">
+          <span className="bg-[#e04343]/10 text-[#e04343] text-sm px-3 py-0.5 rounded-full border border-[#e04343]/25 font-mono font-bold">
             {comments.length}
           </span>
         </h3>
 
         {/* Sorting Tabs */}
-        <div className="flex items-center gap-1.5 bg-[#0d0b14] border border-[#3d2b4f]/40 p-1 rounded-2xl w-fit">
+        <div className="flex items-center gap-1.5 bg-[#120a1c] border border-[#2b1c3e] p-1 rounded-2xl w-fit">
           <button
             onClick={() => setSortBy('newest')}
-            className={`flex items-center gap-1 px-4 py-2 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all ${
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all ${
               sortBy === 'newest' 
-                ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg' 
+                ? 'bg-[#e04343] text-white shadow-md' 
                 : 'text-white/40 hover:text-white/80'
             }`}
           >
@@ -806,9 +832,9 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
           </button>
           <button
             onClick={() => setSortBy('popular')}
-            className={`flex items-center gap-1 px-4 py-2 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all ${
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all ${
               sortBy === 'popular' 
-                ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg' 
+                ? 'bg-[#e04343] text-white shadow-md' 
                 : 'text-white/40 hover:text-white/80'
             }`}
           >
@@ -819,22 +845,22 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
       </div>
 
       {user ? (
-        <div className="mb-12 relative overflow-hidden rounded-[2rem] border border-[#3d2b4f]/20 bg-[#15101e]/15">
+        <div className="mb-10 relative overflow-hidden rounded-3xl border border-[#2b1c3e] bg-[#140c22]/50">
           {!isVerified && (
-            <div className="absolute inset-0 bg-[#0d0b14]/95 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-6 text-center">
-              <ShieldAlert size={36} className="text-[#ff4d4d] mb-2 animate-bounce" />
+            <div className="absolute inset-0 bg-[#0e0717]/95 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-6 text-center">
+              <ShieldAlert size={34} className="text-[#e04343] mb-2 animate-bounce" />
               <h5 className="text-white font-black uppercase tracking-wider text-xs mb-1">
                 {lang === 'ru' ? 'Требуется верификация аккаунта' : 'Account Verification Required'}
               </h5>
-              <p className="text-white/60 text-[10px] font-black uppercase tracking-widest max-w-sm mb-1 leading-relaxed">
+              <p className="text-white/60 text-[10px] font-bold uppercase tracking-wider max-w-sm mb-1 leading-relaxed">
                 {lang === 'ru' ? 'Для предотвращения спама и защиты сервиса, писать комментарии могут только подтвержденные пользователи.' : 'To prevent spam and keep the service safe, commenting is restricted to approved members.'}
               </p>
-              <p className="text-amber-400 text-[9px] font-black uppercase tracking-widest">
+              <p className="text-amber-400 text-[9px] font-bold uppercase tracking-wider">
                 {lang === 'ru' ? 'Обратитесь к администратору или модератору' : 'Please contact an administrator or moderator'}
               </p>
             </div>
           )}
-          <div className="p-5 sm:p-6 space-y-3">
+          <div className="p-4 sm:p-5 space-y-3">
             <form onSubmit={handleSubmit} className="space-y-3">
               <div className="relative group">
                 <textarea
@@ -842,74 +868,90 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                   onChange={(e) => setNewComment(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder={hasReachedLimit ? (t.commentLimitReached || "You have reached the comment limit") : (t.writeComment || "Написать комментарий... (Enter для отправки)")}
-                  className={`w-full bg-[#15101e]/30 border border-[#3d2b4f]/20 rounded-[2rem] p-5 sm:p-6 pr-16 text-white/90 focus:outline-none focus:border-[#ff4d4d]/50 focus:bg-[#15101e]/50 transition-all resize-none min-h-[140px] text-base font-medium shadow-inner ${hasReachedLimit ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`w-full bg-[#10081c] border border-[#2b1c3e] rounded-2xl p-4 sm:p-5 pr-16 text-white/90 focus:outline-none focus:border-[#e04343]/60 focus:bg-[#150e24] transition-all resize-none min-h-[120px] text-sm font-medium shadow-inner ${hasReachedLimit ? 'opacity-50 cursor-not-allowed' : ''}`}
                   maxLength={2000}
                   disabled={hasReachedLimit}
                 />
                 <button
                   type="submit"
                   disabled={!newComment.trim() || isSubmitting || hasReachedLimit}
-                  className="absolute bottom-6 right-6 p-3.5 sm:p-4 bg-[#ff4d4d] text-[#15101e] rounded-2xl disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#ff7a7a] hover:scale-105 active:scale-95 transition-all shadow-[0_0_20px_rgba(255,77,77,0.35)] border border-white/20"
+                  className="absolute bottom-5 right-5 p-3 bg-[#e04343] text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#ff5252] hover:scale-105 active:scale-95 transition-all shadow-[0_0_15px_rgba(224,67,67,0.3)] border border-white/10"
                 >
-                  <Send size={18} />
+                  <Send size={16} />
                 </button>
               </div>
 
             {/* Input helpers and toolbars */}
             {!hasReachedLimit && (
-              <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-[#15101e]/50 border border-[#3d2b4f]/30 px-5 py-3 rounded-2xl">
-                <div className="flex gap-2 items-center flex-wrap">
-                  <span className="text-[10px] font-black uppercase text-white/30 tracking-widest mr-1">{lang === 'ru' ? 'Форматирование:' : 'Format:'}</span>
+              <div className="flex flex-col sm:flex-row gap-2.5 items-center justify-between bg-[#10081c] border border-[#2b1c3e] px-4 py-2.5 rounded-xl">
+                <div className="flex gap-1.5 items-center flex-wrap">
+                  <span className="text-[10px] font-black uppercase text-white/30 tracking-wider mr-1">{lang === 'ru' ? 'Формат:' : 'Format:'}</span>
                   <button
                     type="button"
                     onClick={() => insertTextFormat('bold')}
-                    className="p-2 text-white/50 hover:text-white rounded-xl bg-[#0d0b14]/50 border border-[#3d2b4f]/20 hover:border-white/20 transition-all"
+                    className="p-1.5 text-white/50 hover:text-white rounded-lg bg-[#181126] border border-[#2b1c3e] hover:border-white/20 transition-all"
                     title="Bold (**text**)"
                   >
-                    <Bold size={14} />
+                    <Bold size={13} />
                   </button>
                   <button
                     type="button"
                     onClick={() => insertTextFormat('italic')}
-                    className="p-2 text-white/50 hover:text-white rounded-xl bg-[#0d0b14]/50 border border-[#3d2b4f]/20 hover:border-white/20 transition-all"
+                    className="p-1.5 text-white/50 hover:text-white rounded-lg bg-[#181126] border border-[#2b1c3e] hover:border-white/20 transition-all"
                     title="Italic (*text*)"
                   >
-                    <Italic size={14} />
+                    <Italic size={13} />
                   </button>
                   <button
                     type="button"
                     onClick={() => insertTextFormat('code')}
-                    className="p-2 text-white/50 hover:text-white rounded-xl bg-[#0d0b14]/50 border border-[#3d2b4f]/20 hover:border-white/20 transition-all"
+                    className="p-1.5 text-white/50 hover:text-white rounded-lg bg-[#181126] border border-[#2b1c3e] hover:border-white/20 transition-all"
                     title="Inline Code (`code`)"
                   >
-                    <Code size={14} />
+                    <Code size={13} />
                   </button>
+                </div>
+
+                {/* Quick SVG Emoji inserters */}
+                <div className="flex gap-1 items-center flex-wrap">
+                  <span className="text-[10px] font-black uppercase text-white/30 tracking-wider mr-1">{lang === 'ru' ? 'Реакции:' : 'Reactions:'}</span>
+                  {QUICK_EMOJIS.map((e) => (
+                    <button
+                      key={e}
+                      type="button"
+                      onClick={() => setNewComment((prev) => prev + e)}
+                      className="p-1.5 bg-[#181126] hover:bg-[#251739] border border-[#2b1c3e] hover:border-[#e04343]/50 rounded-lg transition-all"
+                      title={e}
+                    >
+                      <SvgReaction type={e} size={15} />
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
           </form>
           
           {hasReachedLimit && (
-            <p className="text-red-400 text-[10px] mt-2 font-black uppercase tracking-widest">{t.commentLimitReached || "You have reached the comment limit (max 5) for this post."}</p>
+            <p className="text-rose-400 text-[10px] mt-2 font-black uppercase tracking-widest">{t.commentLimitReached || "You have reached the comment limit (max 5) for this post."}</p>
           )}
           </div>
         </div>
       ) : (
-        <div className="bg-[#15101e]/80 border border-[#3d2b4f]/60 rounded-3xl p-6 sm:p-10 text-center mb-12 backdrop-blur-md shadow-2xl max-w-xl mx-auto">
-          <MessageSquare size={40} className="mx-auto text-[#ff4d4d]/70 mb-4" />
-          <h4 className="text-xl font-black text-white uppercase tracking-wider mb-2">
+        <div className="bg-[#140c22]/80 border border-[#2b1c3e] rounded-3xl p-6 sm:p-8 text-center mb-10 backdrop-blur-md shadow-2xl max-w-xl mx-auto">
+          <MessageSquare size={36} className="mx-auto text-[#e04343]/70 mb-3" />
+          <h4 className="text-lg font-black text-white uppercase tracking-wider mb-2">
             {lang === 'ru' ? 'Авторизация' : 'Authorization'}
           </h4>
-          <p className="text-gray-300 mb-6 font-bold uppercase tracking-wider text-xs max-w-sm mx-auto leading-relaxed">
+          <p className="text-gray-300 mb-5 font-bold uppercase tracking-wider text-xs max-w-sm mx-auto leading-relaxed">
             {t.loginToComment || "Войдите, чтобы оставить комментарий"}
           </p>
           <div className="flex flex-col sm:flex-row gap-3 items-center justify-center w-full max-w-md mx-auto">
             <GoogleLoginButton lang={lang} className="w-full sm:w-auto" size="md" />
             <button
               onClick={() => window.dispatchEvent(new Event('openEmailLogin'))}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#3d2b4f]/50 border border-[#3d2b4f] text-white rounded-2xl font-black uppercase tracking-wider text-xs hover:bg-[#ff4d4d] hover:text-[#15101e] hover:border-[#ff4d4d] transition-all active:scale-95 shadow-xl cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#251739] border border-[#34244a] text-white rounded-2xl font-bold uppercase tracking-wider text-xs hover:bg-[#e04343] hover:text-white transition-all active:scale-95 shadow-xl cursor-pointer"
             >
-              <Mail size={16} />
+              <Mail size={15} />
               {lang === 'ru' ? 'Зарегистрироваться через почту' : 'Register via email'}
             </button>
           </div>

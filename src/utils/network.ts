@@ -1,4 +1,6 @@
 import { logger } from './logger';
+import { stabilityEngine } from './stabilityEngine';
+import { cdnNetwork } from './cdnNetwork';
 
 /**
  * Validates and sanitizes HTTP header names to comply strictly with RFC 7230 token standards.
@@ -33,15 +35,19 @@ export function sanitizeHttpToken(token: string): string {
 export interface NetworkRequestOptions extends Omit<RequestInit, 'headers'> {
   headers?: Record<string, string> | Headers;
   useProxy?: boolean;
+  useCdn?: boolean;
   httpToken?: string;
+  maxRetries?: number;
 }
 
 /**
- * Wrapper for fetch that automatically sanitizes all request headers and handles X-HTTP-Token safely.
+ * Wrapper for fetch that automatically sanitizes all request headers, applies Circuit Breaker protection,
+ * and routes through CDN Edge clusters or proxies with automatic failover and jitter retries.
  */
 export async function secureFetch(url: string, options: NetworkRequestOptions = {}): Promise<Response> {
-  const { headers: rawHeaders, useProxy = false, httpToken, ...restOptions } = options;
+  const { headers: rawHeaders, useProxy = false, useCdn = false, httpToken, maxRetries = 2, ...restOptions } = options;
 
+  const activeNode = cdnNetwork.getActiveNode();
   const sanitizedHeaders = new Headers();
 
   // Standard safe AHA Protocol headers & User-Agent
@@ -51,6 +57,7 @@ export async function secureFetch(url: string, options: NetworkRequestOptions = 
   sanitizedHeaders.set('X-AHA-Protocol-Version', '6.0-HYPER-IPv6');
   sanitizedHeaders.set('X-AHA-Direct-Route', 'IPv6-Native-Hyper');
   sanitizedHeaders.set('X-AHA-NAT-Bypass', 'Active-Direct-P2P');
+  sanitizedHeaders.set('X-CDN-Edge-Node', activeNode.id);
 
   if (httpToken) {
     const cleanToken = sanitizeHttpToken(httpToken);
@@ -76,6 +83,14 @@ export async function secureFetch(url: string, options: NetworkRequestOptions = 
     }
   }
 
+  // If CDN routing is requested
+  if (useCdn) {
+    return cdnNetwork.fetchViaCdn(url, {
+      ...restOptions,
+      headers: sanitizedHeaders
+    });
+  }
+
   // Route through secure backend proxy if requested
   if (useProxy) {
     return proxyFetchResponse(url, {
@@ -85,41 +100,73 @@ export async function secureFetch(url: string, options: NetworkRequestOptions = 
     });
   }
 
-  try {
-    return await fetch(url, {
+  // Resilient Execution via Stability Engine with Auto-Healing and Circuit Breakers
+  const primaryTask = async () => {
+    const start = performance.now();
+    const res = await fetch(url, {
       ...restOptions,
       headers: sanitizedHeaders
     });
+    const latency = Math.round(performance.now() - start);
+    stabilityEngine.recordSuccess(url, latency);
+    return res;
+  };
+
+  const fallbackTasks = [
+    async () => {
+      // Fallback 1: Route through backend proxy
+      return proxyFetchResponse(url, {
+        method: restOptions.method || 'GET',
+        headers: Object.fromEntries(sanitizedHeaders.entries()),
+        body: restOptions.body
+      });
+    }
+  ];
+
+  try {
+    return await stabilityEngine.executeWithAutoHealing(
+      `secureFetch_${url.substring(0, 40)}`,
+      primaryTask,
+      fallbackTasks,
+      maxRetries
+    );
   } catch (err) {
-    logger.error('secureFetch network error', err, 'Network');
+    logger.error('secureFetch network error after auto-healing attempts', err, 'Network');
     throw err;
   }
 }
 
 /**
- * Calls the secure backend proxy endpoint /api/network/proxy
+ * Calls the secure backend proxy endpoint /api/network/proxy or /api/cdn/proxy
  */
 export async function proxyFetchResponse(
   targetUrl: string, 
-  options: { method?: string; headers?: Record<string, string>; body?: any } = {}
+  options: { method?: string; headers?: Record<string, string>; body?: any; useCdnProxy?: boolean } = {}
 ): Promise<Response> {
+  const endpoint = options.useCdnProxy ? '/api/cdn/proxy' : '/api/network/proxy';
+  const activeNode = cdnNetwork.getActiveNode();
+
   try {
-    const response = await fetch('/api/network/proxy', {
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-AHA-Protocol-Version': '6.0-HYPER-IPv6'
+        'X-AHA-Protocol-Version': '6.0-HYPER-IPv6',
+        'X-CDN-Edge-Node': activeNode.id
       },
       body: JSON.stringify({
         targetUrl,
         method: options.method || 'GET',
         headers: options.headers || {},
-        body: options.body
+        body: options.body,
+        nodeId: activeNode.id
       })
     });
 
+    stabilityEngine.recordSuccess(endpoint);
     return response;
   } catch (err) {
+    stabilityEngine.recordFailure(endpoint, err);
     logger.error('proxyFetchResponse execution failed', err, 'NetworkProxy');
     throw err;
   }
@@ -148,3 +195,4 @@ export async function getNetworkProtocolStatus() {
     timestamp: new Date().toISOString()
   };
 }
+

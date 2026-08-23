@@ -2,10 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { doc, onSnapshot, setDoc, updateDoc, arrayUnion, arrayRemove, getDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../hooks/useAuth';
-import { Heart, ThumbsUp, Laugh, MessageCircle, Flame, Sparkles, Ghost } from 'lucide-react';
 import { handleFirestoreError, OperationType } from '../../utils/errorHandlers';
 import { Language, translations } from '../../data/translations';
-
+import { SvgReaction } from './SvgReaction';
 import { POST_REACTIONS as STANDARD_REACTIONS } from '../../constants/reactions';
 
 interface ReactionsBarProps {
@@ -18,7 +17,6 @@ export const ReactionsBar: React.FC<ReactionsBarProps> = ({ targetId, lang, coll
   const { user } = useAuth();
   const t = translations[lang];
   const [reactions, setReactions] = useState<Record<string, string[]>>({});
-  const [showPicker, setShowPicker] = useState(false);
 
   useEffect(() => {
     if (!targetId) return;
@@ -73,14 +71,13 @@ export const ReactionsBar: React.FC<ReactionsBarProps> = ({ targetId, lang, coll
           await updateDoc(docRef, updates);
         }
       }
-      setShowPicker(false);
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, `${collectionName}/${targetId}`);
     }
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 mt-4 w-full overflow-visible" onClick={(e) => e.stopPropagation()}>
+    <div className="flex flex-wrap items-center gap-1.5 mt-3.5 w-full overflow-visible" onClick={(e) => e.stopPropagation()}>
       {STANDARD_REACTIONS.map(emoji => {
         const users = reactions[emoji] || [];
         const count = users.length;
@@ -91,19 +88,22 @@ export const ReactionsBar: React.FC<ReactionsBarProps> = ({ targetId, lang, coll
             key={emoji}
             onClick={(e) => { e.stopPropagation(); handleReaction(emoji); }}
             disabled={!user}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm transition-all border shrink-0 ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs transition-all border shrink-0 cursor-pointer ${
               hasReacted 
-                ? 'bg-[#ff4d4d]/20 border-[#ff4d4d]/50 text-white shadow-[0_0_15px_rgba(255,77,77,0.15)] scale-105' 
+                ? 'bg-[#e04343]/20 border-[#e04343]/60 text-white shadow-[0_2px_10px_rgba(224,67,67,0.25)] scale-[1.03]' 
                 : count > 0
-                  ? 'bg-[#15101e]/60 border-[#3d2b4f]/50 text-white/80 hover:border-[#ff4d4d]/40'
-                  : 'bg-[#0d0b14]/40 border-[#3d2b4f]/20 text-white/40 hover:border-[#3d2b4f]/50 hover:text-white/60'
-            } ${!user ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110 active:scale-95'}`}
+                  ? 'bg-[#181126]/90 border-[#382650] text-gray-200 hover:border-[#e04343]/50 hover:bg-[#201533]'
+                  : 'bg-[#120b1e]/60 border-[#261938]/60 text-gray-400 hover:border-[#382650] hover:text-gray-200'
+            } ${!user ? 'opacity-50 cursor-not-allowed' : 'hover:scale-105 active:scale-95'}`}
           >
-            <span className={`text-base ${!hasReacted && count === 0 ? 'opacity-50 grayscale' : ''}`}>{emoji}</span>
-            {count > 0 && <span className="font-black text-xs">{count}</span>}
+            <div className={`flex items-center justify-center ${!hasReacted && count === 0 ? 'opacity-60 grayscale-[40%]' : ''}`}>
+              <SvgReaction type={emoji} size={15} />
+            </div>
+            {count > 0 && <span className="font-mono font-bold text-[11px] leading-none">{count}</span>}
           </button>
         );
       })}
     </div>
   );
 };
+

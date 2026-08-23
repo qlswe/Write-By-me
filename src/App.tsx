@@ -50,6 +50,7 @@ import { DisguisePage } from './components/security/DisguisePage';
 import { AccountSecurityCheckpoint } from './components/security/AccountSecurityCheckpoint';
 import { DevConsoleWidget } from './components/ui/DevConsoleWidget';
 import { FloatingPointsOverlay } from './components/gamification/FloatingPointsOverlay';
+import { DailyMissionsModal } from './components/gamification/DailyMissionsModal';
 import { PullToRefresh } from './components/ui/PullToRefresh';
 
 const getMillis = (val: any): number => {
@@ -222,6 +223,19 @@ export default function App() {
 
   // Panic / Camouflage Mode
   const [isPanicked, setIsPanicked] = useState(() => safeStorage.getItem('aha_panic_mode') === 'true');
+
+  // Daily Missions Modal state
+  const [dailyMissionsOpen, setDailyMissionsOpen] = useState(false);
+
+  useEffect(() => {
+    const handleOpenDaily = () => setDailyMissionsOpen(true);
+    window.addEventListener('aha_open_daily_missions', handleOpenDaily);
+    window.addEventListener('openDailyMissions', handleOpenDaily);
+    return () => {
+      window.removeEventListener('aha_open_daily_missions', handleOpenDaily);
+      window.removeEventListener('openDailyMissions', handleOpenDaily);
+    };
+  }, []);
 
   useEffect(() => {
     const handleNavigate = (e: any) => {
@@ -1261,6 +1275,7 @@ export default function App() {
                   onCreate={() => setIsCreatingTheory(true)}
                   onOpenChat={(uid, name) => setActiveChat({ uid, displayName: name })}
                   role={role}
+                  onOpenDailyMissions={() => setDailyMissionsOpen(true)}
                 />
               )}
 
@@ -1280,6 +1295,7 @@ export default function App() {
                   onCreate={() => setIsCreatingBlog(true)}
                   onOpenChat={(uid, name) => setActiveChat({ uid, displayName: name })}
                   role={role}
+                  onOpenDailyMissions={() => setDailyMissionsOpen(true)}
                 />
               )}
 
@@ -1489,6 +1505,18 @@ export default function App() {
       <FloatingPointsOverlay 
         lang={lang as Language} 
         onNavigateToWarp={() => setSection('warp')} 
+        onOpenDailyMissions={() => setDailyMissionsOpen(true)}
+      />
+
+      {/* Daily Missions Modal */}
+      <DailyMissionsModal
+        isOpen={dailyMissionsOpen}
+        onClose={() => setDailyMissionsOpen(false)}
+        lang={lang as Language}
+        onNavigateSection={(targetSection) => {
+          setDailyMissionsOpen(false);
+          setSection(targetSection as any);
+        }}
       />
 
       {/* Floating Scroll to Top/Bottom Navigation Widget (Everywhere) */}

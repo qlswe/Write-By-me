@@ -121,13 +121,15 @@ export async function getAhaTelemetry(): Promise<AhaTelemetryData> {
 }
 
 /**
- * AHA IPv6 High-Speed Transport Wrapper
+ * AHA IPv6 High-Speed Transport Wrapper with CDN Array and Multi-Path Proxy Support
  */
-export async function ahaFetch(url: string, init?: RequestInit): Promise<Response> {
+export async function ahaFetch(url: string, init?: RequestInit & { useCdn?: boolean; useProxy?: boolean }): Promise<Response> {
   const activeFlow = localStorage.getItem(STORAGE_KEY_AHA_FLOW) || '0x6AHA9F';
 
   return secureFetch(url, {
     ...init,
+    useCdn: init?.useCdn ?? true,
+    useProxy: init?.useProxy ?? false,
     headers: {
       ...(init?.headers as Record<string, string>),
       'X-AHA-IPv6-Flow-Label': activeFlow,

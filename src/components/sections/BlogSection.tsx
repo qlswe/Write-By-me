@@ -2,6 +2,7 @@ import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'motion/react';
 import { Star, Search, ArrowLeft, Plus, Edit, Newspaper, Sparkles, Clock, User, FileDown, Printer, Quote } from 'lucide-react';
 import { ArticleReadingMeta, ArticleCitationModal, ArticleTableOfContents } from '../ui/ArticleTools';
+import { ArticlePdfPreviewModal } from '../ui/ArticlePdfPreviewModal';
 import { blogPostsData } from '../../data/content';
 import { exportContentToPDF } from '../../utils/pdfExport';
 import { Language, translations } from '../../data/translations';
@@ -23,6 +24,7 @@ import { BlogSkeletonGrid } from '../ui/SkeletonLoaders';
 import { getLocalizedCategory } from '../../utils/categories';
 import { PullToRefresh } from '../ui/PullToRefresh';
 import { useContent } from '../../hooks/useContent';
+import { DailyMissionsBanner } from '../gamification/DailyMissionsBanner';
 
 interface BlogSectionProps {
   lang: Language;
@@ -40,6 +42,7 @@ interface BlogSectionProps {
   onOpenChat?: (uid: string, name: string) => void;
   onRefresh?: () => Promise<any> | void;
   role?: 'admin' | 'moderator' | 'user' | 'beta-tester';
+  onOpenDailyMissions?: () => void;
 }
 
 export const BlogSection: React.FC<BlogSectionProps> = ({
@@ -57,13 +60,15 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
   onCreate,
   onOpenChat,
   onRefresh,
-  role
+  role,
+  onOpenDailyMissions
 }) => {
   const t = translations[lang];
   const { trackRender } = usePerfLogger('BlogSection');
   const debouncedBlogSearch = useDebounce(blogSearch, 150);
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [showCiteModal, setShowCiteModal] = useState(false);
+  const [showPdfPreviewModal, setShowPdfPreviewModal] = useState(false);
   const [postToDelete, setPostToDelete] = useState<string | null>(null);
   const { user } = useAuth();
   const { refreshContent } = useContent();
@@ -89,6 +94,14 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
     }
   };
 
+  useEffect(() => {
+    if (debouncedBlogSearch && debouncedBlogSearch.trim().length >= 3) {
+      window.dispatchEvent(new CustomEvent('aha_search_performed', { 
+        detail: { query: debouncedBlogSearch, section: 'blog' } 
+      }));
+    }
+  }, [debouncedBlogSearch]);
+
   const filteredBlog = useMemo(() => {
     return blogPosts.filter(post => {
       const matchesCat = blogCategory === 'all' || 
@@ -106,10 +119,12 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
 
   const handlePostClick = useCallback((id: string) => {
     setSelectedPostId(id);
+    window.dispatchEvent(new CustomEvent('aha_blog_read', { detail: { postId: id } }));
   }, []);
 
   const handleToggleFavorite = useCallback((id: string, e: React.MouseEvent) => {
     toggleFavorite(id, e);
+    window.dispatchEvent(new CustomEvent('aha_favorite_added', { detail: { id, section: 'blog' } }));
   }, [toggleFavorite]);
 
   const contentRef = useRef<HTMLDivElement>(null);
@@ -240,18 +255,12 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
                   <Quote size={18} />
                 </button>
                 <button 
-                  onClick={() => exportContentToPDF({
-                    title: selectedPost.title[lang] || selectedPost.title['en'],
-                    category: getLocalizedCategory(selectedPost.category, lang),
-                    createdAt: selectedPost.createdAt,
-                    summary: selectedPost.summary?.[lang] || selectedPost.summary?.['en'],
-                    contentHtml: selectedPost.content[lang] || selectedPost.content['en'],
-                    mediaUrl: selectedPost.mediaUrl,
-                    sectionName: lang === 'ru' ? 'Блог' : 'Blog',
-                    lang
-                  })}
+                  onClick={() => {
+                    setShowPdfPreviewModal(true);
+                    window.dispatchEvent(new CustomEvent('aha_pdf_exported', { detail: { id: selectedPost.id, section: 'blog' } }));
+                  }}
                   className="p-4 rounded-2xl bg-[#3d2b4f]/30 text-white/40 hover:text-emerald-400 hover:bg-emerald-400/10 hover:border-emerald-400/30 transition-all border border-transparent cursor-pointer flex items-center justify-center"
-                  title={lang === 'ru' ? 'Экспорт в PDF' : 'Export to PDF'}
+                  title={lang === 'ru' ? 'Предпросмотр и экспорт в PDF (jsPDF + html2canvas)' : 'PDF Preview & Export (jsPDF + html2canvas)'}
                 >
                   <FileDown size={18} />
                 </button>
@@ -309,6 +318,23 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
               articleId={selectedPost.id}
               lang={lang}
             />
+
+            {/* Document PDF Preview & Export Modal */}
+            <ArticlePdfPreviewModal
+              isOpen={showPdfPreviewModal}
+              onClose={() => setShowPdfPreviewModal(false)}
+              lang={lang}
+              document={{
+                id: selectedPost.id,
+                title: selectedPost.title,
+                content: selectedPost.content,
+                summary: selectedPost.summary,
+                category: selectedPost.category,
+                createdAt: selectedPost.createdAt,
+                mediaUrl: selectedPost.mediaUrl,
+                sectionName: lang === 'ru' ? 'Блог / Публикация' : 'Blog / Publication',
+              }}
+            />
           </motion.div>
         ) : (
           <PullToRefresh
@@ -343,6 +369,15 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
                   </button>
                 )}
               </div>
+
+              {/* Daily Ministry Directives Banner */}
+              {onOpenDailyMissions && (
+                <DailyMissionsBanner
+                  lang={lang}
+                  onOpenModal={onOpenDailyMissions}
+                  filterSection="blog"
+                />
+              )}
               
               <div className="flex flex-col lg:flex-row gap-6 mb-10">
                 <div className="flex gap-2 p-1.5 bg-[#15101e]/50 rounded-2xl border border-[#3d2b4f] overflow-x-auto no-scrollbar ml-6">

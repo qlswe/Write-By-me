@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, LogIn, LogOut, User as UserIcon, Bookmark, Trash2, Zap, ZapOff, Globe, Mail, Settings, Sparkles, RotateCw, Terminal, Smartphone, UserPlus, Bell } from 'lucide-react';
+import { Menu, X, LogIn, LogOut, User as UserIcon, Bookmark, Trash2, Zap, ZapOff, Globe, Mail, Settings, Sparkles, RotateCw, Terminal, Smartphone, UserPlus, Bell, Target, Flame } from 'lucide-react';
 import { Language, translations } from '../../data/translations';
 import { useAuth } from '../../hooks/useAuth';
 import { usePerfLogger } from '../../utils/logger';
@@ -17,6 +17,8 @@ import { NotificationDrawer } from '../notifications/NotificationDrawer';
 import { useNotifications } from '../../hooks/useNotifications';
 import { usePWA } from '../../hooks/usePWA';
 import { useGamification } from '../../hooks/useGamification';
+import { useDailyMissions } from '../../hooks/useDailyMissions';
+import { DailyMissionsModal } from '../gamification/DailyMissionsModal';
 import { GamificationAvatarBadge } from '../gamification/GamificationAvatarBadge';
 import { sdk } from '../../sdk';
 
@@ -68,6 +70,14 @@ export const Header: React.FC<HeaderProps> = ({
   const [ahaProtocolModalOpen, setAhaProtocolModalOpen] = useState(false);
   const [embeddedBrowserOpen, setEmbeddedBrowserOpen] = useState(false);
   const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false);
+  const [dailyMissionsModalOpen, setDailyMissionsModalOpen] = useState(false);
+
+  const {
+    unclaimedCount: dailyMissionsUnclaimed,
+    streak: dailyMissionsStreak,
+    completedCount: dailyMissionsCompleted,
+    totalCount: dailyMissionsTotal
+  } = useDailyMissions();
 
   const {
     notifications,
@@ -317,6 +327,29 @@ export const Header: React.FC<HeaderProps> = ({
                 <Terminal size={14} className={isConsoleOpen ? 'text-white' : 'text-[#ff4d4d]'} />
               </button>
             )}
+
+            {/* Daily Missions Directives Button (Desktop) */}
+            <button
+              onClick={() => setDailyMissionsModalOpen(true)}
+              className={`hidden md:flex relative items-center justify-center p-2 rounded-xl border transition-all duration-300 active:scale-95 shadow-md cursor-pointer ${
+                dailyMissionsUnclaimed > 0
+                  ? 'bg-gradient-to-r from-[#ff4d4d]/20 to-yellow-500/20 border-[#ff4d4d] text-yellow-300 shadow-[0_0_15px_rgba(255,77,77,0.3)] animate-pulse'
+                  : 'bg-[#15101e] border-[#3d2b4f]/60 text-gray-300 hover:text-yellow-400 hover:border-yellow-400/40'
+              }`}
+              title={lang === 'ru' ? "Ежедневные Директивы Министерства (Задания)" : "Ministry Daily Directives (Missions)"}
+            >
+              <Target size={16} className={dailyMissionsUnclaimed > 0 ? "text-[#ff4d4d]" : "text-yellow-400"} />
+              {dailyMissionsUnclaimed > 0 ? (
+                <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.2 min-w-[18px] h-[18px] flex items-center justify-center rounded-full text-[10px] font-black bg-gradient-to-r from-[#ff4d4d] to-yellow-400 text-black shadow-[0_0_8px_rgba(255,77,77,0.8)]">
+                  {dailyMissionsUnclaimed}
+                </span>
+              ) : dailyMissionsStreak.currentStreak > 0 ? (
+                <span className="absolute -top-1.5 -right-1.5 px-1 py-0.2 rounded-full text-[9px] font-black bg-[#ff4d4d]/30 text-yellow-300 border border-[#ff4d4d]/40 flex items-center gap-0.5">
+                  <Flame size={8} className="fill-yellow-400 text-yellow-400" />
+                  {dailyMissionsStreak.currentStreak}
+                </span>
+              ) : null}
+            </button>
 
             {/* Notification Shade Bell Button (Desktop) */}
             <button
@@ -586,6 +619,21 @@ export const Header: React.FC<HeaderProps> = ({
               {/* Quick Actions Grid for Mobile */}
               <div className="grid grid-cols-2 gap-2">
                 <button 
+                  onClick={() => { setDailyMissionsModalOpen(true); setMobileMenuOpen(false); }}
+                  className="flex items-center justify-center gap-2 bg-[#15101e] border border-[#ff4d4d]/50 text-yellow-300 p-3 rounded-xl text-xs font-bold hover:bg-[#ff4d4d]/20 transition-all cursor-pointer shadow-md shadow-[#ff4d4d]/10"
+                >
+                  <Target size={16} className="text-[#ff4d4d] animate-pulse" />
+                  <div className="flex items-center gap-1">
+                    <span>{lang === 'ru' ? 'Задания' : 'Missions'}</span>
+                    {dailyMissionsUnclaimed > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full text-[9px] font-black bg-[#ff4d4d] text-white">
+                        {dailyMissionsUnclaimed}
+                      </span>
+                    )}
+                  </div>
+                </button>
+
+                <button 
                   onClick={() => { setIpv6ModalOpen(true); setMobileMenuOpen(false); }}
                   className="flex items-center justify-center gap-2 bg-[#15101e] border border-emerald-500/40 text-emerald-300 p-3 rounded-xl text-xs font-bold hover:bg-emerald-500/20 transition-all cursor-pointer"
                 >
@@ -760,6 +808,15 @@ export const Header: React.FC<HeaderProps> = ({
         onClearAll={clearAllNotifications}
         lang={lang}
         onNavigateToPost={handleNavigateToPost}
+      />
+      <DailyMissionsModal
+        isOpen={dailyMissionsModalOpen}
+        onClose={() => setDailyMissionsModalOpen(false)}
+        lang={lang}
+        onNavigateSection={(targetSection, targetParam) => {
+          setDailyMissionsModalOpen(false);
+          setSection(targetSection);
+        }}
       />
     </>
   );

@@ -12,6 +12,7 @@ import { useFontSize } from '../../hooks/useFontSize';
 import { AntiAdblockBanner } from '../ui/AntiAdblockBanner';
 import { CustomSelect } from '../ui/CustomSelect';
 import { VisualThemeEditor } from '../settings/VisualThemeEditor';
+import { CdnProxyNetworkHub } from '../network/CdnProxyNetworkHub';
 
 interface SdkSettingsSectionProps {
   lang: Language;
@@ -321,6 +322,11 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
             <h2 className="text-3xl font-black text-white">{t.sdkSettings}</h2>
             <p className="text-gray-400 mt-1">{t.sdkSettingsDesc}</p>
           </div>
+        </div>
+
+        {/* GLOBAL CDN NETWORK & PROXY ARRAY HUB */}
+        <div className="mb-8">
+          <CdnProxyNetworkHub lang={lang} />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Star, Search, ArrowLeft, Share2, Check, Plus, Edit, BookOpen, Sparkles, User, Clock, FileDown, Printer, Quote } from 'lucide-react';
 import { ArticleAudioPlayer } from '../ui/ArticleAudioPlayer';
 import { ArticleReadingMeta, ArticleCitationModal, ArticleTableOfContents } from '../ui/ArticleTools';
+import { ArticlePdfPreviewModal } from '../ui/ArticlePdfPreviewModal';
 import { theoriesData } from '../../data/content';
 import { exportContentToPDF } from '../../utils/pdfExport';
 import { Language, translations } from '../../data/translations';
@@ -25,6 +26,7 @@ import { AhaProtocolDiagram } from '../ui/AhaProtocolDiagram';
 import { getLocalizedCategory } from '../../utils/categories';
 import { PullToRefresh } from '../ui/PullToRefresh';
 import { useContent } from '../../hooks/useContent';
+import { DailyMissionsBanner } from '../gamification/DailyMissionsBanner';
 
 interface TheoriesSectionProps {
   lang: Language;
@@ -42,6 +44,7 @@ interface TheoriesSectionProps {
   onOpenChat?: (uid: string, name: string) => void;
   onRefresh?: () => Promise<any> | void;
   role?: 'admin' | 'moderator' | 'user' | 'beta-tester';
+  onOpenDailyMissions?: () => void;
 }
 
 export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
@@ -59,13 +62,15 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
   onCreate,
   onOpenChat,
   onRefresh,
-  role
+  role,
+  onOpenDailyMissions
 }) => {
   const t = translations[lang];
   const { trackRender } = usePerfLogger('TheoriesSection');
   const debouncedTheorySearch = useDebounce(theorySearch, 150);
   const [selectedTheoryId, setSelectedTheoryId] = useState<string | null>(null);
   const [showCiteModal, setShowCiteModal] = useState(false);
+  const [showPdfPreviewModal, setShowPdfPreviewModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [theoryToDelete, setTheoryToDelete] = useState<string | null>(null);
   const { user } = useAuth();
@@ -94,6 +99,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
 
   const handleShare = useCallback((id: string, title: string, summary: string) => {
     const url = `${window.location.origin}${window.location.pathname}?theory=${id}`;
+    window.dispatchEvent(new CustomEvent('aha_content_shared', { detail: { id, title, section: 'theories' } }));
     if (navigator.share) {
       navigator.share({
         title: title,
@@ -116,6 +122,14 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
     });
   };
 
+  useEffect(() => {
+    if (debouncedTheorySearch && debouncedTheorySearch.trim().length >= 3) {
+      window.dispatchEvent(new CustomEvent('aha_search_performed', { 
+        detail: { query: debouncedTheorySearch, section: 'theories' } 
+      }));
+    }
+  }, [debouncedTheorySearch]);
+
   const filteredTheories = useMemo(() => {
     return theories.filter(theory => {
       const matchesCat = theoryCategory === 'all' || 
@@ -133,6 +147,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
 
   const handleTheoryClick = useCallback((id: string) => {
     setSelectedTheoryId(id);
+    window.dispatchEvent(new CustomEvent('aha_theory_read', { detail: { theoryId: id } }));
   }, []);
 
   useEffect(() => {
@@ -143,6 +158,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
 
   const handleToggleFavorite = useCallback((id: string, e: React.MouseEvent) => {
     toggleFavorite(id, e);
+    window.dispatchEvent(new CustomEvent('aha_favorite_added', { detail: { id, section: 'theories' } }));
   }, [toggleFavorite]);
 
   const contentRef = useRef<HTMLDivElement>(null);
@@ -267,18 +283,12 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                   <Quote size={18} />
                 </button>
                 <button 
-                  onClick={() => exportContentToPDF({
-                    title: selectedTheory.title[lang] || selectedTheory.title['en'],
-                    category: getLocalizedCategory(selectedTheory.category, lang),
-                    createdAt: selectedTheory.createdAt,
-                    summary: selectedTheory.summary?.[lang] || selectedTheory.summary?.['en'],
-                    contentHtml: selectedTheory.content[lang] || selectedTheory.content['en'],
-                    mediaUrl: selectedTheory.mediaUrl,
-                    sectionName: lang === 'ru' ? 'Теория' : 'Theory',
-                    lang
-                  })}
+                  onClick={() => {
+                    setShowPdfPreviewModal(true);
+                    window.dispatchEvent(new CustomEvent('aha_pdf_exported', { detail: { id: selectedTheory.id, section: 'theories' } }));
+                  }}
                   className="p-4 rounded-2xl bg-[#3d2b4f]/30 text-white/40 hover:text-emerald-400 hover:bg-emerald-400/10 hover:border-emerald-400/30 transition-all border border-transparent cursor-pointer flex items-center justify-center"
-                  title={lang === 'ru' ? 'Экспорт в PDF' : 'Export to PDF'}
+                  title={lang === 'ru' ? 'Предпросмотр и экспорт в PDF (jsPDF + html2canvas)' : 'PDF Preview & Export (jsPDF + html2canvas)'}
                 >
                   <FileDown size={18} />
                 </button>
@@ -366,6 +376,24 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
               articleId={selectedTheory.id}
               lang={lang}
             />
+
+            {/* Document PDF Preview & Export Modal */}
+            <ArticlePdfPreviewModal
+              isOpen={showPdfPreviewModal}
+              onClose={() => setShowPdfPreviewModal(false)}
+              lang={lang}
+              document={{
+                id: selectedTheory.id,
+                title: selectedTheory.title,
+                content: selectedTheory.content,
+                summary: selectedTheory.summary,
+                category: selectedTheory.category,
+                createdAt: selectedTheory.createdAt,
+                mediaUrl: selectedTheory.mediaUrl,
+                sectionName: lang === 'ru' ? 'Теория / Архив' : 'Theory / Archive',
+                version: selectedTheory.version,
+              }}
+            />
           </motion.div>
         ) : (
           <PullToRefresh
@@ -400,6 +428,15 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                   </button>
                 )}
               </div>
+
+              {/* Daily Ministry Directives Banner */}
+              {onOpenDailyMissions && (
+                <DailyMissionsBanner
+                  lang={lang}
+                  onOpenModal={onOpenDailyMissions}
+                  filterSection="theories"
+                />
+              )}
               
               <div className="flex flex-col lg:flex-row gap-6 mb-10">
                 <div className="flex gap-2 p-1.5 bg-[#15101e]/50 rounded-2xl border border-[#3d2b4f] overflow-x-auto no-scrollbar ml-6">

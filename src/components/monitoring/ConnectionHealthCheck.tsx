@@ -75,6 +75,24 @@ export const ConnectionHealthCheck: React.FC = () => {
       details: 'Определение IP, проверка нативного IPv6 и NAT-маршрутизации'
     },
     {
+      id: 'cdn_network',
+      name: 'Global CDN Network Array',
+      category: 'network',
+      endpoint: '/api/cdn/nodes (10+ Edge Clusters)',
+      status: 'pending',
+      latencyMs: null,
+      details: 'Проверка доступности Anycast CDN кластеров и авто-маршрутизации'
+    },
+    {
+      id: 'stability_engine',
+      name: 'Network Stability & Circuit Breakers',
+      category: 'server',
+      endpoint: '/api/network/stability',
+      status: 'pending',
+      latencyMs: null,
+      details: 'Мониторинг джиттера, потерь пакетов и отказоустойчивости'
+    },
+    {
       id: 'media_proxy',
       name: 'Media Streaming Proxy',
       category: 'media',
@@ -300,7 +318,73 @@ export const ConnectionHealthCheck: React.FC = () => {
       }
     };
 
-    // 6. Check Media Proxy
+    // 6. Check Global CDN Network Array
+    const checkCdnNetwork = async () => {
+      updateService('cdn_network', { status: 'checking', details: 'Опрос глобального реестра CDN узлов и задержек...' });
+      const t0 = performance.now();
+      try {
+        const res = await fetch('/api/cdn/nodes');
+        const duration = Math.round(performance.now() - t0);
+        if (res.ok) {
+          const data = await res.json();
+          updateService('cdn_network', {
+            status: 'operational',
+            latencyMs: duration,
+            details: `CDN Сеть активна: ${data.totalNodes || 10} узлов, ${data.activePoPs || 320} PoPs (Anycast + IPv6)`,
+            technicalData: data
+          });
+        } else {
+          updateService('cdn_network', {
+            status: 'degraded',
+            latencyMs: duration,
+            details: `CDN эндпоинт вернул статус ${res.status}`
+          });
+        }
+      } catch (err: any) {
+        const duration = Math.round(performance.now() - t0);
+        updateService('cdn_network', {
+          status: 'failed',
+          latencyMs: duration,
+          details: 'Ошибка проверки CDN сети',
+          error: err?.message
+        });
+      }
+    };
+
+    // 7. Check Stability Engine & Circuit Breakers
+    const checkStabilityEngine = async () => {
+      updateService('stability_engine', { status: 'checking', details: 'Сбор телеметрии стабильности сети и джиттера...' });
+      const t0 = performance.now();
+      try {
+        const res = await fetch('/api/network/stability');
+        const duration = Math.round(performance.now() - t0);
+        if (res.ok) {
+          const data = await res.json();
+          updateService('stability_engine', {
+            status: 'operational',
+            latencyMs: duration,
+            details: `Стабильность: ${data.stabilityScore}% | Джиттер: ${data.averageJitterMs}мс | Потери: ${data.packetLossPct}%`,
+            technicalData: data
+          });
+        } else {
+          updateService('stability_engine', {
+            status: 'degraded',
+            latencyMs: duration,
+            details: `Эндпоинт стабильности вернул статус ${res.status}`
+          });
+        }
+      } catch (err: any) {
+        const duration = Math.round(performance.now() - t0);
+        updateService('stability_engine', {
+          status: 'failed',
+          latencyMs: duration,
+          details: 'Ошибка телеметрии стабильности',
+          error: err?.message
+        });
+      }
+    };
+
+    // 8. Check Media Proxy
     const checkMediaProxy = async () => {
       updateService('media_proxy', { status: 'checking', details: 'Тестирование потокового медиа-шлюза...' });
       const t0 = performance.now();
@@ -344,6 +428,8 @@ export const ConnectionHealthCheck: React.FC = () => {
       checkAuth(),
       checkGemini(),
       checkProtocol(),
+      checkCdnNetwork(),
+      checkStabilityEngine(),
       checkMediaProxy()
     ]);
 

@@ -161,52 +161,5 @@ export function exportContentToPDF(options: PDFExportOptions): void {
 /**
  * Backup Direct Download with jsPDF (Clean ASCII/Standard text generator)
  */
-export function downloadDirectPDF(options: PDFExportOptions): void {
-  const doc = new jsPDF({
-    orientation: 'portrait',
-    unit: 'mm',
-    format: 'a4'
-  });
-
-  const plainText = stripHtml(options.contentHtml);
-  
-  doc.setFillColor(37, 28, 53);
-  doc.rect(0, 0, 210, 297, 'F');
-
-  doc.setTextColor(255, 77, 77);
-  doc.setFontSize(18);
-  doc.text('AHA PLATFORM EXPORT', 15, 20);
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(14);
-  const titleLines = doc.splitTextToSize(options.title, 180);
-  doc.text(titleLines, 15, 30);
-
-  doc.setTextColor(180, 180, 200);
-  doc.setFontSize(10);
-  let y = 30 + titleLines.length * 7 + 5;
-  
-  if (options.summary) {
-    const summaryLines = doc.splitTextToSize(`Summary: ${options.summary}`, 180);
-    doc.text(summaryLines, 15, y);
-    y += summaryLines.length * 5 + 8;
-  }
-
-  doc.setTextColor(220, 220, 240);
-  doc.setFontSize(9);
-  const bodyLines = doc.splitTextToSize(plainText, 180);
-  
-  for (let i = 0; i < bodyLines.length; i++) {
-    if (y > 280) {
-      doc.addPage();
-      doc.setFillColor(37, 28, 53);
-      doc.rect(0, 0, 210, 297, 'F');
-      y = 20;
-    }
-    doc.text(bodyLines[i], 15, y);
-    y += 5;
-  }
-
-  const cleanFilename = options.title.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 30);
-  doc.save(`${cleanFilename || 'aha_export'}.pdf`);
-}
+export { generatePdfFromElement, downloadPdfFromElement } from './pdfGenerator';
+export type { GeneratePdfOptions } from './pdfGenerator';
