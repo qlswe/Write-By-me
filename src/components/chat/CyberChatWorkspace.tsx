@@ -92,15 +92,15 @@ export const CyberChatWorkspace: React.FC<CyberChatWorkspaceProps> = ({
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto h-[calc(100vh-140px)] min-h-[600px] bg-[#0d0b14] border border-[#3d2b4f] rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row relative">
+    <div className="w-full max-w-7xl mx-auto h-[calc(100vh-140px)] min-h-[600px] glass-island border border-white/15 rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row relative">
       {/* Left Sidebar Pane: Chats List */}
       <div
-        className={`w-full md:w-[360px] lg:w-[400px] bg-[#15101e] border-r border-[#3d2b4f] flex flex-col shrink-0 h-full ${
+        className={`w-full md:w-[360px] lg:w-[400px] glass-panel border-r border-white/10 flex flex-col shrink-0 h-full ${
           selectedChat ? 'hidden md:flex' : 'flex'
         }`}
       >
         {/* Global Radio Room Shortcut Button */}
-        <div className="p-3 bg-[#1c132c] border-b border-[#3d2b4f] shrink-0">
+        <div className="p-3 bg-white/5 border-b border-white/10 shrink-0">
           <button
             type="button"
             onClick={() =>
@@ -112,12 +112,12 @@ export const CyberChatWorkspace: React.FC<CyberChatWorkspaceProps> = ({
             }
             className={`w-full p-3 rounded-2xl border transition-all flex items-center gap-3 cursor-pointer group ${
               selectedChat?.uid === GLOBAL_RADIO_ROOM.uid
-                ? 'bg-gradient-to-r from-[#ff4d4d]/20 to-[#a855f7]/20 border-[#ff4d4d] shadow-[0_0_20px_rgba(255,77,77,0.25)]'
-                : 'bg-[#251c35] hover:bg-[#2e2343] border-[#3d2b4f] hover:border-purple-500/50'
+                ? 'bg-gradient-to-r from-[#e04343]/25 to-purple-600/25 border-[#e04343] shadow-[0_0_20px_rgba(224,67,67,0.25)]'
+                : 'glass-pill hover:bg-white/15 border-white/10'
             }`}
           >
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#ff4d4d] to-[#a855f7] flex items-center justify-center text-[#15101e] shrink-0 shadow-lg group-hover:scale-105 transition-transform">
-              <Radio size={22} className="animate-pulse" />
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#e04343] to-purple-600 flex items-center justify-center text-white shrink-0 shadow-lg group-hover:scale-105 transition-transform">
+              <Radio size={20} className="animate-pulse text-white" />
             </div>
             <div className="flex-1 min-w-0 text-left">
               <div className="flex items-center justify-between">
@@ -129,7 +129,7 @@ export const CyberChatWorkspace: React.FC<CyberChatWorkspaceProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-gray-400 truncate mt-0.5">
-                {lang === 'ru' ? '🔥 Общий радио-чат для всех пользователей' : '🔥 Community radio chat room'}
+                {lang === 'ru' ? 'Общий радио-чат для всех пользователей' : 'Community radio chat room'}
               </p>
             </div>
           </button>
@@ -147,18 +147,18 @@ export const CyberChatWorkspace: React.FC<CyberChatWorkspaceProps> = ({
 
       {/* Right Main Pane: Active Chat Window or Welcome Screen */}
       <div
-        className={`flex-1 h-full bg-[#0d0714] flex flex-col relative ${
+        className={`flex-1 h-full bg-black/20 flex flex-col relative ${
           !selectedChat ? 'hidden md:flex' : 'flex'
         }`}
       >
         {selectedChat ? (
           <div className="w-full h-full flex flex-col relative">
             {/* Mobile Top Back Bar */}
-            <div className="md:hidden p-3 bg-[#15101e] border-b border-[#3d2b4f] flex items-center gap-2 shrink-0">
+            <div className="md:hidden p-3 glass-panel border-b border-white/10 flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => handleSelectChat('', '')}
-                className="p-1.5 bg-[#251c35] text-white rounded-xl hover:bg-[#ff4d4d] hover:text-[#15101e] transition-colors cursor-pointer"
+                className="p-1.5 glass-pill text-white rounded-xl hover:bg-[#e04343] transition-colors cursor-pointer"
               >
                 <ArrowLeft size={18} />
               </button>
@@ -183,11 +183,11 @@ export const CyberChatWorkspace: React.FC<CyberChatWorkspaceProps> = ({
         ) : (
           /* Empty / Welcome State */
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center relative overflow-hidden">
-            <div className="absolute w-96 h-96 bg-[#ff4d4d]/10 rounded-full blur-3xl pointer-events-none -top-20 -right-20" />
+            <div className="absolute w-96 h-96 bg-[#e04343]/10 rounded-full blur-3xl pointer-events-none -top-20 -right-20" />
             <div className="absolute w-96 h-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none -bottom-20 -left-20" />
 
-            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-[#ff4d4d] to-[#a855f7] flex items-center justify-center text-[#15101e] shadow-[0_0_30px_rgba(255,77,77,0.3)] mb-6 animate-pulse">
-              <RadioIcon size={44} />
+            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-[#e04343] to-purple-600 flex items-center justify-center text-white shadow-[0_0_30px_rgba(224,67,67,0.3)] mb-6 animate-pulse">
+              <RadioIcon size={40} />
             </div>
 
             <h3 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-wider mb-2">
@@ -209,16 +209,16 @@ export const CyberChatWorkspace: React.FC<CyberChatWorkspaceProps> = ({
                     GLOBAL_RADIO_ROOM.photoURL
                   )
                 }
-                className="px-6 py-3.5 bg-[#ff4d4d] hover:bg-white text-[#15101e] font-black uppercase tracking-widest text-xs rounded-xl shadow-[0_0_20px_rgba(255,77,77,0.3)] transition-all hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer"
+                className="px-6 py-3.5 bg-gradient-to-r from-[#e04343] to-amber-500 hover:brightness-110 text-white font-black uppercase tracking-widest text-xs rounded-2xl shadow-[0_0_20px_rgba(224,67,67,0.3)] transition-all hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer"
               >
                 <Radio size={18} />
-                {lang === 'ru' ? '🚀 Войти в Общий Радио-Чат' : '🚀 Enter Global Radio Room'}
+                {lang === 'ru' ? 'Войти в Общий Радио-Чат' : 'Enter Global Radio Room'}
               </button>
 
               <button
                 type="button"
                 onClick={onOpenProfileModal}
-                className="px-6 py-3.5 bg-[#251c35] hover:bg-[#3d2b4f] text-white border border-[#3d2b4f] font-bold uppercase tracking-wider text-xs rounded-xl transition-all hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer"
+                className="px-6 py-3.5 glass-pill hover:bg-white/15 text-white border border-white/15 font-bold uppercase tracking-wider text-xs rounded-2xl transition-all hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer"
               >
                 <Sparkles size={18} className="text-purple-400" />
                 {lang === 'ru' ? 'Настройки профиля' : 'Profile Settings'}

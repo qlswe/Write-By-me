@@ -93,7 +93,7 @@ export const AhaProtocolModal: React.FC<AhaProtocolModalProps> = ({ isOpen, onCl
             initial={{ opacity: 0, scale: 0.95, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
-            className="relative w-full max-w-3xl bg-[#120d1a] border border-[#3d2b4f] rounded-3xl shadow-2xl overflow-hidden my-auto"
+            className="relative w-full max-w-3xl glass-modal border border-white/15 rounded-3xl shadow-[0_0_60px_rgba(0,0,0,0.75)] overflow-hidden my-auto"
           >
           {/* Header */}
           <div className="relative p-5 sm:p-6 bg-gradient-to-r from-red-950/40 via-[#1f132e] to-purple-950/30 border-b border-[#3d2b4f]">

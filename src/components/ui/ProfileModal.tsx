@@ -886,12 +886,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
   return (
     <ModalPortal>
       <AnimatePresence>
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center px-4 bg-black/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center px-4 bg-black/75 backdrop-blur-md">
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className={`bg-[#15101e] border border-[#251c35] rounded-[2.5rem] sm:rounded-[3rem] shadow-[0_0_50px_rgba(0,0,0,0.5)] w-full transition-all duration-300 overflow-hidden relative max-h-[92vh] flex flex-col ${
+            className={`glass-modal border border-white/15 rounded-[2.5rem] sm:rounded-[3rem] shadow-[0_0_60px_rgba(0,0,0,0.75)] w-full transition-all duration-300 overflow-hidden relative max-h-[92vh] flex flex-col ${
               activeProfileTab === 'security' || activeProfileTab === 'activity_logs'
                 ? 'max-w-2xl'
                 : 'max-w-lg'
@@ -1737,10 +1737,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       </div>
 
                       {isOwnProfile && (
-                        <div className="mt-6 bg-[#251c35]/40 border border-[#3d2b4f]/40 p-5 rounded-2xl flex flex-col gap-4">
+                        <div className="mt-6 glass-panel border border-white/10 p-5 rounded-2xl flex flex-col gap-4">
                           <div className="flex items-start justify-between gap-3">
                             <div>
-                              <h4 className="text-xs font-black text-purple-400 uppercase tracking-wider mb-1 flex items-center gap-2">
+                              <h4 className="text-xs font-black text-[#ff4d4d] uppercase tracking-wider mb-1 flex items-center gap-2">
                                 <Smartphone size={14} />
                                 {lang === 'ru' ? 'Двухфакторная Аутентификация (2FA / TOTP)' : 'Two-Factor Authentication (2FA / TOTP)'}
                               </h4>
@@ -1768,7 +1768,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                 setSecuritySubTab('2fa');
                                 setShowChats(false);
                               }}
-                              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-purple-600 to-[#ff4d4d] hover:from-purple-500 hover:to-[#ff6666] text-white transition-all rounded-xl text-xs font-black uppercase tracking-wider shadow-md shadow-purple-600/20 active:scale-95 cursor-pointer"
+                              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#ff4d4d] hover:bg-white hover:text-[#15101e] text-[#15101e] transition-all rounded-xl text-xs font-black uppercase tracking-wider shadow-md active:scale-95 cursor-pointer glass-pill"
                             >
                               <KeyRound size={14} className="shrink-0" />
                               <span>
@@ -1784,17 +1784,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                 setSecuritySubTab('activity_logs');
                                 setShowChats(false);
                               }}
-                              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 transition-all rounded-xl text-xs font-black uppercase tracking-wider active:scale-95 cursor-pointer border border-amber-500/30"
+                              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white/5 hover:bg-white/15 text-white/90 transition-all rounded-xl text-xs font-black uppercase tracking-wider active:scale-95 cursor-pointer border border-white/15 glass-pill"
                             >
-                              <Clock size={14} className="shrink-0 text-amber-400" />
+                              <Clock size={14} className="shrink-0 text-[#ff4d4d]" />
                               <span>{lang === 'ru' ? 'Журнал проверок' : 'Checkpoint Logs'}</span>
                             </button>
 
                             <button
                               onClick={() => setIsTotpModalOpen(true)}
-                              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white/5 hover:bg-white/10 text-white/80 transition-all rounded-xl text-xs font-bold active:scale-95 cursor-pointer border border-white/10"
+                              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white/5 hover:bg-white/15 text-white/90 transition-all rounded-xl text-xs font-bold active:scale-95 cursor-pointer border border-white/15 glass-pill"
                             >
-                              <QrCode size={14} className="shrink-0 text-purple-400" />
+                              <QrCode size={14} className="shrink-0 text-[#ff4d4d]" />
                               <span>{lang === 'ru' ? 'Мастер' : 'Wizard'}</span>
                             </button>
 
@@ -1808,7 +1808,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       )}
 
                       {isOwnProfile && (
-                        <div className="mt-4 bg-[#251c35]/40 border border-[#3d2b4f]/40 p-5 rounded-2xl flex flex-col gap-4">
+                        <div className="mt-4 glass-panel border border-white/10 p-5 rounded-2xl flex flex-col gap-4">
                           <div>
                             <h4 className="text-xs font-black text-[#ff4d4d] uppercase tracking-wider mb-1 flex items-center gap-2">
                               <Shield size={14} />
@@ -1830,7 +1830,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                           />
 
                           {isUploadingBackup ? (
-                            <div className="flex flex-col items-center justify-center p-4 bg-[#15101e]/60 rounded-xl border border-[#ff4d4d]/20 gap-3">
+                            <div className="flex flex-col items-center justify-center p-4 glass-card rounded-xl border border-[#ff4d4d]/20 gap-3">
                               <div className="w-6 h-6 border-2 border-[#ff4d4d] border-t-transparent rounded-full animate-spin" />
                               <div className="text-[10px] font-bold text-[#ff4d4d] uppercase tracking-widest text-center">
                                 {backupStatus}
@@ -1841,7 +1841,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               <button
                                 onClick={handleDownloadData}
                                 disabled={isDownloadingData}
-                                className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#ff4d4d] text-[#15101e] hover:bg-white hover:scale-[1.02] transition-all rounded-xl text-xs font-black uppercase tracking-widest disabled:opacity-50 active:scale-95 shadow-md shadow-[#ff4d4d]/10 cursor-pointer"
+                                className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#ff4d4d] text-[#15101e] hover:bg-white hover:scale-[1.02] transition-all rounded-xl text-xs font-black uppercase tracking-widest disabled:opacity-50 active:scale-95 shadow-md shadow-[#ff4d4d]/10 cursor-pointer glass-pill"
                               >
                                 {isDownloadingData ? (
                                   <>
@@ -1858,9 +1858,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
 
                               <button
                                 onClick={() => backupFileInputRef.current?.click()}
-                                className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#15101e] text-[#ff4d4d] border border-[#ff4d4d]/30 hover:border-[#ff4d4d] hover:bg-[#ff4d4d]/5 hover:scale-[1.02] transition-all rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 cursor-pointer"
+                                className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-white/5 text-white border border-white/20 hover:border-[#ff4d4d] hover:bg-[#ff4d4d]/10 hover:scale-[1.02] transition-all rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 cursor-pointer glass-pill"
                               >
-                                <Upload size={14} className="shrink-0" />
+                                <Upload size={14} className="shrink-0 text-[#ff4d4d]" />
                                 <span>{lang === 'ru' ? 'Восстановить' : 'Restore Backup'}</span>
                               </button>
                             </div>

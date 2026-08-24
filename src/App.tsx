@@ -1091,7 +1091,7 @@ export default function App() {
             >
               <Suspense fallback={<div className="flex justify-center p-12"><div className="w-10 h-10 border-4 border-[#ff4d4d] border-t-transparent rounded-full animate-spin shadow-[0_0_15px_rgba(255,77,77,0.3)]"></div></div>}>
                 {section === 'home' && (
-                <div className="bg-[#251c35] rounded-2xl p-8 shadow-xl border border-[#3d2b4f]">
+                <div className="glass-card rounded-3xl p-8 sm:p-10 shadow-2xl border border-white/10">
                   <div className="flex justify-between items-start mb-4">
                     <h2 className="text-3xl font-bold text-[#ff4d4d]">{t.homeTitle}</h2>
                     {role && (role === 'admin' || role === 'moderator') && !isEditingHome && (
@@ -1407,16 +1407,18 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Toast Notification */}
+      {/* Toast Notification (Liquid Glass Aesthetic) */}
       <AnimatePresence>
         {toast && (
           <motion.div 
-            initial={{ opacity: 0, y: 50, x: '-50%' }}
-            animate={{ opacity: 1, y: 0, x: '-50%' }}
-            exit={{ opacity: 0, y: 50, x: '-50%' }}
-            className="fixed bottom-8 left-1/2 z-[999999] bg-[#ff4d4d] text-[#15101e] px-6 py-3.5 rounded-2xl font-black shadow-2xl border-2 border-white/20 uppercase tracking-widest text-xs sm:text-sm max-w-[90vw] sm:max-w-md break-words text-center leading-normal"
+            initial={{ opacity: 0, y: 30, scale: 0.92, x: '-50%' }}
+            animate={{ opacity: 1, y: 0, scale: 1, x: '-50%' }}
+            exit={{ opacity: 0, y: 20, scale: 0.95, x: '-50%' }}
+            transition={{ type: "spring", stiffness: 450, damping: 28 }}
+            className="fixed bottom-8 left-1/2 z-[999999] glass-modal border border-white/20 px-6 py-3.5 rounded-2xl font-black shadow-[0_20px_50px_rgba(0,0,0,0.7),inset_0_1.5px_1px_rgba(255,255,255,0.35)] text-white text-xs sm:text-sm max-w-[90vw] sm:max-w-md break-words text-center flex items-center justify-center gap-3 backdrop-blur-2xl"
           >
-            {toast}
+            <div className="w-2.5 h-2.5 rounded-full bg-[#ff4d4d] animate-pulse shrink-0 shadow-[0_0_12px_#ff4d4d]" />
+            <span className="uppercase tracking-wider leading-relaxed">{toast}</span>
           </motion.div>
         )}
       </AnimatePresence>

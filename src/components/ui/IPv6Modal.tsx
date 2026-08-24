@@ -68,7 +68,7 @@ export const IPv6Modal: React.FC<IPv6ModalProps> = ({ isOpen, onClose, lang }) =
             initial={{ opacity: 0, scale: 0.95, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            className="relative w-full max-w-2xl bg-[#15101e] border border-[#3d2b4f] rounded-3xl shadow-2xl overflow-hidden my-auto"
+            className="relative w-full max-w-2xl glass-modal border border-white/15 rounded-3xl shadow-[0_0_60px_rgba(0,0,0,0.75)] overflow-hidden my-auto"
           >
           {/* Header Banner */}
           <div className="relative p-5 sm:p-6 bg-gradient-to-r from-purple-900/40 via-[#1f1532] to-emerald-900/30 border-b border-[#3d2b4f]/60">

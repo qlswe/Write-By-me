@@ -198,10 +198,10 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ type: 'spring', damping: 26, stiffness: 260 }}
-          className="relative bg-[#1a1226] w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-[0_25px_70px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col border border-[#3d2b4f]/60 z-10"
+          className="relative glass-modal w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-[0_25px_70px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col border border-white/15 z-10"
         >
           {/* Header */}
-          <div className="p-5 sm:p-7 border-b border-[#3d2b4f]/60 flex flex-col gap-3 bg-[#15101e]">
+          <div className="p-5 sm:p-7 border-b border-white/10 flex flex-col gap-3 glass-panel">
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0 space-y-2">
                 {/* Meta Badges & Versioning Indicators */}

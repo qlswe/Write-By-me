@@ -144,10 +144,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-            className="fixed top-16 right-2 sm:right-6 md:right-8 w-[calc(100vw-1rem)] sm:w-[460px] max-h-[85vh] bg-[#15101e] border border-[#3d2b4f] rounded-3xl shadow-[0_20px_60px_rgba(0,0,0,0.95)] z-[999] flex flex-col overflow-hidden box-border overscroll-contain touch-pan-y"
+            className="fixed top-16 right-2 sm:right-6 md:right-8 w-[calc(100vw-1rem)] sm:w-[460px] max-h-[85vh] glass-modal border border-white/15 rounded-3xl shadow-[0_20px_60px_rgba(0,0,0,0.95)] z-[999] flex flex-col overflow-hidden box-border overscroll-contain touch-pan-y"
           >
             {/* Header */}
-            <div className="p-4 sm:p-5 border-b border-[#251c35] flex items-center justify-between gap-3 bg-[#1c1528]/80">
+            <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-3 glass-panel">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-2xl bg-[#ff4d4d]/10 border border-[#ff4d4d]/30 flex items-center justify-center text-[#ff4d4d]">
                   <Bell size={18} />
@@ -174,7 +174,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                   <button
                     onClick={() => onMarkAllAsRead()}
                     title={lang === 'ru' ? 'Отметить все как прочитанные' : 'Mark all as read'}
-                    className="p-2 rounded-xl bg-[#251c35] hover:bg-[#ff4d4d]/20 text-white/70 hover:text-[#ff4d4d] border border-[#3d2b4f]/60 transition-all cursor-pointer"
+                    className="p-2 rounded-xl glass-pill hover:bg-[#ff4d4d]/20 text-white/80 hover:text-[#ff4d4d] border border-white/15 transition-all cursor-pointer"
                   >
                     <CheckCheck size={16} />
                   </button>
@@ -183,14 +183,14 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                   <button
                     onClick={() => onClearAll()}
                     title={lang === 'ru' ? 'Очистить все уведомления' : 'Clear all'}
-                    className="p-2 rounded-xl bg-[#251c35] hover:bg-rose-500/20 text-white/70 hover:text-rose-400 border border-[#3d2b4f]/60 transition-all cursor-pointer"
+                    className="p-2 rounded-xl glass-pill hover:bg-rose-500/20 text-white/80 hover:text-rose-400 border border-white/15 transition-all cursor-pointer"
                   >
                     <Trash2 size={16} />
                   </button>
                 )}
                 <button
                   onClick={onClose}
-                  className="p-2 rounded-xl bg-[#251c35] hover:bg-white/10 text-white/60 hover:text-white border border-[#3d2b4f]/60 transition-all cursor-pointer"
+                  className="p-2 rounded-xl glass-pill hover:bg-white/10 text-white/60 hover:text-white border border-white/15 transition-all cursor-pointer"
                 >
                   <X size={16} />
                 </button>
@@ -198,7 +198,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             </div>
 
             {/* Filter Tabs */}
-            <div className="px-4 pt-3 pb-2 border-b border-[#251c35] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="px-4 pt-3 pb-2 border-b border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar glass-panel">
               {[
                 { id: 'all', labelRu: 'Все', labelEn: 'All' },
                 { id: 'posts', labelRu: 'Посты', labelEn: 'Posts' },
@@ -211,10 +211,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id as FilterTab)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer glass-pill ${
                       isActive
-                        ? 'bg-[#ff4d4d] text-[#15101e] shadow-md shadow-[#ff4d4d]/20'
-                        : 'bg-[#251c35]/60 hover:bg-[#251c35] text-white/70 hover:text-white border border-[#3d2b4f]/40'
+                        ? 'bg-[#ff4d4d] text-[#15101e] border-white/30 shadow-md'
+                        : 'text-white/70 hover:text-white hover:bg-white/10 border-white/10'
                     }`}
                   >
                     {lang === 'ru' ? tab.labelRu : tab.labelEn}
@@ -232,7 +232,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                 </div>
               ) : filteredNotifications.length === 0 ? (
                 <div className="p-10 text-center flex flex-col items-center justify-center gap-3 text-white/40">
-                  <div className="w-14 h-14 rounded-3xl bg-[#251c35]/80 border border-[#3d2b4f]/40 flex items-center justify-center text-white/30">
+                  <div className="w-14 h-14 rounded-3xl glass-card border border-white/15 flex items-center justify-center text-white/30">
                     <Bell size={24} />
                   </div>
                   <div>
@@ -255,10 +255,10 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95 }}
                     onClick={() => handleNotificationClick(item)}
-                    className={`p-3.5 rounded-2xl border transition-all cursor-pointer relative group flex items-start gap-3 ${
+                    className={`p-3.5 rounded-2xl border transition-all cursor-pointer relative group flex items-start gap-3 glass-card ${
                       !item.isRead
-                        ? 'bg-[#251c35]/90 border-[#ff4d4d]/40 shadow-lg shadow-[#ff4d4d]/5 hover:border-[#ff4d4d]'
-                        : 'bg-[#1a1424]/60 border-[#3d2b4f]/30 hover:bg-[#251c35]/50 hover:border-[#3d2b4f]'
+                        ? 'border-[#ff4d4d]/40 shadow-lg shadow-[#ff4d4d]/5 hover:border-[#ff4d4d]'
+                        : 'border-white/10 hover:border-white/20'
                     }`}
                   >
                     {/* Actor Avatar with Action Badge */}
@@ -271,9 +271,9 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                           )}&background=1c1528&color=fff`
                         }
                         alt={item.actorName}
-                        className="w-10 h-10 shrink-0 aspect-square rounded-full border border-[#3d2b4f]/80 object-cover"
+                        className="w-10 h-10 shrink-0 aspect-square rounded-full border border-white/20 object-cover"
                       />
-                      <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#15101e] border border-[#3d2b4f] flex items-center justify-center shadow">
+                      <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full glass-card border border-white/20 flex items-center justify-center shadow">
                         {getActionIcon(item.type, item.reactionEmoji)}
                       </div>
                     </div>
@@ -295,7 +295,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                       </p>
 
                       {item.postTitle && (
-                        <div className="mt-2 text-[11px] font-bold text-[#ff4d4d] flex items-center gap-1 bg-[#ff4d4d]/10 border border-[#ff4d4d]/20 px-2 py-0.5 rounded-lg w-fit truncate max-w-full">
+                        <div className="mt-2 text-[11px] font-bold text-[#ff4d4d] flex items-center gap-1 bg-[#ff4d4d]/10 border border-[#ff4d4d]/20 px-2 py-0.5 rounded-lg w-fit truncate max-w-full glass-pill">
                           <span>{item.postTitle}</span>
                           <ExternalLink size={10} className="shrink-0" />
                         </div>
@@ -325,7 +325,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
 
             {/* Footer */}
             {notifications.length > 0 && (
-              <div className="p-3 border-t border-[#251c35] bg-[#1c1528]/60 flex items-center justify-between text-xs text-white/50 px-4">
+              <div className="p-3 border-t border-white/10 glass-panel flex items-center justify-between text-xs text-white/50 px-4">
                 <span>
                   {notifications.length} {lang === 'ru' ? 'уведомлений всего' : 'total'}
                 </span>

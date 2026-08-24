@@ -139,10 +139,10 @@ export const EmailLoginModal: React.FC<EmailLoginModalProps> = ({ isOpen, onClos
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="bg-[#15101e] border border-[#3d2b4f] w-full max-w-lg rounded-2xl shadow-2xl relative z-10 max-h-[90vh] flex flex-col overflow-hidden"
+            className="glass-modal border border-white/15 w-full max-w-lg rounded-3xl shadow-[0_0_60px_rgba(0,0,0,0.75)] relative z-10 max-h-[90vh] flex flex-col overflow-hidden"
           >
           {/* Header */}
-          <div className="p-6 border-b border-[#3d2b4f] flex justify-between items-center bg-[#251c35] shrink-0">
+          <div className="p-6 border-b border-white/10 flex justify-between items-center glass-panel shrink-0">
             <h2 className="text-xl font-black uppercase tracking-widest text-[#ff4d4d] flex items-center gap-2">
               {isRegistering ? <UserPlus size={24} /> : <Mail size={24} />}
               {isResetting 

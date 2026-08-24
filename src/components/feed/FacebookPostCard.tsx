@@ -137,6 +137,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
   const [isSummoningBot, setIsSummoningBot] = useState(false);
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [isSaved, setIsSaved] = useState(() => {
     const saved = safeStorage.getItem('saved_posts');
     return saved ? JSON.parse(saved).includes(post.id) : false;
@@ -144,6 +145,29 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
   const [isExpandedText, setIsExpandedText] = useState(false);
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editCommentText, setEditCommentText] = useState('');
+
+  // Close 3-dots menu on click outside or escape key
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
 
   const handleSummonBotClick = async () => {
     if (isSummoningBot) return;
@@ -295,10 +319,10 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
   return (
     <div 
       id={`post-${post.id}`}
-      className={`bg-[#15101e] border transition-all duration-500 rounded-3xl p-5 sm:p-6 mb-5 shadow-xl relative group ${
+      className={`glass-card border transition-all duration-500 p-5 sm:p-6 mb-5 relative group ${
         isHighlighted
-          ? 'border-[#ff4d4d] ring-4 ring-[#ff4d4d]/30 shadow-[0_0_30px_rgba(255,77,77,0.35)] scale-[1.01]'
-          : 'border-[#3d2b4f]/40 hover:border-[#ff4d4d]/30'
+          ? 'border-[#e04343] ring-4 ring-[#e04343]/30 shadow-[0_0_35px_rgba(224,67,67,0.35)] scale-[1.01]'
+          : 'border-white/10 hover:border-[#e04343]/40'
       }`}
     >
       
@@ -318,7 +342,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
               src={post.authorPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(post.authorName || 'User')}&background=1c1528&color=fff`}
               alt={post.authorName}
               onClick={() => onOpenProfile?.(post.authorId, post.authorName)}
-              className="w-11 sm:w-12 h-11 sm:h-12 shrink-0 aspect-square rounded-full border-2 border-[#3d2b4f]/60 hover:border-[#ff4d4d] cursor-pointer object-cover transition-colors"
+              className="w-11 sm:w-12 h-11 sm:h-12 shrink-0 aspect-square rounded-full border-2 border-white/15 hover:border-[#e04343] cursor-pointer object-cover transition-colors"
             />
           </div>
 
@@ -326,13 +350,13 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span 
                 onClick={() => onOpenProfile?.(post.authorId, post.authorName)}
-                className="font-black text-white text-sm sm:text-base hover:text-[#ff4d4d] cursor-pointer transition-colors truncate max-w-[200px] sm:max-w-none"
+                className="font-black text-white text-sm sm:text-base hover:text-[#e04343] cursor-pointer transition-colors truncate max-w-[200px] sm:max-w-none"
               >
                 {post.authorName}
               </span>
 
               {/* Verified badge */}
-              <ShieldCheck size={15} className="text-[#ff4d4d] shrink-0" />
+              <ShieldCheck size={15} className="text-[#e04343] shrink-0" />
 
               {/* Feeling Tag */}
               {post.feeling && (
@@ -355,7 +379,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
               {post.category && (
                 <>
                   <span>•</span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#251c35] text-white/70 text-[10px] font-black uppercase tracking-wider">
+                  <span className="px-2.5 py-0.5 rounded-md glass-pill text-white/80 text-[10px] font-black uppercase tracking-wider">
                     {getLocalizedCategory(post.category, lang)}
                   </span>
                 </>
@@ -370,113 +394,147 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
         </div>
 
         {/* Top Header Actions (Expand Fullscreen & 3-Dots Dropdown Menu) */}
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {onOpenFullPost && (
-            <button
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.12 }}
+              whileTap={{ scale: 0.9 }}
+              transition={{ type: "spring", stiffness: 450, damping: 20 }}
               onClick={() => onOpenFullPost(post)}
-              className="p-2 text-white/40 hover:text-white hover:bg-[#251c35] rounded-xl transition-all"
+              className="p-2 text-white/60 hover:text-white glass-pill rounded-xl transition-colors cursor-pointer border border-white/10"
               title={lang === 'ru' ? 'Открыть пост полностью' : 'Open full post'}
             >
-              <Maximize2 size={17} />
-            </button>
+              <Maximize2 size={16} />
+            </motion.button>
           )}
 
           {/* 3-Dots Dropdown Menu */}
-          <div className="relative">
-            <button
+          <div className="relative" ref={menuRef}>
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.12 }}
+              whileTap={{ scale: 0.9 }}
+              transition={{ type: "spring", stiffness: 450, damping: 20 }}
               onClick={() => setMenuOpen(!menuOpen)}
-              className="p-2 text-white/40 hover:text-white rounded-xl hover:bg-[#251c35] transition-all"
+              className={`p-2 rounded-xl glass-pill transition-colors cursor-pointer border border-white/10 ${
+                menuOpen ? 'text-white bg-white/20 border-white/30' : 'text-white/60 hover:text-white'
+              }`}
             >
-              <MoreHorizontal size={20} />
-            </button>
+              <MoreHorizontal size={18} />
+            </motion.button>
 
-            {menuOpen && (
-              <div className="absolute right-0 top-10 w-52 bg-[#0d0b14] border border-[#3d2b4f] rounded-2xl shadow-2xl p-1.5 z-30 space-y-1">
-                {onOpenFullPost && (
-                  <button
+            <AnimatePresence>
+              {menuOpen && (
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.9, y: -6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.9, y: -6 }}
+                  transition={{ type: "spring", stiffness: 450, damping: 26 }}
+                  className="absolute right-0 top-10 w-56 glass-modal border border-white/20 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.3)] p-1.5 z-40 space-y-1 backdrop-blur-2xl"
+                >
+                  {onOpenFullPost && (
+                    <motion.button
+                      whileHover={{ x: 3, scale: 1.02 }}
+                      whileTap={{ scale: 0.96 }}
+                      transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                      onClick={() => {
+                        onOpenFullPost(post);
+                        setMenuOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-white/90 hover:text-white hover:bg-white/15 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <Maximize2 size={14} className="text-[#ff4d4d]" />
+                      {lang === 'ru' ? 'Открыть полностью' : 'Open full post'}
+                    </motion.button>
+                  )}
+
+                  <motion.button
+                    whileHover={{ x: 3, scale: 1.02 }}
+                    whileTap={{ scale: 0.96 }}
+                    transition={{ type: "spring", stiffness: 500, damping: 25 }}
                     onClick={() => {
-                      onOpenFullPost(post);
+                      handleShare();
                       setMenuOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2 text-xs font-bold text-white/80 hover:text-white hover:bg-[#251c35] rounded-xl flex items-center gap-2.5 transition-colors"
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-white/90 hover:text-white hover:bg-white/15 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
                   >
-                    <Maximize2 size={14} className="text-[#ff4d4d]" />
-                    {lang === 'ru' ? 'Открыть полностью' : 'Open full post'}
-                  </button>
-                )}
+                    <Share2 size={14} className="text-blue-400" />
+                    {lang === 'ru' ? 'Скопировать ссылку' : 'Copy post link'}
+                  </motion.button>
 
-                <button
-                  onClick={() => {
-                    handleShare();
-                    setMenuOpen(false);
-                  }}
-                  className="w-full text-left px-3 py-2 text-xs font-bold text-white/80 hover:text-white hover:bg-[#251c35] rounded-xl flex items-center gap-2.5 transition-colors"
-                >
-                  <Share2 size={14} className="text-blue-400" />
-                  {lang === 'ru' ? 'Скопировать ссылку' : 'Copy post link'}
-                </button>
-
-                <button
-                  onClick={() => {
-                    handleToggleSave();
-                    setMenuOpen(false);
-                  }}
-                  className="w-full text-left px-3 py-2 text-xs font-bold text-white/80 hover:text-white hover:bg-[#251c35] rounded-xl flex items-center gap-2.5 transition-colors"
-                >
-                  <Bookmark size={14} className={isSaved ? 'text-amber-400 fill-amber-400' : 'text-amber-400'} />
-                  {isSaved 
-                    ? (lang === 'ru' ? 'Удалить из закладок' : 'Remove from saved') 
-                    : (lang === 'ru' ? 'Сохранить в закладки' : 'Save to bookmarks')}
-                </button>
-
-                <button
-                  onClick={() => {
-                    exportContentToPDF({
-                      title: post.title || 'Пост Ахи',
-                      author: post.authorName,
-                      createdAt: post.createdAt,
-                      contentHtml: `<p style="white-space: pre-wrap;">${post.content}</p>`,
-                      mediaUrl: post.imageUrl,
-                      sectionName: lang === 'ru' ? 'Публикация' : 'Post',
-                      lang
-                    });
-                    setMenuOpen(false);
-                  }}
-                  className="w-full text-left px-3 py-2 text-xs font-bold text-white/80 hover:text-white hover:bg-[#251c35] rounded-xl flex items-center gap-2.5 transition-colors"
-                >
-                  <FileDown size={14} className="text-emerald-400" />
-                  {lang === 'ru' ? 'Экспорт в PDF' : 'Export to PDF'}
-                </button>
-
-                {isAuthor && onEditPost && (
-                  <button
+                  <motion.button
+                    whileHover={{ x: 3, scale: 1.02 }}
+                    whileTap={{ scale: 0.96 }}
+                    transition={{ type: "spring", stiffness: 500, damping: 25 }}
                     onClick={() => {
-                      onEditPost(post);
+                      handleToggleSave();
                       setMenuOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2 text-xs font-bold text-white/80 hover:text-white hover:bg-[#251c35] rounded-xl flex items-center gap-2.5 transition-colors"
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-white/90 hover:text-white hover:bg-white/15 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
                   >
-                    <Pencil size={14} className="text-sky-400" />
-                    {lang === 'ru' ? 'Редактировать' : 'Edit Post'}
-                  </button>
-                )}
+                    <Bookmark size={14} className={isSaved ? 'text-amber-400 fill-amber-400' : 'text-amber-400'} />
+                    {isSaved 
+                      ? (lang === 'ru' ? 'Удалить из закладок' : 'Remove from saved') 
+                      : (lang === 'ru' ? 'Сохранить в закладки' : 'Save to bookmarks')}
+                  </motion.button>
 
-                {(isAuthor || canModerate) && onDeletePost && (
-                  <button
+                  <motion.button
+                    whileHover={{ x: 3, scale: 1.02 }}
+                    whileTap={{ scale: 0.96 }}
+                    transition={{ type: "spring", stiffness: 500, damping: 25 }}
                     onClick={() => {
-                      onDeletePost(post.id);
+                      exportContentToPDF({
+                        title: post.title || 'Пост Ахи',
+                        author: post.authorName,
+                        createdAt: post.createdAt,
+                        contentHtml: `<p style="white-space: pre-wrap;">${post.content}</p>`,
+                        mediaUrl: post.imageUrl,
+                        sectionName: lang === 'ru' ? 'Публикация' : 'Post',
+                        lang
+                      });
                       setMenuOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2 text-xs font-bold text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl flex items-center gap-2.5 transition-colors"
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-white/90 hover:text-white hover:bg-white/15 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
                   >
-                    <Trash2 size={14} />
-                    {lang === 'ru' ? 'Удалить пост' : 'Delete Post'}
-                  </button>
-                )}
-              </div>
-            )}
+                    <FileDown size={14} className="text-emerald-400" />
+                    {lang === 'ru' ? 'Экспорт в PDF' : 'Export to PDF'}
+                  </motion.button>
+
+                  {isAuthor && onEditPost && (
+                    <motion.button
+                      whileHover={{ x: 3, scale: 1.02 }}
+                      whileTap={{ scale: 0.96 }}
+                      transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                      onClick={() => {
+                        onEditPost(post);
+                        setMenuOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-white/90 hover:text-white hover:bg-white/15 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <Pencil size={14} className="text-sky-400" />
+                      {lang === 'ru' ? 'Редактировать' : 'Edit Post'}
+                    </motion.button>
+                  )}
+
+                  {(isAuthor || canModerate) && onDeletePost && (
+                    <motion.button
+                      whileHover={{ x: 3, scale: 1.02 }}
+                      whileTap={{ scale: 0.96 }}
+                      transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                      onClick={() => {
+                        onDeletePost(post.id);
+                        setMenuOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-red-400 hover:text-red-300 hover:bg-red-500/20 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
+                    >
+                      <Trash2 size={14} />
+                      {lang === 'ru' ? 'Удалить пост' : 'Delete Post'}
+                    </motion.button>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>
@@ -569,18 +627,21 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
           onMouseEnter={() => setShowReactionPicker(true)}
           onMouseLeave={() => setShowReactionPicker(false)}
         >
-          <button
+          <motion.button
             type="button"
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.94 }}
+            transition={{ type: 'spring', stiffness: 450, damping: 22 }}
             onClick={() => handleReactionClick(userReaction?.emoji || '👍')}
-            className={`w-full flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-2.5 rounded-xl text-xs sm:text-sm font-black transition-all ${
+            className={`w-full flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-2.5 rounded-2xl text-xs sm:text-sm font-black transition-colors cursor-pointer ${
               userReaction 
-                ? `${userReaction.bg} ${userReaction.color}` 
-                : 'text-white/70 hover:text-white hover:bg-[#251c35]'
+                ? `${userReaction.bg} ${userReaction.color} border border-white/15 shadow-sm` 
+                : 'text-white/70 hover:text-white glass-pill hover:bg-white/15 border border-white/10'
             }`}
           >
             <span className="text-sm sm:text-base shrink-0">{userReaction ? userReaction.emoji : '👍'}</span>
             <span className="truncate">{userReaction ? (lang === 'ru' ? userReaction.labelRu : userReaction.labelEn) : (lang === 'ru' ? 'Нравится' : 'Like')}</span>
-          </button>
+          </motion.button>
 
           {/* Floating Animated Reaction Picker (Facebook popover) */}
           <AnimatePresence>
@@ -589,8 +650,8 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
                 initial={{ opacity: 0, y: 10, scale: 0.9 }}
                 animate={{ opacity: 1, y: -45, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.9 }}
-                transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                className="absolute left-0 -top-2 z-40 bg-[#0d0b14]/95 backdrop-blur-md border border-[#ff4d4d]/30 rounded-full px-2.5 py-1.5 shadow-2xl flex items-center gap-2"
+                transition={{ type: 'spring', stiffness: 450, damping: 25 }}
+                className="absolute left-0 -top-2 z-40 glass-modal border border-white/20 rounded-full px-3 py-1.5 shadow-2xl flex items-center gap-2 backdrop-blur-2xl"
               >
                 {REACTION_TYPES.map((r) => (
                   <motion.button
@@ -614,53 +675,65 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
         </div>
 
         {/* Comment Button */}
-        <button
+        <motion.button
           type="button"
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.94 }}
+          transition={{ type: 'spring', stiffness: 450, damping: 22 }}
           onClick={() => setShowComments(!showComments)}
-          className={`flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-2.5 rounded-xl text-xs sm:text-sm font-black text-white/70 hover:text-white hover:bg-[#251c35] transition-all ${showComments ? 'bg-[#251c35] text-white' : ''}`}
+          className={`flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-2.5 rounded-2xl text-xs sm:text-sm font-black text-white/70 hover:text-white glass-pill hover:bg-white/15 transition-colors cursor-pointer border border-white/10 ${showComments ? 'bg-white/20 text-white border-white/30' : ''}`}
         >
-          <MessageSquare size={15} className="shrink-0" />
+          <MessageSquare size={15} className="shrink-0 text-cyan-400" />
           <span className="truncate">{lang === 'ru' ? 'Коммент' : 'Comment'}</span>
-        </button>
+        </motion.button>
 
         {/* Aha Bot Summon Button */}
-        <button
+        <motion.button
           type="button"
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.94 }}
+          transition={{ type: 'spring', stiffness: 450, damping: 22 }}
           onClick={handleSummonBotClick}
           disabled={isSummoningBot}
           title={lang === 'ru' ? 'Призвать Аха-Бота для комментария/шутки' : 'Summon Aha Bot to comment'}
-          className="flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-2.5 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-fuchsia-600/20 to-purple-600/20 hover:from-fuchsia-600/35 hover:to-purple-600/35 border border-fuchsia-500/30 text-fuchsia-300 hover:text-white transition-all shadow-sm active:scale-95 disabled:opacity-60"
+          className="flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-2.5 rounded-2xl text-xs sm:text-sm font-black glass-pill bg-gradient-to-r from-fuchsia-600/20 to-purple-600/20 hover:from-fuchsia-600/35 hover:to-purple-600/35 border border-fuchsia-500/30 text-fuchsia-300 hover:text-white transition-colors shadow-sm cursor-pointer disabled:opacity-60"
         >
           <Bot size={15} className={`text-fuchsia-400 shrink-0 ${isSummoningBot ? 'animate-spin' : ''}`} />
           <span className="truncate">{isSummoningBot ? (lang === 'ru' ? 'Думает...' : 'Thinking...') : (lang === 'ru' ? 'Аха-Бот' : 'Aha Bot')}</span>
-        </button>
+        </motion.button>
 
         {/* Share Button */}
-        <button
+        <motion.button
           type="button"
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.94 }}
+          transition={{ type: 'spring', stiffness: 450, damping: 22 }}
           onClick={handleShare}
-          className="flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-2.5 rounded-xl text-xs sm:text-sm font-black text-white/70 hover:text-white hover:bg-[#251c35] transition-all"
+          className="flex-1 min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-2.5 rounded-2xl text-xs sm:text-sm font-black text-white/70 hover:text-white glass-pill hover:bg-white/15 transition-colors cursor-pointer border border-white/10"
         >
-          <Share2 size={15} className="shrink-0" />
+          <Share2 size={15} className="shrink-0 text-blue-400" />
           <span className="truncate">{lang === 'ru' ? 'Поделиться' : 'Share'}</span>
-        </button>
+        </motion.button>
 
         {/* Bookmark Button */}
-        <button
+        <motion.button
           type="button"
+          whileHover={{ scale: 1.12 }}
+          whileTap={{ scale: 0.9 }}
+          transition={{ type: 'spring', stiffness: 450, damping: 22 }}
           onClick={handleToggleSave}
           title={isSaved ? (lang === 'ru' ? 'В закладках' : 'Saved') : (lang === 'ru' ? 'Сохранить' : 'Save')}
-          className={`p-2 rounded-xl text-xs shrink-0 transition-all ${
-            isSaved ? 'text-amber-400 bg-amber-400/10' : 'text-white/50 hover:text-white hover:bg-[#251c35]'
+          className={`p-2.5 rounded-2xl text-xs shrink-0 transition-colors cursor-pointer border ${
+            isSaved ? 'text-amber-400 bg-amber-400/20 border-amber-400/30' : 'text-white/60 hover:text-white glass-pill hover:bg-white/15 border-white/10'
           }`}
         >
-          <Bookmark size={16} className={isSaved ? 'fill-amber-400' : ''} />
-        </button>
+          <Bookmark size={15} className={isSaved ? 'fill-amber-400' : ''} />
+        </motion.button>
       </div>
 
       {/* Inline Comments Section (Facebook style) */}
       {showComments && (
-        <div className="border-t border-[#3d2b4f]/30 mt-3 pt-4 space-y-4">
+        <div className="border-t border-white/10 mt-3 pt-4 space-y-4">
           
           {/* New Comment Input Box */}
           {user ? (
@@ -668,10 +741,10 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
               <img
                 src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`}
                 alt={user.displayName || 'User'}
-                className="w-8 h-8 shrink-0 aspect-square rounded-full border border-[#3d2b4f]/60 mt-1 object-cover"
+                className="w-8 h-8 shrink-0 aspect-square rounded-full border border-white/15 mt-1 object-cover"
               />
               <div className="flex-1 min-w-0">
-                <div className="bg-[#0d0b14] border border-[#3d2b4f]/50 focus-within:border-[#ff4d4d] rounded-2xl p-2.5 flex items-center gap-2">
+                <div className="glass-panel border border-white/15 focus-within:border-[#e04343] rounded-2xl p-2.5 flex items-center gap-2">
                   <input
                     type="text"
                     value={commentInput}
@@ -699,7 +772,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
                     type="button"
                     onClick={() => handleCommentSubmit()}
                     disabled={!commentInput.trim() || isSubmittingComment}
-                    className="p-1.5 bg-[#ff4d4d] text-[#15101e] rounded-xl font-bold transition-all disabled:opacity-30 hover:bg-white shrink-0"
+                    className="p-1.5 bg-[#e04343] text-white rounded-xl font-bold transition-all disabled:opacity-30 hover:bg-[#ff5252] shrink-0 shadow-md"
                   >
                     <Send size={13} />
                   </button>
@@ -707,10 +780,10 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
               </div>
             </div>
           ) : (
-            <div className="text-center py-2 text-xs text-white/50">
+            <div className="text-center py-2 text-xs text-white/50 glass-pill rounded-2xl">
               <button
                 onClick={() => window.dispatchEvent(new CustomEvent('openEmailLogin'))}
-                className="text-[#ff4d4d] font-bold hover:underline"
+                className="text-[#e04343] font-bold hover:underline"
               >
                 {lang === 'ru' ? 'Войдите' : 'Sign in'}
               </button>
@@ -721,7 +794,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
           {/* Comments List */}
           <div className="space-y-3 pt-1">
             {relevantComments.length === 0 ? (
-              <p className="text-xs text-white/40 text-center py-3 italic">
+              <p className="text-xs text-white/40 text-center py-3 italic glass-pill rounded-2xl">
                 {lang === 'ru' ? 'Комментариев пока нет. Станьте первым!' : 'No comments yet. Be the first!'}
               </p>
             ) : (
@@ -731,19 +804,19 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
                     src={comment.authorPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(comment.authorName)}&background=1c1528&color=fff`}
                     alt={comment.authorName}
                     onClick={() => onOpenProfile?.(comment.authorId, comment.authorName)}
-                    className="w-8 h-8 shrink-0 aspect-square rounded-full border border-[#3d2b4f]/60 cursor-pointer object-cover mt-0.5"
+                    className="w-8 h-8 shrink-0 aspect-square rounded-full border border-white/15 cursor-pointer object-cover mt-0.5"
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="bg-[#0d0b14]/90 border border-[#3d2b4f]/30 rounded-2xl px-3.5 py-2.5 w-fit max-w-full">
+                    <div className="glass-panel border border-white/10 rounded-2xl px-3.5 py-2.5 w-fit max-w-full">
                       <div className="flex items-center gap-2 mb-1">
                         <span
                           onClick={() => onOpenProfile?.(comment.authorId, comment.authorName)}
-                          className="text-xs font-black text-white hover:text-[#ff4d4d] cursor-pointer"
+                          className="text-xs font-black text-white hover:text-[#e04343] cursor-pointer"
                         >
                           {comment.authorName}
                         </span>
                         {comment.isBot && (
-                          <span className="text-[9px] bg-fuchsia-500/20 text-fuchsia-400 border border-fuchsia-500/30 px-1.5 py-0.2 rounded font-black uppercase">
+                          <span className="text-[9px] bg-fuchsia-500/20 text-fuchsia-400 border border-fuchsia-500/30 px-1.5 py-0.5 rounded-full font-black uppercase">
                             BOT
                           </span>
                         )}
@@ -758,7 +831,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
                             type="text"
                             value={editCommentText}
                             onChange={(e) => setEditCommentText(e.target.value)}
-                            className="w-full bg-[#15101e] border border-[#ff4d4d]/40 rounded-xl p-2 text-xs text-white"
+                            className="w-full glass-input p-2 text-xs text-white"
                           />
                           <div className="flex gap-2">
                             <button
@@ -774,14 +847,14 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
                                   setEditingCommentId(null);
                                 }
                               }}
-                              className="text-[10px] font-black text-[#ff4d4d] hover:underline"
+                              className="text-[10px] font-black text-[#e04343] hover:underline"
                             >
                               {lang === 'ru' ? 'Сохранить' : 'Save'}
                             </button>
                           </div>
                         </div>
                       ) : (
-                        <p className="text-xs text-white/80 whitespace-pre-wrap break-words">
+                        <p className="text-xs text-white/90 whitespace-pre-wrap break-words">
                           {comment.content}
                         </p>
                       )}
@@ -792,7 +865,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
                       <button
                         onClick={() => onVoteComment?.(comment, 'up')}
                         className={`font-bold hover:underline ${
-                          comment.upvotes?.includes(user?.uid || '') ? 'text-[#ff4d4d]' : ''
+                          comment.upvotes?.includes(user?.uid || '') ? 'text-[#e04343]' : ''
                         }`}
                       >
                         {lang === 'ru' ? 'Нравится' : 'Like'}

@@ -53,9 +53,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative bg-[#251c35] w-full max-w-md rounded-3xl shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col border border-[#3d2b4f]"
+            className="relative glass-modal w-full max-w-md rounded-3xl shadow-[0_0_60px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col border border-white/15"
           >
-          <div className="p-6 border-b border-[#3d2b4f] bg-[#15101e] flex justify-between items-center">
+          <div className="p-6 border-b border-white/10 glass-panel flex justify-between items-center">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-[#ff4d4d]/10 rounded-xl">
                 <Bug size={24} className="text-[#ff4d4d]" />

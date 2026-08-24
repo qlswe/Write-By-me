@@ -142,9 +142,9 @@ export const ChatsList: React.FC<ChatsListProps> = ({ lang, onSelectChat, active
   };
 
   return (
-    <div className="w-full flex flex-col h-full bg-[#15101e] text-white rounded-3xl overflow-hidden border border-[#3d2b4f]/60 shadow-xl">
+    <div className="w-full flex flex-col h-full glass-card text-white rounded-3xl overflow-hidden border border-white/15 shadow-xl">
       {/* Header Bar */}
-      <div className="p-4 bg-[#251c35] border-b border-[#3d2b4f] flex items-center justify-between gap-2 shrink-0">
+      <div className="p-4 glass-panel border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-[#ff4d4d]/15 border border-[#ff4d4d]/40 flex items-center justify-center text-[#ff4d4d] shadow">
             <MessageSquare size={18} />
@@ -164,7 +164,7 @@ export const ChatsList: React.FC<ChatsListProps> = ({ lang, onSelectChat, active
           <button
             type="button"
             onClick={() => setShowGroupModal(true)}
-            className="p-2 bg-[#ff4d4d]/10 hover:bg-[#ff4d4d] text-[#ff4d4d] hover:text-[#15101e] border border-[#ff4d4d]/30 rounded-xl transition-all cursor-pointer"
+            className="p-2 glass-pill hover:bg-[#ff4d4d] text-[#ff4d4d] hover:text-[#15101e] border border-[#ff4d4d]/30 rounded-xl transition-all cursor-pointer"
             title={(translations[lang] as any)?.createGroup || 'Create Group'}
           >
             <Users size={16} />
@@ -185,7 +185,7 @@ export const ChatsList: React.FC<ChatsListProps> = ({ lang, onSelectChat, active
       </div>
 
       {/* Tabs */}
-      <div className="px-3 py-2 border-b border-[#3d2b4f] flex items-center gap-1 bg-[#1a1428] shrink-0">
+      <div className="px-3 py-2 border-b border-white/10 flex items-center gap-1 glass-panel shrink-0">
         {[
           { id: 'all', label: (translations[lang] as any)?.filterAll || 'All', icon: MessageSquare },
           { id: 'directs', label: (translations[lang] as any)?.filterDirects || 'Directs', icon: User },

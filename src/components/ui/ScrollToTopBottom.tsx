@@ -86,58 +86,60 @@ export const ScrollToTopBottom: React.FC<ScrollToTopBottomProps> = ({ lang }) =>
 
   return (
     <>
-      {/* Floating Capsule Up/Down Navigation Widget (Image 2) */}
+      {/* Floating Capsule Up/Down Navigation Widget */}
       <div
         id="global-scroll-nav-group"
-        className="fixed bottom-[74px] sm:bottom-[84px] right-4 sm:right-6 z-40 flex flex-col items-center p-1 bg-[#1a1426]/95 backdrop-blur-md border border-[#3d2b4f] rounded-2xl shadow-[0_10px_35px_rgba(0,0,0,0.7)] select-none print:hidden transition-all duration-300"
+        className="fixed bottom-[84px] sm:bottom-[92px] right-3 sm:right-5 z-30 flex flex-col items-center p-0.5 glass-island rounded-2xl border border-white/20 shadow-[0_12px_32px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.25)] select-none print:hidden transition-all duration-300 backdrop-blur-xl"
         role="group"
         aria-label={lang === 'ru' ? 'Навигация по странице' : 'Page Scroll Navigation'}
       >
         {/* Scroll to Top Button */}
         <motion.button
           id="scroll-to-top-btn"
-          whileHover={{ scale: 1.08 }}
-          whileTap={{ scale: 0.92 }}
+          whileHover={{ scale: 1.15, y: -1 }}
+          whileTap={{ scale: 0.88 }}
+          transition={{ type: "spring", stiffness: 450, damping: 20 }}
           onClick={scrollToTop}
           disabled={isAtTop}
-          className={`relative group p-2 sm:p-2.5 rounded-xl transition-all flex items-center justify-center cursor-pointer ${
+          className={`relative group p-2.5 rounded-xl transition-colors flex items-center justify-center cursor-pointer bg-transparent border-none ${
             isAtTop
-              ? 'opacity-30 cursor-not-allowed text-gray-500'
-              : 'text-gray-300 hover:text-white bg-[#251c35]/80 hover:bg-[#ff4d4d] hover:text-[#15101e] hover:shadow-[0_0_15px_rgba(255,77,77,0.4)]'
+              ? 'opacity-20 cursor-not-allowed text-white/30 pointer-events-none'
+              : 'text-white/80 hover:text-[#ff4d4d] active:text-[#ff4d4d]'
           }`}
           title={labels.top[lang] || labels.top.en}
           aria-label={labels.top[lang] || labels.top.en}
         >
-          <ArrowUp size={16} strokeWidth={2.5} />
+          <ArrowUp size={16} strokeWidth={2.5} className="transition-transform group-hover:-translate-y-0.5" />
           
           {/* Tooltip */}
-          <span className="pointer-events-none absolute right-full mr-2.5 px-2.5 py-1 rounded-lg bg-[#1c1528] text-white text-[11px] font-bold tracking-wider uppercase border border-[#3d2b4f] opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl">
+          <span className="pointer-events-none absolute right-full mr-3 px-2.5 py-1 rounded-xl glass-modal text-white text-[10px] font-black tracking-wider uppercase border border-white/20 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl">
             {labels.top[lang] || labels.top.en}
           </span>
         </motion.button>
 
-        {/* Divider / Mini Progress Line */}
-        <div className="w-5 h-[1px] bg-[#3d2b4f]/70 my-0.5" />
+        {/* Subtle separator line */}
+        <div className="w-3.5 h-[1px] bg-white/15 my-0" />
 
         {/* Scroll to Bottom Button */}
         <motion.button
           id="scroll-to-bottom-btn"
-          whileHover={{ scale: 1.08 }}
-          whileTap={{ scale: 0.92 }}
+          whileHover={{ scale: 1.15, y: 1 }}
+          whileTap={{ scale: 0.88 }}
+          transition={{ type: "spring", stiffness: 450, damping: 20 }}
           onClick={scrollToBottom}
           disabled={isAtBottom}
-          className={`relative group p-2 sm:p-2.5 rounded-xl transition-all flex items-center justify-center cursor-pointer ${
+          className={`relative group p-2.5 rounded-xl transition-colors flex items-center justify-center cursor-pointer bg-transparent border-none ${
             isAtBottom
-              ? 'opacity-30 cursor-not-allowed text-gray-500'
-              : 'text-gray-300 hover:text-white bg-[#251c35]/80 hover:bg-[#ff4d4d] hover:text-[#15101e] hover:shadow-[0_0_15px_rgba(255,77,77,0.4)]'
+              ? 'opacity-20 cursor-not-allowed text-white/30 pointer-events-none'
+              : 'text-white/80 hover:text-[#ff4d4d] active:text-[#ff4d4d]'
           }`}
           title={labels.bottom[lang] || labels.bottom.en}
           aria-label={labels.bottom[lang] || labels.bottom.en}
         >
-          <ArrowDown size={16} strokeWidth={2.5} />
+          <ArrowDown size={16} strokeWidth={2.5} className="transition-transform group-hover:translate-y-0.5" />
           
           {/* Tooltip */}
-          <span className="pointer-events-none absolute right-full mr-2.5 px-2.5 py-1 rounded-lg bg-[#1c1528] text-white text-[11px] font-bold tracking-wider uppercase border border-[#3d2b4f] opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl">
+          <span className="pointer-events-none absolute right-full mr-3 px-2.5 py-1 rounded-xl glass-modal text-white text-[10px] font-black tracking-wider uppercase border border-white/20 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-xl">
             {labels.bottom[lang] || labels.bottom.en}
           </span>
         </motion.button>

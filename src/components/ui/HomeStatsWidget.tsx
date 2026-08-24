@@ -133,10 +133,11 @@ export const HomeStatsWidget: React.FC<HomeStatsWidgetProps> = ({ lang, onNaviga
     <div className="mb-8 space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-black uppercase tracking-widest text-gray-400 flex items-center gap-2">
-          <Sparkles size={14} className="text-[#ff4d4d]" />
+          <Sparkles size={14} className="text-[#e04343]" />
           {uiText.header}
         </h3>
-        <span className="text-[10px] font-mono text-gray-500 uppercase tracking-widest">
+        <span className="text-[10px] font-mono text-gray-500 uppercase tracking-widest flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
           {uiText.live}
         </span>
       </div>
@@ -151,16 +152,16 @@ export const HomeStatsWidget: React.FC<HomeStatsWidgetProps> = ({ lang, onNaviga
               whileHover={{ scale: 1.02, y: -2 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => onNavigate(stat.section)}
-              className={`p-4 bg-[#15101e] border border-[#3d2b4f] ${stat.borderColor} rounded-2xl transition-all duration-300 text-left cursor-pointer relative overflow-hidden group shadow-lg flex flex-col justify-between min-h-[120px]`}
+              className="p-4 glass-panel rounded-3xl transition-all duration-300 text-left cursor-pointer relative overflow-hidden group shadow-xl flex flex-col justify-between min-h-[130px] border border-white/10 hover:border-[#e04343]/50"
             >
-              <div className={`absolute top-0 right-0 w-28 h-28 bg-gradient-to-bl ${stat.bgGlow} rounded-bl-full pointer-events-none opacity-50 group-hover:opacity-100 transition-opacity`} />
+              <div className={`absolute top-0 right-0 w-28 h-28 bg-gradient-to-bl ${stat.bgGlow} rounded-bl-full pointer-events-none opacity-40 group-hover:opacity-80 transition-opacity`} />
 
               <div>
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center justify-between mb-2.5">
                   <div
-                    className="w-9 h-9 rounded-xl flex items-center justify-center border transition-all"
+                    className="w-10 h-10 rounded-2xl flex items-center justify-center border transition-all shadow-md"
                     style={{
-                      backgroundColor: `${stat.color}15`,
+                      backgroundColor: `${stat.color}18`,
                       borderColor: `${stat.color}40`,
                       color: stat.color
                     }}
@@ -168,10 +169,9 @@ export const HomeStatsWidget: React.FC<HomeStatsWidgetProps> = ({ lang, onNaviga
                     <Icon size={18} />
                   </div>
                   <span
-                    className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider"
+                    className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border uppercase tracking-wider glass-pill"
                     style={{
-                      backgroundColor: `${stat.color}15`,
-                      borderColor: `${stat.color}30`,
+                      borderColor: `${stat.color}35`,
                       color: stat.color
                     }}
                   >
@@ -190,7 +190,7 @@ export const HomeStatsWidget: React.FC<HomeStatsWidgetProps> = ({ lang, onNaviga
                 </h4>
               </div>
 
-              <div className="pt-2 flex items-center justify-between text-[11px] text-gray-400 group-hover:text-white transition-colors border-t border-[#3d2b4f]/40 mt-3">
+              <div className="pt-2.5 flex items-center justify-between text-[11px] text-gray-400 group-hover:text-white transition-colors border-t border-white/5 mt-3">
                 <span className="truncate">{stat.desc[lang] || stat.desc.en}</span>
                 <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform shrink-0" style={{ color: stat.color }} />
               </div>

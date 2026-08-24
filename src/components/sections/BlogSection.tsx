@@ -347,7 +347,7 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="bg-[#251c35] rounded-3xl p-6 sm:p-10 shadow-2xl border border-[#3d2b4f]"
+              className="glass-card rounded-3xl p-6 sm:p-10 shadow-2xl border border-white/10"
             >
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mb-10">
                 <div>

@@ -411,18 +411,18 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
   return (
     <div
-      className={`w-full h-full flex flex-col bg-[#0d0714] text-white relative ${
-        embedded ? 'rounded-none' : 'fixed inset-0 sm:inset-auto sm:right-6 sm:bottom-6 sm:w-[420px] sm:h-[620px] sm:rounded-3xl border border-[#ff4d4d]/40 shadow-2xl z-[9999] overflow-hidden'
+      className={`w-full h-full flex flex-col text-white relative ${
+        embedded ? 'rounded-none bg-transparent' : 'fixed inset-0 sm:inset-auto sm:right-6 sm:bottom-6 sm:w-[420px] sm:h-[620px] sm:rounded-3xl glass-modal border border-white/20 shadow-2xl z-[9999] overflow-hidden'
       }`}
     >
       {/* Top Header */}
-      <div className="p-3.5 bg-[#150f22] border-b border-[#3d2b4f] flex items-center justify-between gap-3 shrink-0 z-20">
+      <div className="p-3.5 glass-panel border-b border-white/10 flex items-center justify-between gap-3 shrink-0 z-20">
         <div className="flex items-center gap-3 min-w-0">
           {!embedded && onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 bg-[#251c35] hover:bg-[#ff4d4d] hover:text-[#15101e] text-gray-300 rounded-xl transition-all"
+              className="p-1.5 glass-pill hover:bg-[#ff4d4d] hover:text-[#15101e] text-gray-300 rounded-xl transition-all"
             >
               <ArrowLeft size={18} />
             </button>
@@ -866,7 +866,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         </div>
       ) : (
         /* Standard Input Bar */
-        <div className="p-3 bg-[#150f22] border-t border-[#3d2b4f] relative shrink-0">
+        <div className="p-3 glass-panel border-t border-white/10 relative shrink-0">
           {/* Emoji & Sticker Picker Popover */}
           <AnimatePresence>
             {showEmojiPicker && (
@@ -874,7 +874,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 initial={{ opacity: 0, y: 10, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                className="absolute bottom-16 left-3 bg-[#160e22] border border-[#382650] rounded-2xl p-3 shadow-2xl z-30 w-80 space-y-3 backdrop-blur-xl"
+                className="absolute bottom-16 left-3 glass-modal border border-white/20 rounded-2xl p-3 shadow-2xl z-30 w-80 space-y-3"
               >
                 <div className="flex items-center justify-between border-b border-[#2b1c3e] pb-2">
                   <span className="text-[10px] font-black uppercase tracking-wider text-gray-300">

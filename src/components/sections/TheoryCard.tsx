@@ -74,18 +74,18 @@ export const TheoryCard: React.FC<TheoryCardProps> = React.memo(({
         ease: [0.22, 1, 0.36, 1] 
       }}
       onClick={onClick}
-      className="group relative bg-[#15101e]/60 hover:bg-[#251c35] p-6 sm:p-8 rounded-3xl border border-[#3d2b4f]/40 hover:border-[#ff4d4d]/50 hover:shadow-[0_12px_40px_rgba(255,77,77,0.15)] transition-all cursor-pointer overflow-hidden"
+      className="group relative glass-card p-6 sm:p-8 border border-white/10 hover:border-[#e04343]/50 hover:shadow-[0_16px_45px_rgba(224,67,67,0.2)] transition-all cursor-pointer overflow-hidden"
     >
-      {/* Decorative background element */}
-      <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-[#ff4d4d]/5 rounded-full blur-2xl group-hover:bg-[#ff4d4d]/10 transition-all" />
+      {/* Decorative background glow */}
+      <div className="absolute -bottom-10 -right-10 w-36 h-36 bg-[#e04343]/10 rounded-full blur-3xl group-hover:bg-[#e04343]/20 transition-all pointer-events-none" />
       
       <div className="flex items-center justify-between gap-3 mb-5">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
-          <div className="px-3.5 py-1.5 rounded-full bg-[#ff4d4d]/10 text-[#ff4d4d] text-[10px] font-black uppercase tracking-widest border border-[#ff4d4d]/20 whitespace-nowrap">
+          <div className="px-3.5 py-1.5 rounded-full glass-pill text-[#e04343] text-[10px] font-black uppercase tracking-widest border border-[#e04343]/30 whitespace-nowrap shadow-sm">
             {getLocalizedCategory(theory.category, lang)}
           </div>
-          <div className="px-3 py-1.5 rounded-full bg-[#251c35] text-white/70 text-[10px] font-bold tracking-wider border border-[#3d2b4f]/60 flex items-center gap-1.5 shadow-sm whitespace-nowrap">
-            <Clock size={11} className="text-[#ff4d4d]" />
+          <div className="px-3 py-1.5 rounded-full glass-pill text-white/80 text-[10px] font-bold tracking-wider border border-white/10 flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+            <Clock size={11} className="text-[#e04343]" />
             <span>{readTime} {t.minRead || (lang === 'ru' ? 'мин чтения' : 'min read')}</span>
           </div>
         </div>
@@ -95,8 +95,8 @@ export const TheoryCard: React.FC<TheoryCardProps> = React.memo(({
           onClick={(e) => { e.stopPropagation(); onToggleFavorite(e); }}
           className={`p-2.5 rounded-2xl shrink-0 transition-all border ${
             isFavorite 
-              ? 'text-yellow-400 bg-yellow-400/10 border-yellow-400/30 shadow-[0_0_12px_rgba(250,204,21,0.2)]' 
-              : 'text-white/40 hover:text-yellow-400 hover:border-yellow-400/30 hover:bg-yellow-400/10 border-[#3d2b4f]/40 bg-[#15101e]'
+              ? 'text-yellow-400 bg-yellow-400/20 border-yellow-400/40 shadow-[0_0_15px_rgba(250,204,21,0.25)]' 
+              : 'text-white/40 hover:text-yellow-400 hover:border-yellow-400/30 hover:bg-yellow-400/10 border-white/10 glass-pill'
           }`}
           title={t.favoriteBtn}
         >
@@ -104,14 +104,14 @@ export const TheoryCard: React.FC<TheoryCardProps> = React.memo(({
         </button>
       </div>
 
-      <h3 className="text-xl sm:text-2xl font-black text-white mb-3 leading-tight tracking-tight group-hover:text-[#ff4d4d] transition-colors uppercase">
+      <h3 className="text-xl sm:text-2xl font-black text-white mb-3 leading-tight tracking-tight group-hover:text-[#e04343] transition-colors uppercase">
         {sanitizeBeforeRender(theory.title?.[lang] || theory.title?.['en'] || '')}
       </h3>
 
       {theory.mediaUrl && (
         <div 
           onClick={(e) => { e.stopPropagation(); onClick(); }}
-          className="mb-4 overflow-hidden rounded-2xl relative group/media cursor-pointer"
+          className="mb-4 overflow-hidden rounded-2xl relative group/media cursor-pointer border border-white/10"
         >
           <MediaViewer
             url={theory.mediaUrl}
@@ -132,10 +132,10 @@ export const TheoryCard: React.FC<TheoryCardProps> = React.memo(({
       </div>
 
       {/* Card Footer with Read More + Action Icons */}
-      <div className="flex items-center justify-between gap-3 mt-auto pt-4 border-t border-[#3d2b4f]/30">
+      <div className="flex items-center justify-between gap-3 mt-auto pt-4 border-t border-white/10">
         <button 
           onClick={(e) => { e.stopPropagation(); onClick(); }}
-          className="flex items-center gap-2 text-[#15101e] bg-[#ff4d4d] hover:bg-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-lg hover:shadow-white/20 active:scale-95"
+          className="flex items-center gap-2 text-[#15101e] bg-[#ff4d4d] hover:bg-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-md active:scale-95 glass-pill cursor-pointer"
         >
           {t.readArchive || "Read More"} <ArrowRight size={14} />
         </button>
@@ -145,14 +145,14 @@ export const TheoryCard: React.FC<TheoryCardProps> = React.memo(({
             <>
               <button 
                 onClick={(e) => { e.stopPropagation(); onEdit?.(e); }}
-                className="p-2 rounded-xl bg-[#251c35] text-white/50 hover:text-blue-400 hover:bg-blue-400/10 transition-all border border-[#3d2b4f]/50 hover:border-blue-400/30"
+                className="p-2 rounded-xl glass-pill text-white/60 hover:text-blue-400 hover:bg-blue-400/15 transition-all border border-white/10 hover:border-blue-400/30 cursor-pointer"
                 title={t.editBtn}
               >
                 <Edit size={15} />
               </button>
               <button 
                 onClick={(e) => { e.stopPropagation(); onDelete?.(e); }}
-                className="p-2 rounded-xl bg-[#251c35] text-white/50 hover:text-red-400 hover:bg-red-400/10 transition-all border border-[#3d2b4f]/50 hover:border-red-400/30"
+                className="p-2 rounded-xl glass-pill text-white/60 hover:text-red-400 hover:bg-red-400/15 transition-all border border-white/10 hover:border-red-400/30 cursor-pointer"
                 title={t.deleteBtn}
               >
                 <Trash2 size={15} />
@@ -161,7 +161,7 @@ export const TheoryCard: React.FC<TheoryCardProps> = React.memo(({
           )}
           <button 
             onClick={handleShare}
-            className={`p-2 rounded-xl bg-[#251c35] transition-all border border-[#3d2b4f]/50 ${copied ? 'text-green-400 bg-green-400/10 border-green-400/30' : 'text-white/50 hover:text-[#ff4d4d] hover:border-[#ff4d4d]/30 hover:bg-[#ff4d4d]/10'}`}
+            className={`p-2 rounded-xl glass-pill transition-all border border-white/10 cursor-pointer ${copied ? 'text-green-400 bg-green-400/20 border-green-400/30' : 'text-white/60 hover:text-[#ff4d4d] hover:border-[#ff4d4d]/30 hover:bg-[#ff4d4d]/15'}`}
             title={t.shareBtn}
           >
             {copied ? <Check size={15} /> : <Share2 size={15} />}

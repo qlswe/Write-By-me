@@ -673,7 +673,7 @@ echo "Target URL: ${url}"
             initial={{ opacity: 0, scale: 0.94, y: 15 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 15 }}
-            className="bg-[#120d1d] border border-[#00f0ff]/30 rounded-3xl p-4 sm:p-6 md:p-8 w-full max-w-4xl shadow-[0_0_80px_rgba(0,240,255,0.15)] relative space-y-6 overflow-hidden my-auto"
+            className="glass-modal border border-white/15 rounded-3xl p-4 sm:p-6 md:p-8 w-full max-w-4xl shadow-[0_0_80px_rgba(0,240,255,0.18)] relative space-y-6 overflow-hidden my-auto"
             onClick={(e) => e.stopPropagation()}
           >
           {/* Glowing background highlights */}

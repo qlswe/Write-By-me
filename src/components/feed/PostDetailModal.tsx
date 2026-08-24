@@ -249,34 +249,46 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
       >
       {/* Toast */}
       {copiedToast && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[70] bg-[#1a1426] text-[#ff4d4d] border border-[#ff4d4d] px-4 py-2 rounded-2xl shadow-2xl text-xs font-bold flex items-center gap-2">
-          <Sparkles size={16} />
+        <motion.div 
+          initial={{ opacity: 0, y: -12, scale: 0.9 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -12, scale: 0.9 }}
+          className="fixed top-6 left-1/2 -translate-x-1/2 z-[70] glass-modal border border-white/20 text-white px-4 py-2.5 rounded-2xl shadow-[0_12px_35px_rgba(0,0,0,0.6)] text-xs font-bold flex items-center gap-2.5 backdrop-blur-2xl"
+        >
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <Sparkles size={16} className="text-[#ff4d4d]" />
           <span>{lang === 'ru' ? 'Ссылка на пост скопирована!' : 'Post link copied!'}</span>
-        </div>
+        </motion.div>
       )}
 
       {/* Navigation Arrow Left (Prev Post) */}
       {hasPrev && onPrevPost && (
-        <button
+        <motion.button
           type="button"
+          whileHover={{ scale: 1.1, x: -2 }}
+          whileTap={{ scale: 0.92 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 20 }}
           onClick={onPrevPost}
-          className="hidden md:flex fixed left-4 top-1/2 -translate-y-1/2 z-[60] w-12 h-12 rounded-2xl bg-[#1a1426]/90 hover:bg-[#ff4d4d] text-white hover:text-[#15101e] border border-[#3d2b4f] items-center justify-center shadow-2xl transition-all cursor-pointer group"
+          className="hidden md:flex fixed left-4 top-1/2 -translate-y-1/2 z-[60] w-12 h-12 rounded-2xl glass-island border border-white/20 text-white hover:text-[#ff4d4d] hover:border-[#ff4d4d]/50 items-center justify-center shadow-2xl transition-colors cursor-pointer group backdrop-blur-2xl"
           title={lang === 'ru' ? 'Предыдущий пост (Стрелка влево)' : 'Previous post (Left arrow)'}
         >
           <ChevronLeft size={24} className="group-hover:-translate-x-0.5 transition-transform" />
-        </button>
+        </motion.button>
       )}
 
       {/* Navigation Arrow Right (Next Post) */}
       {hasNext && onNextPost && (
-        <button
+        <motion.button
           type="button"
+          whileHover={{ scale: 1.1, x: 2 }}
+          whileTap={{ scale: 0.92 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 20 }}
           onClick={onNextPost}
-          className="hidden md:flex fixed right-4 top-1/2 -translate-y-1/2 z-[60] w-12 h-12 rounded-2xl bg-[#1a1426]/90 hover:bg-[#ff4d4d] text-white hover:text-[#15101e] border border-[#3d2b4f] items-center justify-center shadow-2xl transition-all cursor-pointer group"
+          className="hidden md:flex fixed right-4 top-1/2 -translate-y-1/2 z-[60] w-12 h-12 rounded-2xl glass-island border border-white/20 text-white hover:text-[#ff4d4d] hover:border-[#ff4d4d]/50 items-center justify-center shadow-2xl transition-colors cursor-pointer group backdrop-blur-2xl"
           title={lang === 'ru' ? 'Следующий пост (Стрелка вправо)' : 'Next post (Right arrow)'}
         >
           <ChevronRight size={24} className="group-hover:translate-x-0.5 transition-transform" />
-        </button>
+        </motion.button>
       )}
 
       {/* Main Modal Card Container */}
@@ -285,19 +297,19 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 16 }}
         transition={{ duration: 0.18 }}
-        className="relative w-full max-w-2xl max-h-[88vh] bg-[#15101e] border border-[#3d2b4f] rounded-3xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden my-auto"
+        className="relative w-full max-w-2xl max-h-[88vh] glass-modal border border-white/20 rounded-3xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Bar */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-[#1a1426]/90 border-b border-[#3d2b4f]/40 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 glass-panel border-b border-white/10 shrink-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1 overflow-hidden">
             <img
               src={post.authorPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(post.authorName || 'User')}&background=1c1528&color=fff`}
               alt={post.authorName}
               onClick={() => onOpenProfile?.(post.authorId, post.authorName)}
-              className="w-10 h-10 rounded-full border-2 border-[#3d2b4f]/70 hover:border-[#ff4d4d] cursor-pointer object-cover shrink-0"
+              className="w-10 h-10 rounded-full border-2 border-white/20 hover:border-[#ff4d4d] cursor-pointer object-cover shrink-0"
             />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 overflow-hidden">
               <div className="flex items-center gap-2">
                 <span
                   onClick={() => onOpenProfile?.(post.authorId, post.authorName)}
@@ -312,16 +324,20 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2 text-xs text-white/40 mt-0.5">
-                <Clock size={11} />
-                <TimeAgo date={post.createdAt} lang={lang} />
+              <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-white/40 mt-0.5 flex-wrap overflow-hidden">
+                <div className="flex items-center gap-1 shrink-0">
+                  <Clock size={11} />
+                  <TimeAgo date={post.createdAt} lang={lang} />
+                </div>
                 <span>•</span>
-                <Globe size={11} />
-                <span>{lang === 'ru' ? 'Публично' : 'Public'}</span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Globe size={11} />
+                  <span>{lang === 'ru' ? 'Публично' : 'Public'}</span>
+                </div>
                 {post.category && (
                   <>
                     <span>•</span>
-                    <span className="px-2 py-0.5 rounded-md bg-[#251c35] text-white/70 text-[10px] font-black uppercase tracking-wider">
+                    <span className="px-2 py-0.5 rounded-md glass-pill text-[#ff4d4d] text-[10px] font-black uppercase tracking-wider border border-[#ff4d4d]/30 shrink-0">
                       {getLocalizedCategory(post.category, lang)}
                     </span>
                   </>
@@ -331,15 +347,15 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           </div>
 
           {/* Right Action Tools in Header */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             {/* Share */}
             <button
               type="button"
               onClick={handleShare}
               title={lang === 'ru' ? 'Поделиться' : 'Share'}
-              className="p-2 text-white/60 hover:text-white rounded-xl hover:bg-[#251c35] transition-all"
+              className="p-2 text-white/60 hover:text-white rounded-xl glass-pill hover:bg-white/10 transition-all cursor-pointer"
             >
-              <Share2 size={17} />
+              <Share2 size={16} />
             </button>
 
             {/* Bookmark */}
@@ -347,11 +363,11 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               type="button"
               onClick={handleToggleSave}
               title={isSaved ? (lang === 'ru' ? 'В закладках' : 'Saved') : (lang === 'ru' ? 'Сохранить' : 'Save')}
-              className={`p-2 rounded-xl text-xs transition-all ${
-                isSaved ? 'text-amber-400 bg-amber-400/10' : 'text-white/60 hover:text-white hover:bg-[#251c35]'
+              className={`p-2 rounded-xl text-xs transition-all glass-pill cursor-pointer ${
+                isSaved ? 'text-amber-400 bg-amber-400/20 border-amber-400/30' : 'text-white/60 hover:text-white hover:bg-white/10'
               }`}
             >
-              <Bookmark size={17} className={isSaved ? 'fill-amber-400' : ''} />
+              <Bookmark size={16} className={isSaved ? 'fill-amber-400' : ''} />
             </button>
 
             {/* PDF Export */}
@@ -369,19 +385,19 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                 });
               }}
               title={lang === 'ru' ? 'Экспорт в PDF' : 'Export to PDF'}
-              className="p-2 text-white/60 hover:text-white rounded-xl hover:bg-[#251c35] transition-all"
+              className="p-2 text-white/60 hover:text-white rounded-xl glass-pill hover:bg-white/10 transition-all cursor-pointer"
             >
-              <FileDown size={17} />
+              <FileDown size={16} />
             </button>
 
             {/* Close Button */}
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-white/60 hover:text-white hover:bg-[#ff4d4d] hover:text-[#15101e] rounded-xl transition-all ml-1 cursor-pointer"
+              className="p-2 text-white/60 hover:text-white hover:bg-[#ff4d4d] hover:text-[#15101e] rounded-xl transition-all ml-0.5 cursor-pointer glass-pill"
               title={lang === 'ru' ? 'Закрыть (ESC)' : 'Close (ESC)'}
             >
-              <X size={19} />
+              <X size={18} />
             </button>
           </div>
         </div>

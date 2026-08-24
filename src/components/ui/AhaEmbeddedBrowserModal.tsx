@@ -783,17 +783,17 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
             initial={{ opacity: 0, scale: 0.97, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
-            className={`relative bg-[#0c0816] flex flex-col overflow-hidden transition-all duration-300 ${
+            className={`relative flex flex-col overflow-hidden transition-all duration-300 ${
               isFullscreen 
-                ? 'fixed inset-0 z-[200] w-screen h-screen max-w-none max-h-none rounded-none border-none p-0 my-0' 
-                : 'w-full max-w-6xl h-[92vh] max-h-[880px] border border-[#3d2b4f] rounded-2xl shadow-2xl my-auto'
+                ? 'fixed inset-0 z-[200] w-screen h-screen max-w-none max-h-none rounded-none border-none p-0 my-0 glass-modal' 
+                : 'w-full max-w-6xl h-[92vh] max-h-[880px] border border-white/20 rounded-3xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] my-auto glass-modal'
             }`}
           >
           {isFullscreen && (
             <div className="fixed top-2.5 right-12 z-[250] pointer-events-auto">
               <button
                 onClick={toggleFullscreen}
-                className="px-3 py-1.5 rounded-full bg-[#150f21]/90 hover:bg-[#ff4d4d] border border-[#3d2b4f] text-white text-xs font-bold shadow-2xl backdrop-blur-md flex items-center gap-1.5 transition-all opacity-85 hover:opacity-100 cursor-pointer"
+                className="px-3 py-1.5 rounded-full glass-pill hover:bg-[#ff4d4d] border border-white/20 text-white text-xs font-bold shadow-2xl backdrop-blur-md flex items-center gap-1.5 transition-all opacity-85 hover:opacity-100 cursor-pointer"
                 title={isRu ? 'Выйти из полноэкранного режима (Esc)' : 'Exit Fullscreen Mode (Esc)'}
               >
                 <Minimize2 size={13} />
@@ -803,12 +803,12 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
           )}
 
           {/* Top Window Title Bar */}
-          <div className="px-3 py-2 bg-[#150f21] border-b border-[#3d2b4f] flex items-center justify-between shrink-0">
+          <div className="px-3 py-2 glass-panel border-b border-white/10 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-red-500/80 border border-red-400/50" />
-              <span className="w-3 h-3 rounded-full bg-yellow-500/80 border border-yellow-400/50" />
-              <span className="w-3 h-3 rounded-full bg-emerald-500/80 border border-emerald-400/50" />
-              <div className="ml-2 flex items-center gap-1.5 px-2.5 py-0.5 bg-[#221833] rounded-lg border border-[#3d2b4f] text-[11px] font-mono text-gray-300">
+              <span className="w-3 h-3 rounded-full bg-red-500/80 border border-red-400/50 shadow-sm" />
+              <span className="w-3 h-3 rounded-full bg-yellow-500/80 border border-yellow-400/50 shadow-sm" />
+              <span className="w-3 h-3 rounded-full bg-emerald-500/80 border border-emerald-400/50 shadow-sm" />
+              <div className="ml-2 flex items-center gap-1.5 px-2.5 py-0.5 glass-pill rounded-lg border border-white/15 text-[11px] font-mono text-gray-200">
                 <Globe size={13} className="text-[#ff4d4d]" />
                 <span className="font-bold">AHA Web Suite Browser v6.0</span>
                 <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20 hidden sm:inline">
@@ -825,10 +825,10 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
             <div className="flex items-center gap-2">
               <button
                 onClick={toggleFullscreen}
-                className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 transition-all cursor-pointer glass-pill ${
                   isFullscreen 
                     ? 'bg-[#ff4d4d]/20 border border-[#ff4d4d]/40 text-[#ff4d4d]' 
-                    : 'bg-[#1f1530] hover:bg-[#2d1e47] border border-[#3d2b4f] text-gray-200'
+                    : 'text-gray-200 hover:text-white border-white/10'
                 }`}
                 title={isFullscreen ? (isRu ? 'Выйти из полноэкранного режима' : 'Exit Fullscreen') : (isRu ? 'Полноэкранный режим' : 'Fullscreen Mode')}
               >
@@ -840,7 +840,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
 
               <button
                 onClick={() => handleCreateNewTab('https://aha-browser.v6/home', true)}
-                className="px-2.5 py-1 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
+                className="px-2.5 py-1 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 text-xs font-bold flex items-center gap-1 transition-all cursor-pointer glass-pill"
                 title={isRu ? 'Открыть вкладку Инкогнито' : 'Open Incognito Tab'}
               >
                 <EyeOff size={13} />
@@ -849,7 +849,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
 
               <button
                 onClick={onClose}
-                className="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                className="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer glass-pill"
               >
                 <X size={18} />
               </button>
@@ -857,7 +857,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
           </div>
 
           {/* Browser Tabs Bar */}
-          <div className="px-2 pt-1.5 bg-[#120c1d] border-b border-[#3d2b4f] flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
+          <div className="px-2 pt-1.5 glass-panel border-b border-white/10 flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
             {tabs.map((tab) => {
               const isActive = tab.id === activeTabId;
               return (
@@ -869,8 +869,8 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
                   }}
                   className={`group relative max-w-[200px] min-w-[120px] flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-t-xl border-t border-x text-xs font-medium cursor-pointer transition-all ${
                     isActive
-                      ? 'bg-[#1a1228] border-[#3d2b4f] text-white shadow-md'
-                      : 'bg-[#0f0a18] border-transparent text-gray-400 hover:text-gray-200 hover:bg-[#150f22]'
+                      ? 'glass-card border-white/20 text-white shadow-md'
+                      : 'border-transparent text-white/50 hover:text-white hover:bg-white/5'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -879,7 +879,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
                     ) : tab.pinned ? (
                       <Pin size={12} className="text-amber-400 shrink-0" />
                     ) : (
-                      <Globe size={12} className={isActive ? 'text-[#ff4d4d] shrink-0' : 'text-gray-400 shrink-0'} />
+                      <Globe size={12} className={isActive ? 'text-[#ff4d4d] shrink-0' : 'text-white/40 shrink-0'} />
                     )}
                     <span className="truncate font-sans text-[11px] font-semibold">{tab.title || tab.url}</span>
                   </div>
@@ -894,7 +894,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
                     </button>
                     <button
                       onClick={(e) => handleCloseTab(tab.id, e)}
-                      className="p-0.5 rounded-md hover:bg-white/10 hover:text-red-400 text-gray-400 transition-all"
+                      className="p-0.5 rounded-md hover:bg-white/10 hover:text-red-400 text-white/40 transition-all"
                     >
                       <X size={11} />
                     </button>
@@ -905,7 +905,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
 
             <button
               onClick={() => handleCreateNewTab()}
-              className="p-1 mb-0.5 rounded-lg bg-[#1f1530] hover:bg-[#2d1e47] border border-[#3d2b4f] text-gray-300 hover:text-white transition-all cursor-pointer"
+              className="p-1 mb-0.5 rounded-lg glass-pill text-white/60 hover:text-white border border-white/15 transition-all cursor-pointer"
               title={isRu ? 'Новая вкладка' : 'New Tab'}
             >
               <Plus size={14} />
@@ -913,12 +913,12 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
           </div>
 
           {/* Browser Omnibox Navigation Toolbar */}
-          <div className="p-2 bg-[#1a1228] border-b border-[#3d2b4f] flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+          <div className="p-2 glass-panel border-b border-white/10 flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
             <div className="flex items-center gap-1">
               <button
                 onClick={handleBack}
                 disabled={!activeTab || activeTab.historyIndex <= 0}
-                className="p-1.5 rounded-lg text-gray-300 hover:text-white hover:bg-white/10 disabled:opacity-30 transition-all cursor-pointer"
+                className="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 disabled:opacity-30 transition-all cursor-pointer glass-pill"
                 title="Back"
               >
                 <ArrowLeft size={15} />
@@ -926,21 +926,21 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
               <button
                 onClick={handleForward}
                 disabled={!activeTab || activeTab.historyIndex >= activeTab.history.length - 1}
-                className="p-1.5 rounded-lg text-gray-300 hover:text-white hover:bg-white/10 disabled:opacity-30 transition-all cursor-pointer"
+                className="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 disabled:opacity-30 transition-all cursor-pointer glass-pill"
                 title="Forward"
               >
                 <ArrowRight size={15} />
               </button>
               <button
                 onClick={() => handleNavigate(activeTab?.url || 'https://aha-browser.v6/home')}
-                className="p-1.5 rounded-lg text-gray-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                className="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-all cursor-pointer glass-pill"
                 title="Reload"
               >
                 <RotateCw size={15} className={activeTab?.isLoading ? 'animate-spin' : ''} />
               </button>
               <button
                 onClick={() => handleNavigate('https://aha-browser.v6/home')}
-                className="p-1.5 rounded-lg text-gray-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                className="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-all cursor-pointer glass-pill"
                 title="Home Page"
               >
                 <Home size={15} />
@@ -953,7 +953,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
                 e.preventDefault();
                 handleNavigate(inputUrl);
               }}
-              className="flex-1 min-w-[200px] flex items-center gap-2 px-3 py-1 bg-[#0a0710] border border-[#3d2b4f] focus-within:border-[#ff4d4d] rounded-xl transition-all"
+              className="flex-1 min-w-[200px] flex items-center gap-2 px-3 py-1.5 glass-pill border border-white/20 focus-within:border-[#ff4d4d] rounded-xl transition-all shadow-inner"
             >
               {inputUrl.startsWith('https://') || inputUrl === 'https://aha-browser.v6/home' ? (
                 <span title="Secure Connection (HTTPS)"><Lock size={13} className="text-emerald-400 shrink-0" /></span>
@@ -966,7 +966,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
                 value={inputUrl}
                 onChange={(e) => setInputUrl(e.target.value)}
                 placeholder={isRu ? 'Введите URL адрес или поисковый запрос...' : 'Enter URL address or search term...'}
-                className="w-full bg-transparent text-xs font-mono text-gray-200 focus:outline-none"
+                className="w-full bg-transparent text-xs font-mono text-gray-200 focus:outline-none placeholder:text-white/40"
               />
 
               <button
@@ -988,10 +988,10 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
 
             <button
               onClick={handleToggleAdBlock}
-              className={`px-2 py-1 rounded-xl border transition-all cursor-pointer flex items-center gap-1 text-[11px] font-bold ${
+              className={`px-2.5 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1 text-[11px] font-bold glass-pill ${
                 adBlock
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                  : 'bg-gray-800/50 border-gray-700 text-gray-400'
+                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                  : 'bg-white/5 border-white/15 text-white/50'
               }`}
             >
               <Shield size={13} className={adBlock ? 'text-emerald-400' : ''} />
@@ -1002,7 +1002,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
               <CustomSelect
                 value={activeProfile.id}
                 onChange={(val) => handleSelectProfile(val)}
-                className="!px-2 !py-1 !bg-[#241838] !border-[#4d3663] !text-gray-200 !text-xs !font-bold !rounded-xl"
+                className="!px-2 !py-1 !glass-panel !border-white/15 !text-gray-200 !text-xs !font-bold !rounded-xl"
                 options={[
                   ...AHA_CUSTOM_USER_AGENTS.map((prof) => ({ value: prof.id, label: prof.name })),
                   { value: "custom", label: isRu ? "⚙️ Свой UA..." : "⚙️ Custom UA..." }
@@ -1012,13 +1012,13 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
           </div>
 
           {/* Sub-Header View Mode Selector Pills */}
-          <div className="px-3 py-1.5 bg-[#120c1d] border-b border-[#3d2b4f] flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 text-xs">
+          <div className="px-3 py-1.5 glass-panel border-b border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 text-xs">
             <button
               onClick={() => setActiveView('viewport')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer shrink-0 ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer shrink-0 glass-pill ${
                 activeView === 'viewport'
-                  ? 'bg-[#ff4d4d]/20 text-[#ff4d4d] border border-[#ff4d4d]/40'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-[#ff4d4d] text-[#15101e] border-white/20'
+                  : 'text-white/60 hover:text-white border-transparent'
               }`}
             >
               <Monitor size={13} />
@@ -1027,10 +1027,10 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
 
             <button
               onClick={() => setActiveView('reader')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer shrink-0 ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer shrink-0 glass-pill ${
                 activeView === 'reader'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-amber-500/25 text-amber-300 border-amber-500/40'
+                  : 'text-white/60 hover:text-white border-transparent'
               }`}
             >
               <BookOpen size={13} />
@@ -1039,10 +1039,10 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
 
             <button
               onClick={() => setActiveView('source')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer shrink-0 ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer shrink-0 glass-pill ${
                 activeView === 'source'
-                  ? 'bg-[#ff4d4d]/20 text-[#ff4d4d] border border-[#ff4d4d]/40'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-[#ff4d4d] text-[#15101e] border-white/20'
+                  : 'text-white/60 hover:text-white border-transparent'
               }`}
             >
               <Code2 size={13} />

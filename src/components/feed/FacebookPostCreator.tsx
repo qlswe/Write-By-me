@@ -243,13 +243,13 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
 
   if (!user) {
     return (
-      <div className="bg-[#15101e] border border-[#3d2b4f]/40 rounded-3xl p-5 mb-6 text-center shadow-lg">
+      <div className="glass-card border border-white/10 p-5 mb-6 text-center shadow-lg">
         <p className="text-sm text-white/60 mb-3">
           {lang === 'ru' ? 'Войдите в аккаунт, чтобы публиковать посты и делиться активностями' : 'Sign in to share posts and publish activities'}
         </p>
         <button
           onClick={() => window.dispatchEvent(new CustomEvent('openEmailLogin'))}
-          className="px-6 py-2.5 bg-[#ff4d4d] text-[#15101e] font-black text-xs uppercase tracking-wider rounded-xl hover:bg-white transition-all shadow-[0_0_15px_rgba(255,77,77,0.3)]"
+          className="px-6 py-2.5 bg-gradient-to-r from-[#e04343] to-amber-500 text-white font-black text-xs uppercase tracking-wider rounded-2xl hover:brightness-110 transition-all shadow-[0_0_20px_rgba(224,67,67,0.3)]"
         >
           {lang === 'ru' ? 'Войти в аккаунт' : 'Sign In'}
         </button>
@@ -258,39 +258,39 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
   }
 
   return (
-    <div className="bg-[#15101e] border border-[#3d2b4f]/40 hover:border-[#ff4d4d]/30 transition-all rounded-3xl p-4 sm:p-5 mb-6 shadow-xl relative overflow-hidden">
+    <div className="glass-card border border-white/10 hover:border-[#e04343]/30 transition-all p-4 sm:p-5 mb-6 relative overflow-hidden">
       {/* Top collapsed/expanded input area */}
       <div className="flex items-start gap-3">
         <img
           src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`}
           alt={user.displayName || 'User'}
-          className="w-10 sm:w-11 h-10 sm:h-11 shrink-0 aspect-square rounded-full border-2 border-[#3d2b4f]/60 object-cover mt-0.5"
+          className="w-10 sm:w-11 h-10 sm:h-11 shrink-0 aspect-square rounded-full border-2 border-white/15 object-cover mt-0.5"
         />
 
         <div className="flex-1 min-w-0">
           {!isExpanded ? (
             <div
               onClick={() => setIsExpanded(true)}
-              className="w-full bg-[#0d0b14]/80 hover:bg-[#0d0b14] border border-[#3d2b4f]/50 hover:border-[#ff4d4d]/40 rounded-2xl py-3 px-4 text-white/50 hover:text-white/80 text-sm cursor-pointer transition-all flex items-center justify-between"
+              className="w-full glass-panel border border-white/10 hover:border-[#e04343]/40 rounded-2xl py-3 px-4 text-white/50 hover:text-white/80 text-sm cursor-pointer transition-all flex items-center justify-between"
             >
               <span className="truncate">
                 {lang === 'ru' 
                   ? `Что у вас нового, ${user.displayName?.split(' ')[0] || 'Путник'}?` 
                   : `What's on your mind, ${user.displayName?.split(' ')[0] || 'Traveler'}?`}
               </span>
-              <Sparkles size={16} className="text-[#ff4d4d]/70 shrink-0 ml-2" />
+              <Sparkles size={16} className="text-[#e04343] shrink-0 ml-2" />
             </div>
           ) : (
             <div className="space-y-3">
               {/* Header with Feeling Badge & Category Selection */}
               <div className="flex flex-wrap items-center gap-2">
                 {selectedFeeling && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ff4d4d]/10 border border-[#ff4d4d]/30 text-xs font-bold text-[#ff4d4d]">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-pill border border-[#e04343]/30 text-xs font-bold text-[#e04343]">
                     <span>{selectedFeeling}</span>
                     <button
                       type="button"
                       onClick={() => setSelectedFeeling(null)}
-                      className="hover:text-white ml-1"
+                      className="hover:text-white ml-1 text-xs"
                     >
                       ×
                     </button>
@@ -302,12 +302,12 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
-                    className="bg-[#0d0b14] border border-[#3d2b4f]/70 hover:border-[#ff4d4d]/60 rounded-xl px-3 py-1 text-xs font-bold text-white/90 focus:outline-none transition-all flex items-center gap-1.5 shadow-sm"
+                    className="glass-pill border border-white/15 hover:border-[#e04343]/60 rounded-xl px-3 py-1.5 text-xs font-bold text-white/90 focus:outline-none transition-all flex items-center gap-1.5 shadow-sm"
                   >
                     <span>
                       {categories.find(c => c.id === selectedCategory)?.[lang === 'ru' ? 'labelRu' : 'labelEn'] || '💬 Всеобщий'}
                     </span>
-                    <ChevronDown size={12} className={`text-white/50 transition-transform ${showCategoryDropdown ? 'rotate-180 text-[#ff4d4d]' : ''}`} />
+                    <ChevronDown size={12} className={`text-white/50 transition-transform ${showCategoryDropdown ? 'rotate-180 text-[#e04343]' : ''}`} />
                   </button>
 
                   <AnimatePresence>
@@ -316,7 +316,7 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
                         initial={{ opacity: 0, y: 5, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                        className="absolute left-0 top-full mt-1.5 z-40 bg-[#15101e] border border-[#3d2b4f] rounded-2xl shadow-2xl p-1.5 w-44 space-y-0.5"
+                        className="absolute left-0 top-full mt-1.5 z-40 glass-dropdown border border-white/15 rounded-2xl shadow-2xl p-1.5 w-48 space-y-0.5"
                       >
                         {categories.map((c) => (
                           <button
@@ -328,12 +328,12 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
                             }}
                             className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-between ${
                               selectedCategory === c.id
-                                ? 'bg-[#ff4d4d]/15 text-[#ff4d4d]'
-                                : 'text-white/70 hover:text-white hover:bg-white/5'
+                                ? 'bg-[#e04343]/20 text-[#e04343]'
+                                : 'text-white/70 hover:text-white hover:bg-white/10'
                             }`}
                           >
                             <span>{lang === 'ru' ? c.labelRu : c.labelEn}</span>
-                            {selectedCategory === c.id && <Check size={12} className="text-[#ff4d4d]" />}
+                            {selectedCategory === c.id && <Check size={12} className="text-[#e04343]" />}
                           </button>
                         ))}
                       </motion.div>
@@ -352,7 +352,7 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={lang === 'ru' ? 'Заголовок темы (по желанию)...' : 'Post title (optional)...'}
-                className="w-full bg-[#0d0b14] border border-[#3d2b4f]/50 rounded-xl px-3.5 py-2 text-sm font-bold text-white placeholder-white/40 focus:outline-none focus:border-[#ff4d4d]"
+                className="w-full glass-input px-3.5 py-2 text-sm font-bold text-white placeholder-white/40 focus:outline-none"
               />
 
               {/* Main Content input */}
@@ -362,7 +362,7 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
                 placeholder={lang === 'ru' 
                   ? 'Поделитесь новостью, теорией, мемом или задайте вопрос...' 
                   : 'Share a thought, lore theory, meme, or ask a question...'}
-                className="w-full bg-[#0d0b14] border border-[#3d2b4f]/50 rounded-xl p-3.5 text-sm text-white placeholder-white/40 focus:outline-none focus:border-[#ff4d4d] min-h-[110px] resize-y"
+                className="w-full glass-input p-3.5 text-sm text-white placeholder-white/40 focus:outline-none min-h-[110px] resize-y"
               />
 
               {/* Attached Media Preview */}
@@ -476,7 +476,7 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
               setIsExpanded(true);
               setShowFeelingPicker(true);
             }}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white/70 hover:text-white hover:bg-[#251c35] border border-transparent hover:border-[#3d2b4f]/50 transition-all"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-white/70 hover:text-white glass-pill hover:bg-white/15 transition-all"
           >
             <Smile size={16} className="text-amber-400" />
             <span className="hidden sm:inline">{lang === 'ru' ? 'Чувство / Статус' : 'Feeling / Activity'}</span>
@@ -489,7 +489,7 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
               setIsExpanded(true);
               setIsDoodling(!isDoodling);
             }}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white/70 hover:text-white hover:bg-[#251c35] border border-transparent hover:border-[#3d2b4f]/50 transition-all"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-white/70 hover:text-white glass-pill hover:bg-white/15 transition-all"
           >
             <PaletteIcon size={16} className="text-pink-400" />
             <span className="hidden sm:inline">{lang === 'ru' ? 'Дудл' : 'Doodle'}</span>
@@ -503,7 +503,7 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
               const url = prompt(lang === 'ru' ? 'Вставьте ссылку на YouTube, видео или фото:' : 'Paste YouTube or Image URL:');
               if (url) setAttachedMedia(url.trim());
             }}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white/70 hover:text-white hover:bg-[#251c35] border border-transparent hover:border-[#3d2b4f]/50 transition-all"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-white/70 hover:text-white glass-pill hover:bg-white/15 transition-all"
           >
             <LinkIcon size={16} className="text-sky-400" />
             <span className="hidden sm:inline">{lang === 'ru' ? 'Ссылка' : 'Link'}</span>
@@ -514,7 +514,7 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
             type="button"
             onClick={() => handleGenerateAiPost('meme')}
             disabled={isGeneratingAi}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-fuchsia-300 hover:text-white bg-fuchsia-500/10 hover:bg-fuchsia-500/25 border border-fuchsia-500/30 transition-all active:scale-95 disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-fuchsia-300 hover:text-white glass-pill bg-gradient-to-r from-fuchsia-600/20 to-purple-600/20 hover:from-fuchsia-600/35 hover:to-purple-600/35 border border-fuchsia-500/30 transition-all active:scale-95 disabled:opacity-50"
             title={lang === 'ru' ? 'Сгенерировать пост с Аха-ИИ' : 'Generate post with Aha AI'}
           >
             <Sparkles size={16} className={`text-fuchsia-400 ${isGeneratingAi ? 'animate-spin' : ''}`} />
@@ -535,7 +535,7 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
               type="button"
               onClick={handleSubmit}
               disabled={(!content.trim() && !title.trim() && !attachedMedia) || isSubmitting || isUploading}
-              className="px-5 py-2 bg-[#ff4d4d] text-[#15101e] font-black text-xs uppercase tracking-wider rounded-xl hover:bg-white transition-all disabled:opacity-50 shadow-[0_0_15px_rgba(255,77,77,0.3)] flex items-center gap-1.5 active:scale-95"
+              className="px-5 py-2 bg-gradient-to-r from-[#e04343] to-amber-500 text-white font-black text-xs uppercase tracking-wider rounded-2xl hover:brightness-110 transition-all disabled:opacity-50 shadow-[0_0_20px_rgba(224,67,67,0.3)] flex items-center gap-1.5 active:scale-95"
             >
               {isSubmitting ? (
                 <span>...</span>
@@ -552,15 +552,15 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
 
       {/* Feeling Picker Modal */}
       {showFeelingPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-sm bg-[#15101e] border border-[#ff4d4d]/40 rounded-3xl p-5 shadow-2xl space-y-3"
+            className="w-full max-w-sm glass-island border border-white/15 rounded-3xl p-5 shadow-2xl space-y-3"
           >
-            <div className="flex items-center justify-between border-b border-[#3d2b4f]/40 pb-3">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h4 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
-                <Smile size={18} className="text-[#ff4d4d]" />
+                <Smile size={18} className="text-[#e04343]" />
                 {lang === 'ru' ? 'Как вы себя чувствуете?' : 'How are you feeling?'}
               </h4>
               <button onClick={() => setShowFeelingPicker(false)} className="text-white/40 hover:text-white">

@@ -44,7 +44,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className={`fixed inset-0 z-[999999] flex items-center justify-center p-4 ${fullScreen ? (isDestructive ? 'bg-red-950' : 'bg-[#0d0b14]') : 'bg-black/80'}`}
+          className={`fixed inset-0 z-[999999] flex items-center justify-center p-4 ${fullScreen ? (isDestructive ? 'bg-red-950' : 'bg-[#0d0b14]') : 'bg-black/75 backdrop-blur-md'}`}
           onClick={onClose}
         >
           <motion.div
@@ -54,7 +54,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onClick={(e) => e.stopPropagation()}
             className={fullScreen 
               ? "flex flex-col items-center justify-center text-center w-full h-full max-w-4xl mx-auto p-8 overflow-y-auto hidden-scrollbar" 
-              : "bg-[#0d0b14] border border-[#15101e] rounded-[2.5rem] p-8 max-w-md w-full shadow-[0_0_50px_rgba(0,0,0,0.5)] max-h-[90vh] overflow-y-auto hidden-scrollbar"}
+              : "glass-modal border border-white/15 rounded-[2.5rem] p-8 max-w-md w-full shadow-[0_0_60px_rgba(0,0,0,0.75)] max-h-[90vh] overflow-y-auto hidden-scrollbar"}
           >
             <div className={`flex items-center gap-4 mb-6 ${fullScreen ? 'flex-col mb-10' : ''}`}>
               <div className={`p-4 rounded-2xl shrink-0 ${isDestructive ? 'bg-[#ff4d4d]/10 text-[#ff4d4d] border border-[#ff4d4d]/20' : 'bg-[#8B5CF6]/10 text-[#8B5CF6] border border-[#8B5CF6]/20'} ${fullScreen ? 'p-8 mb-6' : ''}`}>
