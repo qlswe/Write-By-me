@@ -937,19 +937,21 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
           </div>
         </div>
       ) : (
-        <div className="bg-[#140c22]/80 border border-[#2b1c3e] rounded-3xl p-6 sm:p-8 text-center mb-10 backdrop-blur-md shadow-2xl max-w-xl mx-auto">
-          <MessageSquare size={36} className="mx-auto text-[#e04343]/70 mb-3" />
-          <h4 className="text-lg font-black text-white uppercase tracking-wider mb-2">
+        <div className="glass-island p-8 sm:p-10 text-center mb-10 shadow-2xl max-w-xl mx-auto border border-white/15 backdrop-blur-2xl">
+          <div className="w-14 h-14 rounded-3xl glass-pill border border-white/20 flex items-center justify-center mx-auto mb-4 text-[#ff4d4d] shadow-lg">
+            <MessageSquare size={26} />
+          </div>
+          <h4 className="text-xl font-black text-white uppercase tracking-wider mb-2">
             {lang === 'ru' ? 'Авторизация' : 'Authorization'}
           </h4>
-          <p className="text-gray-300 mb-5 font-bold uppercase tracking-wider text-xs max-w-sm mx-auto leading-relaxed">
+          <p className="text-white/70 mb-6 font-bold uppercase tracking-wider text-xs max-w-sm mx-auto leading-relaxed">
             {t.loginToComment || "Войдите, чтобы оставить комментарий"}
           </p>
-          <div className="flex flex-col sm:flex-row gap-3 items-center justify-center w-full max-w-md mx-auto">
+          <div className="flex flex-col sm:flex-row gap-3.5 items-center justify-center w-full max-w-md mx-auto">
             <GoogleLoginButton lang={lang} className="w-full sm:w-auto" size="md" />
             <button
               onClick={() => window.dispatchEvent(new Event('openEmailLogin'))}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#251739] border border-[#34244a] text-white rounded-2xl font-bold uppercase tracking-wider text-xs hover:bg-[#e04343] hover:text-white transition-all active:scale-95 shadow-xl cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 glass-pill border border-white/20 text-white rounded-2xl font-black uppercase tracking-wider text-xs hover:bg-white/15 hover:border-white/40 transition-all active:scale-95 shadow-xl cursor-pointer"
             >
               <Mail size={15} />
               {lang === 'ru' ? 'Зарегистрироваться через почту' : 'Register via email'}

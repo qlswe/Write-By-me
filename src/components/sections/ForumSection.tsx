@@ -560,20 +560,17 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
     <div className="space-y-6 max-w-4xl mx-auto">
       
       {/* Top Banner / Feed Header */}
-      <div className="bg-[#15101e] border border-[#3d2b4f]/40 rounded-3xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
+      <div className="glass-island p-5 sm:p-6 shadow-2xl relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#ff4d4d]/20 to-[#3d2b4f]/40 border border-[#ff4d4d]/40 flex items-center justify-center text-[#ff4d4d] shadow-lg">
-              <Activity size={26} className="animate-pulse" />
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#ff4d4d]/25 to-purple-500/20 border border-white/20 flex items-center justify-center text-[#ff4d4d] shadow-lg shrink-0">
+              <Sparkles size={24} />
             </div>
             <div>
-              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
                 {lang === 'ru' ? 'Активности и Посты' : 'Activities & Posts'}
-                <span className="text-xs bg-[#ff4d4d]/20 text-[#ff4d4d] border border-[#ff4d4d]/30 px-2 py-0.5 rounded-full font-black uppercase">
-                  v6.0
-                </span>
               </h2>
-              <p className="text-xs text-white/50">
+              <p className="text-xs text-white/60">
                 {lang === 'ru' 
                   ? 'Социальная лента Радости: делитесь историями, реакциями, теориями и мемами' 
                   : 'Social Elation Feed: stories, reactions, lore theories, and community posts'}
@@ -589,7 +586,7 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={lang === 'ru' ? 'Поиск по ленте...' : 'Search feed...'}
-              className="w-full bg-[#0d0b14] border border-[#3d2b4f]/50 rounded-2xl pl-10 pr-4 py-2 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#ff4d4d] transition-all"
+              className="w-full glass-input pl-10 pr-4 py-2 text-xs text-white placeholder-white/40 focus:outline-none transition-all"
             />
             {searchQuery && (
               <button
@@ -603,7 +600,7 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
         </div>
 
         {/* Filter Navigation Tabs (Facebook-like) */}
-        <div className="flex items-center gap-2 overflow-x-auto pt-4 border-t border-[#3d2b4f]/30 mt-4 scrollbar-none">
+        <div className="flex items-center gap-2 overflow-x-auto pt-4 border-t border-white/10 mt-4 scrollbar-none">
           <button
             onClick={() => setActiveTab('all')}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all shrink-0 cursor-pointer ${

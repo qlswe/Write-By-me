@@ -1299,19 +1299,21 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
 
   if (!user) {
     return (
-      <div className="bg-[#15101e]/80 border border-[#3d2b4f]/60 rounded-3xl p-6 sm:p-10 text-center max-w-xl mx-auto my-12 backdrop-blur-md shadow-2xl">
-        <Lock className="mx-auto text-[#ff4d4d]/70 mb-4" size={40} />
-        <h4 className="text-xl font-black text-white uppercase tracking-wider mb-2">
+      <div className="glass-island p-8 sm:p-12 text-center max-w-xl mx-auto my-12 shadow-2xl relative overflow-hidden border border-white/15 backdrop-blur-2xl">
+        <div className="w-16 h-16 rounded-3xl glass-pill border border-white/20 flex items-center justify-center mx-auto mb-5 text-[#ff4d4d] shadow-lg">
+          <Lock size={28} />
+        </div>
+        <h4 className="text-xl sm:text-2xl font-black text-white uppercase tracking-wider mb-2">
           {loc('Авторизация', 'Authorization')}
         </h4>
-        <p className="text-gray-300 mb-6 font-bold uppercase tracking-wider text-xs max-w-sm mx-auto leading-relaxed">
+        <p className="text-white/70 mb-8 font-bold uppercase tracking-wider text-xs max-w-sm mx-auto leading-relaxed">
           {loc('Для доступа к Canvas и рисованию необходимо войти в аккаунт.', 'Log in to draw on the canvas.')}
         </p>
-        <div className="flex flex-col sm:flex-row gap-3 items-center justify-center w-full max-w-md mx-auto">
+        <div className="flex flex-col sm:flex-row gap-3.5 items-center justify-center w-full max-w-md mx-auto">
           <GoogleLoginButton lang={lang} className="w-full sm:w-auto" size="md" />
           <button
             onClick={() => window.dispatchEvent(new Event('openEmailLogin'))}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#3d2b4f]/50 border border-[#3d2b4f] text-white rounded-2xl font-black uppercase tracking-wider text-xs hover:bg-[#ff4d4d] hover:text-[#15101e] hover:border-[#ff4d4d] transition-all active:scale-95 shadow-xl cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 glass-pill border border-white/20 text-white rounded-2xl font-black uppercase tracking-wider text-xs hover:bg-white/15 hover:border-white/40 transition-all active:scale-95 shadow-xl cursor-pointer"
           >
             <Mail size={16} />
             {loc('Зарегистрироваться через почту', 'Register via email')}

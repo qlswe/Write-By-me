@@ -41,10 +41,10 @@ export const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
 
   const isIframe = typeof window !== 'undefined' && window.self !== window.top;
 
-  const baseClasses = "inline-flex items-center justify-center max-w-full bg-white text-[#15101e] font-black transition-all shadow-xl hover:bg-white/90 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none";
+  const baseClasses = "inline-flex items-center justify-center max-w-full bg-white/95 hover:bg-white text-[#15101e] font-black transition-all shadow-[0_10px_25px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.8)] border border-white/40 hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none backdrop-blur-md";
   
   const sizeClasses = {
-    sm: "gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm whitespace-nowrap",
+    sm: "gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap",
     md: "gap-2.5 px-5 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm whitespace-nowrap",
     lg: "gap-3.5 px-7 py-3.5 rounded-2xl text-sm sm:text-base uppercase tracking-widest whitespace-nowrap"
   };

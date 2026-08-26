@@ -122,13 +122,19 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
   return (
     <div 
       onClick={onOpenFull}
-      className={`relative w-full rounded-2xl overflow-hidden border border-[#3d2b4f]/40 shadow-2xl bg-black/40 flex items-center justify-center group/mediaviewer ${onOpenFull ? 'cursor-pointer' : ''} ${className}`}
+      className={`relative w-full rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-black/50 backdrop-blur-xl flex items-center justify-center group/mediaviewer ${onOpenFull ? 'cursor-pointer' : ''} ${className}`}
     >
+      {/* Forced Ambient Blurred Backdrop behind image */}
+      <div 
+        className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-125 opacity-40 pointer-events-none -z-0"
+        style={{ backgroundImage: `url(${resolved})` }}
+      />
+
       <LazyImage
         src={resolved}
         alt={title}
-        className={`w-full ${maxHeight} object-contain rounded-xl mx-auto ${isProtected ? 'select-none pointer-events-none' : ''}`}
-        containerClassName="w-full"
+        className={`relative z-10 w-full ${maxHeight} object-contain rounded-xl mx-auto ${isProtected ? 'select-none pointer-events-none' : ''}`}
+        containerClassName="w-full relative z-10"
         onContextMenu={isProtected ? (e: React.MouseEvent) => e.preventDefault() : undefined}
         onDragStart={isProtected ? (e: React.DragEvent) => e.preventDefault() : undefined}
       />

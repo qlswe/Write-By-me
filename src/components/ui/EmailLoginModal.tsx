@@ -409,7 +409,7 @@ export const EmailLoginModal: React.FC<EmailLoginModalProps> = ({ isOpen, onClos
             <button
               type="submit"
               disabled={isLoggingIn}
-              className="w-full bg-[#ff4d4d] text-[#15101e] font-black tracking-widest uppercase py-3.5 rounded-xl hover:bg-white hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 mt-4 shadow-lg disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+              className="w-full bg-gradient-to-r from-[#ff4d4d] to-[#e04343] hover:from-[#ff6b6b] hover:to-[#ff4d4d] text-white font-black tracking-widest uppercase py-3.5 rounded-2xl shadow-[0_12px_28px_rgba(255,77,77,0.4),inset_0_1px_1px_rgba(255,255,255,0.4)] border border-white/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 mt-4 disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
             >
               {isLoggingIn ? "..." : isResetting ? (
                 lang === 'ru' ? 'Сбросить пароль' : 'Send Reset Link'

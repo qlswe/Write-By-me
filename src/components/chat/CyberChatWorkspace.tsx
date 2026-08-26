@@ -117,7 +117,7 @@ export const CyberChatWorkspace: React.FC<CyberChatWorkspaceProps> = ({
             }`}
           >
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#e04343] to-purple-600 flex items-center justify-center text-white shrink-0 shadow-lg group-hover:scale-105 transition-transform">
-              <Radio size={20} className="animate-pulse text-white" />
+              <Radio size={20} className="text-white" />
             </div>
             <div className="flex-1 min-w-0 text-left">
               <div className="flex items-center justify-between">
@@ -186,7 +186,7 @@ export const CyberChatWorkspace: React.FC<CyberChatWorkspaceProps> = ({
             <div className="absolute w-96 h-96 bg-[#e04343]/10 rounded-full blur-3xl pointer-events-none -top-20 -right-20" />
             <div className="absolute w-96 h-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none -bottom-20 -left-20" />
 
-            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-[#e04343] to-purple-600 flex items-center justify-center text-white shadow-[0_0_30px_rgba(224,67,67,0.3)] mb-6 animate-pulse">
+            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-[#e04343] to-purple-600 flex items-center justify-center text-white shadow-[0_0_30px_rgba(224,67,67,0.3)] mb-6">
               <RadioIcon size={40} />
             </div>
 

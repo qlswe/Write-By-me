@@ -429,15 +429,6 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                 )}
               </div>
 
-              {/* Daily Ministry Directives Banner */}
-              {onOpenDailyMissions && (
-                <DailyMissionsBanner
-                  lang={lang}
-                  onOpenModal={onOpenDailyMissions}
-                  filterSection="theories"
-                />
-              )}
-              
               <div className="flex flex-col lg:flex-row gap-6 mb-10">
                 <div className="flex gap-2 p-1.5 bg-[#15101e]/50 rounded-2xl border border-[#3d2b4f] overflow-x-auto no-scrollbar ml-6">
                   {['all', 'lore', 'characters', 'gameplay', 'infrastructure', 'favorites'].map((cat) => (

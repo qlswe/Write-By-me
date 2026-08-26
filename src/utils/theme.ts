@@ -158,20 +158,6 @@ export function applyPrimaryAccentColor(colorHex: string) {
       --primary-accent-rgb: ${rgb.r}, ${rgb.g}, ${rgb.b};
     }
 
-    /* Overall Body & Background ambient radial glow shift */
-    body::before {
-      background: 
-        radial-gradient(circle at 20% 30%, rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.15) 0%, transparent 50%),
-        radial-gradient(circle at 80% 70%, rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.1) 0%, transparent 50%),
-        radial-gradient(circle at 50% 50%, rgba(255, 183, 3, 0.08) 0%, transparent 50%) !important;
-    }
-    body.production-mode::before {
-      background: 
-        radial-gradient(circle at 10% 20%, rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.25) 0%, transparent 40%),
-        radial-gradient(circle at 90% 80%, rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.2) 0%, transparent 40%),
-        radial-gradient(circle at 50% 50%, rgba(255, 183, 3, 0.15) 0%, transparent 60%) !important;
-    }
-
     /* Text Color overrides */
     .text-\\[\\#ff4d4d\\] { color: ${color} !important; }
     .hover\\:text-\\[\\#ff4d4d\\]:hover { color: ${color} !important; }

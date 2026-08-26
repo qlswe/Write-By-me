@@ -17,8 +17,6 @@ import { NotificationDrawer } from '../notifications/NotificationDrawer';
 import { useNotifications } from '../../hooks/useNotifications';
 import { usePWA } from '../../hooks/usePWA';
 import { useGamification } from '../../hooks/useGamification';
-import { useDailyMissions } from '../../hooks/useDailyMissions';
-import { DailyMissionsModal } from '../gamification/DailyMissionsModal';
 import { GamificationAvatarBadge } from '../gamification/GamificationAvatarBadge';
 import { sdk } from '../../sdk';
 
@@ -70,14 +68,6 @@ export const Header: React.FC<HeaderProps> = ({
   const [ahaProtocolModalOpen, setAhaProtocolModalOpen] = useState(false);
   const [embeddedBrowserOpen, setEmbeddedBrowserOpen] = useState(false);
   const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false);
-  const [dailyMissionsModalOpen, setDailyMissionsModalOpen] = useState(false);
-
-  const {
-    unclaimedCount: dailyMissionsUnclaimed,
-    streak: dailyMissionsStreak,
-    completedCount: dailyMissionsCompleted,
-    totalCount: dailyMissionsTotal
-  } = useDailyMissions();
 
   const {
     notifications,
@@ -292,29 +282,9 @@ export const Header: React.FC<HeaderProps> = ({
               </AnimatePresence>
             </div>
 
-            {/* IPv6 Popularization & Protocol Badge */}
-            <button
-              onClick={() => setIpv6ModalOpen(true)}
-              className="hidden md:flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl border bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20 hover:border-emerald-400 transition-all duration-300 active:scale-95 shadow-md shadow-emerald-500/10 cursor-pointer"
-              title={lang === 'ru' ? "IPv6 Центр Популяризации (Dual-Stack ::)" : "IPv6 Protocol Promotion Center"}
-            >
-              <Globe size={14} className="text-emerald-400 animate-pulse" />
-              <span className="text-[10px] sm:text-[11px] font-black tracking-wide">IPv6</span>
-            </button>
-
-            {/* AHA Protocol v6 Hyper-Acceleration Badge */}
-            <button
-              onClick={() => setAhaProtocolModalOpen(true)}
-              className="hidden md:flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl border bg-[#ff4d4d]/10 border-[#ff4d4d]/30 text-[#ff4d4d] hover:bg-[#ff4d4d]/20 hover:border-[#ff4d4d] transition-all duration-300 active:scale-95 shadow-md shadow-[#ff4d4d]/10 cursor-pointer"
-              title={lang === 'ru' ? "AHA Protocol v6 (Adaptive IPv6 Hyper-Acceleration)" : "AHA Protocol v6 Hyper-Acceleration"}
-            >
-              <Zap size={14} className="text-[#ff4d4d] animate-pulse" />
-              <span className="text-[10px] sm:text-[11px] font-black tracking-wide">AHA-v6</span>
-            </button>
-
             <button 
               onClick={() => sdk.reloadApp()}
-              className="hidden md:flex items-center justify-center p-2 rounded-xl border bg-[#15101e] border-[#3d2b4f]/60 text-gray-300 hover:text-[#ff4d4d] hover:border-[#ff4d4d] transition-all duration-300 active:scale-95 shadow-md shadow-[#ff4d4d]/5"
+              className="hidden md:flex items-center justify-center p-2 rounded-xl border bg-white/5 border-white/10 text-gray-300 hover:text-[#ff4d4d] hover:border-[#ff4d4d]/40 transition-all duration-300 active:scale-95 shadow-md"
               title={lang === 'ru' ? "Обновить сайт вручную (очистить кэш)" : "Force reload & clear cache"}
             >
               <RotateCw size={14} className="text-[#ff4d4d]" />
@@ -334,36 +304,13 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            {/* Daily Missions Directives Button (Desktop) */}
-            <button
-              onClick={() => setDailyMissionsModalOpen(true)}
-              className={`hidden md:flex relative items-center justify-center p-2 rounded-xl border transition-all duration-300 active:scale-95 shadow-md cursor-pointer ${
-                dailyMissionsUnclaimed > 0
-                  ? 'bg-gradient-to-r from-[#ff4d4d]/20 to-yellow-500/20 border-[#ff4d4d] text-yellow-300 shadow-[0_0_15px_rgba(255,77,77,0.3)] animate-pulse'
-                  : 'bg-[#15101e] border-[#3d2b4f]/60 text-gray-300 hover:text-yellow-400 hover:border-yellow-400/40'
-              }`}
-              title={lang === 'ru' ? "Ежедневные Директивы Министерства (Задания)" : "Ministry Daily Directives (Missions)"}
-            >
-              <Target size={16} className={dailyMissionsUnclaimed > 0 ? "text-[#ff4d4d]" : "text-yellow-400"} />
-              {dailyMissionsUnclaimed > 0 ? (
-                <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.2 min-w-[18px] h-[18px] flex items-center justify-center rounded-full text-[10px] font-black bg-gradient-to-r from-[#ff4d4d] to-yellow-400 text-black shadow-[0_0_8px_rgba(255,77,77,0.8)]">
-                  {dailyMissionsUnclaimed}
-                </span>
-              ) : dailyMissionsStreak.currentStreak > 0 ? (
-                <span className="absolute -top-1.5 -right-1.5 px-1 py-0.2 rounded-full text-[9px] font-black bg-[#ff4d4d]/30 text-yellow-300 border border-[#ff4d4d]/40 flex items-center gap-0.5">
-                  <Flame size={8} className="fill-yellow-400 text-yellow-400" />
-                  {dailyMissionsStreak.currentStreak}
-                </span>
-              ) : null}
-            </button>
-
             {/* Notification Shade Bell Button (Desktop) */}
             <button
               onClick={() => setNotificationDrawerOpen(true)}
               className={`hidden md:flex relative items-center justify-center p-2 rounded-xl border transition-all duration-300 active:scale-95 shadow-md cursor-pointer ${
                 notifUnreadCount > 0
                   ? 'bg-[#ff4d4d]/10 border-[#ff4d4d]/50 text-[#ff4d4d] hover:bg-[#ff4d4d]/20 shadow-[0_0_12px_rgba(255,77,77,0.2)]'
-                  : 'bg-[#15101e] border-[#3d2b4f]/60 text-gray-300 hover:text-[#ff4d4d] hover:border-[#ff4d4d]'
+                  : 'glass-pill border-white/10 text-white/80 hover:text-white hover:border-white/30'
               }`}
               title={lang === 'ru' ? "Шторка уведомлений (Активность постов)" : "Notification Shade (Post Activity)"}
             >
@@ -519,11 +466,11 @@ export const Header: React.FC<HeaderProps> = ({
                   <GoogleLoginButton lang={lang} size="sm" onClick={() => setMobileMenuOpen(false)} />
                   <button
                     onClick={() => setEmailLoginModalOpen(true)}
-                    className="inline-flex items-center justify-center gap-2 px-3.5 py-2 bg-[#3d2b4f]/50 border border-[#3d2b4f] text-white rounded-xl font-black uppercase tracking-widest text-[11px] hover:bg-[#ff4d4d] hover:text-[#15101e] hover:border-[#ff4d4d] transition-all active:scale-95 cursor-pointer shadow-md h-[40px]"
+                    className="inline-flex items-center justify-center gap-2 px-3.5 py-2 glass-pill hover:bg-[#ff4d4d] text-white hover:text-[#15101e] border border-white/20 hover:border-[#ff4d4d] rounded-xl font-black uppercase tracking-wider text-[11px] transition-all active:scale-95 cursor-pointer shadow-md h-[38px] group"
                     title={t.headerLoginEmail}
                   >
-                    <UserPlus size={14} className="text-[#ff4d4d] group-hover:text-[#15101e]" />
-                    <span>{lang === 'ru' ? 'Вход / Регистрация' : 'Sign In / Register'}</span>
+                    <UserPlus size={14} className="text-[#ff4d4d] group-hover:text-[#15101e] transition-colors" />
+                    <span>{lang === 'ru' ? 'Вход' : 'Sign In'}</span>
                   </button>
                 </div>
               )}
@@ -625,25 +572,10 @@ export const Header: React.FC<HeaderProps> = ({
               {/* Quick Actions Grid for Mobile */}
               <div className="grid grid-cols-2 gap-2">
                 <button 
-                  onClick={() => { setDailyMissionsModalOpen(true); setMobileMenuOpen(false); }}
-                  className="flex items-center justify-center gap-2 glass-pill border border-yellow-500/30 text-yellow-300 p-3 rounded-2xl text-xs font-bold hover:bg-yellow-500/10 transition-all cursor-pointer"
-                >
-                  <Target size={16} className="text-yellow-400 animate-pulse" />
-                  <div className="flex items-center gap-1">
-                    <span>{lang === 'ru' ? 'Задания' : 'Missions'}</span>
-                    {dailyMissionsUnclaimed > 0 && (
-                      <span className="px-1.5 py-0.2 rounded-full text-[9px] font-black bg-[#e04343] text-white">
-                        {dailyMissionsUnclaimed}
-                      </span>
-                    )}
-                  </div>
-                </button>
-
-                <button 
                   onClick={() => { setIpv6ModalOpen(true); setMobileMenuOpen(false); }}
                   className="flex items-center justify-center gap-2 glass-pill border border-emerald-500/30 text-emerald-300 p-3 rounded-2xl text-xs font-bold hover:bg-emerald-500/10 transition-all cursor-pointer"
                 >
-                  <Globe size={16} className="text-emerald-400 animate-pulse" />
+                  <Globe size={16} className="text-emerald-400" />
                   <span>IPv6 Центр</span>
                 </button>
 
@@ -651,15 +583,15 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={() => { setAhaProtocolModalOpen(true); setMobileMenuOpen(false); }}
                   className="flex items-center justify-center gap-2 glass-pill border border-[#e04343]/30 text-[#e04343] p-3 rounded-2xl text-xs font-bold hover:bg-[#e04343]/10 transition-all cursor-pointer"
                 >
-                  <Zap size={16} className="text-[#e04343] animate-pulse" />
-                  <span>AHA-v6</span>
+                  <Zap size={16} className="text-[#e04343]" />
+                  <span>AHA Protocol</span>
                 </button>
 
                 <button 
                   onClick={() => { setEmbeddedBrowserOpen(true); setMobileMenuOpen(false); }}
                   className="flex items-center justify-center gap-2 glass-pill border border-purple-500/30 text-purple-300 p-3 rounded-2xl text-xs font-bold hover:bg-purple-500/10 transition-all cursor-pointer"
                 >
-                  <Globe size={16} className="text-purple-400 animate-pulse" />
+                  <Globe size={16} className="text-purple-400" />
                   <span>{lang === 'ru' ? 'Браузер' : 'Browser'}</span>
                 </button>
 
@@ -667,7 +599,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={() => { setPwaModalOpen(true); setMobileMenuOpen(false); }}
                   className="flex items-center justify-center gap-2 glass-pill border border-cyan-500/30 text-cyan-300 p-3 rounded-2xl text-xs font-bold hover:bg-cyan-500/10 transition-all cursor-pointer"
                 >
-                  <Smartphone size={16} className="text-cyan-400 animate-pulse" />
+                  <Smartphone size={16} className="text-cyan-400" />
                   <span>{lang === 'ru' ? 'EXE, APK & App' : 'EXE, APK & App'}</span>
                 </button>
 
@@ -751,9 +683,9 @@ export const Header: React.FC<HeaderProps> = ({
                 <>
                   <button 
                     onClick={() => { setEmailLoginModalOpen(true); setMobileMenuOpen(false); }}
-                    className="w-full flex items-center justify-center gap-3 bg-[#15101e] border border-[#3d2b4f] text-white px-4 py-4 rounded-xl font-black transition-all active:scale-95 mb-4 hover:border-[#ff4d4d] cursor-pointer"
+                    className="w-full flex items-center justify-center gap-3 glass-pill border border-white/20 hover:border-white/40 text-white px-4 py-4 rounded-2xl font-black transition-all active:scale-95 mb-3 cursor-pointer shadow-lg"
                   >
-                    <UserPlus size={22} className="text-[#ff4d4d]" />
+                    <UserPlus size={20} className="text-white/80" />
                     <span>{lang === 'ru' ? 'Регистрация и Вход по Почте' : 'Sign Up / Sign In (Email)'}</span>
                   </button>
                   <GoogleLoginButton lang={lang} className="w-full" onClick={() => setMobileMenuOpen(false)} />
@@ -815,15 +747,6 @@ export const Header: React.FC<HeaderProps> = ({
         onClearAll={clearAllNotifications}
         lang={lang}
         onNavigateToPost={handleNavigateToPost}
-      />
-      <DailyMissionsModal
-        isOpen={dailyMissionsModalOpen}
-        onClose={() => setDailyMissionsModalOpen(false)}
-        lang={lang}
-        onNavigateSection={(targetSection, targetParam) => {
-          setDailyMissionsModalOpen(false);
-          setSection(targetSection);
-        }}
       />
     </>
   );

@@ -37,43 +37,43 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ showBanner, lang, setM
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="relative bg-[#251c35] border border-[#3d2b4f] border-l-4 border-l-[#ff4d4d] rounded-2xl p-5 mb-8 flex flex-col sm:flex-row items-center gap-4 shadow-2xl"
+            className="relative glass-island border border-white/20 rounded-3xl p-5 sm:p-6 mb-8 flex flex-col sm:flex-row items-center gap-4 shadow-[0_20px_50px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)]"
           >
             <button 
               onClick={onClose}
-              className="absolute top-2 right-2 p-1 text-white/60 hover:text-white transition-colors cursor-pointer"
+              className="absolute top-3 right-3 p-1.5 text-white/50 hover:text-white glass-pill border border-white/10 hover:border-white/30 rounded-full transition-all cursor-pointer"
             >
-              <X size={18} />
+              <X size={16} />
             </button>
-            <div className="w-12 h-12 rounded-2xl bg-[#ff4d4d]/10 border border-[#ff4d4d]/30 text-[#ff4d4d] flex items-center justify-center shrink-0">
-              <Smartphone size={28} />
+            <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 text-white flex items-center justify-center shrink-0 shadow-inner">
+              <Smartphone size={24} className="text-white/90" />
             </div>
             <div className="flex-1 text-center sm:text-left">
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
-                <h3 className="text-lg font-black text-white">
+                <h3 className="text-lg font-black text-white tracking-tight">
                   {lang === 'ru' ? 'Установите Web-App' : 'Install Web-App'}
                 </h3>
                 {isInstalled ? (
-                  <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-black px-2 py-0.5 rounded-full uppercase flex items-center gap-1">
+                  <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase flex items-center gap-1">
                     <CheckCircle2 size={12} />
                     {lang === 'ru' ? 'Установлено' : 'Installed'}
                   </span>
                 ) : (
-                  <span className="bg-[#ff4d4d]/20 text-[#ff4d4d] border border-[#ff4d4d]/30 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
+                  <span className="bg-white/15 text-white border border-white/25 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">
                     PWA Ready
                   </span>
                 )}
               </div>
-              <p className="text-xs text-gray-300 leading-relaxed">
+              <p className="text-xs text-white/70 leading-relaxed max-w-xl">
                 {lang === 'ru'
                   ? 'Запустите приложение прямо с главного экрана. Полная офлайн-поддержка, мгновенная загрузка и удобство.'
                   : 'Launch directly from your home screen with full offline support and instant loading.'}
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto shrink-0">
               <button 
                 onClick={handleQuickInstall}
-                className="bg-[#ff4d4d] hover:bg-[#ff6666] text-[#15101e] px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider whitespace-nowrap transition-all shadow-lg shadow-[#ff4d4d]/20 flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                className="px-5 py-2.5 bg-white text-black hover:bg-white/90 rounded-2xl font-black text-xs uppercase tracking-wider whitespace-nowrap transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95 border border-white"
               >
                 <Download size={16} />
                 {canInstall 
@@ -82,7 +82,7 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ showBanner, lang, setM
               </button>
               <button
                 onClick={() => setPwaModalOpen(true)}
-                className="bg-[#15101e] border border-[#3d2b4f] hover:border-[#ff4d4d] text-gray-200 px-4 py-2.5 rounded-xl font-bold text-xs whitespace-nowrap transition-colors flex items-center justify-center cursor-pointer"
+                className="glass-pill border border-white/20 hover:border-white/40 hover:bg-white/15 text-white px-4 py-2.5 rounded-2xl font-bold text-xs whitespace-nowrap transition-all flex items-center justify-center cursor-pointer"
               >
                 {lang === 'ru' ? 'Подробнее' : 'Details'}
               </button>

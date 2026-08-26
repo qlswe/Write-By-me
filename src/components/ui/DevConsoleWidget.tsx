@@ -339,24 +339,24 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
       {/* Floating Toggle Button Badge */}
       <button
         onClick={onToggle}
-        className={`fixed bottom-4 sm:bottom-6 left-4 sm:left-6 z-40 flex items-center gap-2 px-3.5 py-2.5 rounded-full border shadow-2xl font-mono text-xs font-bold whitespace-nowrap select-none shrink-0 transition-all duration-300 ${
+        className={`fixed bottom-4 sm:bottom-6 left-4 sm:left-6 z-40 flex items-center gap-2 px-3.5 py-2.5 rounded-full border shadow-2xl font-mono text-xs font-bold whitespace-nowrap select-none shrink-0 transition-all duration-300 backdrop-blur-xl ${
           isOpen
-            ? 'bg-[#ff4d4d] text-white border-white/30 shadow-[0_0_20px_rgba(255,77,77,0.6)] scale-105'
-            : 'bg-[#150e24]/90 backdrop-blur-md text-gray-200 border-[#3d2b4f] hover:border-[#ff4d4d] hover:shadow-[0_0_15px_rgba(255,77,77,0.4)]'
+            ? 'bg-white/25 text-white border-white/40 shadow-[0_8px_30px_rgba(0,0,0,0.5)] scale-105'
+            : 'glass-pill text-white/90 border-white/20 hover:border-white/40 hover:bg-white/15'
         }`}
         title="Переключить Консоль (Alt+D / Ctrl+Shift+D)"
       >
-        <Terminal size={16} className={isOpen ? 'animate-pulse' : 'text-[#ff4d4d]'} />
+        <Terminal size={16} className={isOpen ? 'text-emerald-400' : 'text-white/80'} />
         <span className="hidden sm:inline font-sans">Консоль</span>
         {(errorCount > 0 || warnCount > 0) && (
           <div className="flex items-center gap-1">
             {errorCount > 0 && (
-              <span className="px-1.5 py-0.2 bg-red-500 text-white rounded-full text-[10px] font-black">
+              <span className="px-1.5 py-0.2 bg-red-500/80 text-white rounded-full text-[10px] font-black">
                 {errorCount}
               </span>
             )}
             {warnCount > 0 && (
-              <span className="px-1.5 py-0.2 bg-amber-500 text-black rounded-full text-[10px] font-black">
+              <span className="px-1.5 py-0.2 bg-amber-500/80 text-black rounded-full text-[10px] font-black">
                 {warnCount}
               </span>
             )}
@@ -372,30 +372,30 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 100 }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className={`fixed bottom-0 left-0 right-0 z-50 bg-[#0c0717]/95 backdrop-blur-xl border-t border-[#3d2b4f] shadow-[0_-10px_40px_rgba(0,0,0,0.8)] flex flex-col font-mono text-xs ${
+            className={`fixed bottom-0 left-0 right-0 z-50 bg-black/85 backdrop-blur-2xl border-t border-white/15 shadow-[0_-16px_50px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.1)] flex flex-col font-mono text-xs ${
               isMaximized ? 'h-[85vh]' : 'h-80 md:h-96'
             }`}
           >
             {/* Header Control Bar */}
-            <div className="bg-[#120a21] px-4 py-2 border-b border-[#291740] flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div className="bg-white/5 px-4 py-2 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0 backdrop-blur-md">
               {/* Title & Tab Bar */}
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 text-[#ff4d4d] font-bold">
-                  <Terminal size={16} />
+                <div className="flex items-center gap-2 text-white font-bold">
+                  <Terminal size={16} className="text-white/80" />
                   <span className="text-white font-sans font-black tracking-wide uppercase text-xs">
                     КОНСОЛЬ САЙТА
                   </span>
                 </div>
 
                 {/* Tabs */}
-                <div className="flex items-center gap-1 bg-[#1a0e30] p-1 rounded-xl border border-[#3d2b4f] overflow-x-auto no-scrollbar max-w-full">
+                <div className="flex items-center gap-1 glass-pill bg-white/5 p-1 rounded-xl border border-white/10 overflow-x-auto no-scrollbar max-w-full">
                   <button
                     type="button"
                     onClick={() => setActiveTab('logs')}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       activeTab === 'logs'
-                        ? 'bg-[#ff4d4d] text-[#15101e] shadow'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-white/20 text-white border border-white/20 shadow-sm'
+                        : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     <Terminal size={12} />
@@ -407,11 +407,11 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
                     onClick={() => setActiveTab('health')}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       activeTab === 'health'
-                        ? 'bg-[#ff4d4d] text-[#15101e] shadow'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-white/20 text-white border border-white/20 shadow-sm'
+                        : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                   >
-                    <Activity size={12} className={activeTab === 'health' ? 'text-[#15101e]' : 'text-emerald-400'} />
+                    <Activity size={12} className={activeTab === 'health' ? 'text-emerald-300' : 'text-emerald-400'} />
                     <span>Связь & Health</span>
                   </button>
 
@@ -420,8 +420,8 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
                     onClick={() => setActiveTab('auth_db')}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       activeTab === 'auth_db'
-                        ? 'bg-[#ff4d4d] text-[#15101e] shadow'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-white/20 text-white border border-white/20 shadow-sm'
+                        : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     <Key size={12} />
@@ -433,8 +433,8 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
                     onClick={() => setActiveTab('env_state')}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       activeTab === 'env_state'
-                        ? 'bg-[#ff4d4d] text-[#15101e] shadow'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-white/20 text-white border border-white/20 shadow-sm'
+                        : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     <Cpu size={12} />
@@ -446,8 +446,8 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
                     onClick={() => setActiveTab('tests')}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       activeTab === 'tests'
-                        ? 'bg-[#ff4d4d] text-[#15101e] shadow'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-white/20 text-white border border-white/20 shadow-sm'
+                        : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     <Bug size={12} />
@@ -459,8 +459,8 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
                     onClick={() => setActiveTab('queries')}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       activeTab === 'queries'
-                        ? 'bg-[#ff4d4d] text-[#15101e] shadow'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-white/20 text-white border border-white/20 shadow-sm'
+                        : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     <Activity size={12} />
@@ -471,12 +471,12 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
 
               {/* Top Window Actions (Max/Close) */}
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-gray-500 hidden sm:inline mr-2">
+                <span className="text-[10px] text-white/50 hidden sm:inline mr-2">
                   Alt+D для быстрого входа
                 </span>
                 <button
                   onClick={() => setIsMaximized(!isMaximized)}
-                  className="p-1.5 rounded-lg bg-[#1a0e30] border border-[#3d2b4f] text-gray-300 hover:text-white transition-all hidden sm:block cursor-pointer"
+                  className="p-1.5 rounded-xl glass-pill border border-white/15 text-white/70 hover:text-white hover:bg-white/10 transition-all hidden sm:block cursor-pointer"
                   title={isMaximized ? 'Свернуть' : 'Развернуть на весь экран'}
                 >
                   {isMaximized ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
@@ -484,7 +484,7 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
 
                 <button
                   onClick={onClose}
-                  className="p-1.5 rounded-lg bg-red-500/20 border border-red-500/40 text-red-300 hover:bg-red-500 hover:text-white transition-all cursor-pointer"
+                  className="p-1.5 rounded-xl glass-pill border border-white/20 text-white/70 hover:text-white hover:bg-white/20 transition-all cursor-pointer"
                   title="Закрыть консоль"
                 >
                   <X size={12} />
@@ -496,15 +496,15 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
             {activeTab === 'logs' && (
               <>
                 {/* Filters & Actions Bar for Logs */}
-                <div className="bg-[#150d26] px-4 py-1.5 border-b border-[#291740] flex flex-wrap items-center justify-between gap-2 shrink-0">
-                  <div className="flex items-center gap-1.5 text-[11px] text-gray-400">
+                <div className="bg-white/5 px-4 py-1.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0 backdrop-blur-md">
+                  <div className="flex items-center gap-1.5 text-[11px] text-white/60">
                     {errorCount > 0 && (
-                      <span className="px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/30 font-bold">
+                      <span className="px-2 py-0.5 rounded-lg bg-red-500/20 text-red-300 border border-red-500/30 font-bold">
                         ERR: {errorCount}
                       </span>
                     )}
                     {warnCount > 0 && (
-                      <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold">
+                      <span className="px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">
                         WARN: {warnCount}
                       </span>
                     )}
@@ -513,13 +513,13 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
                   <div className="flex items-center gap-2 overflow-x-auto py-0.5">
                     {/* Search Box */}
                     <div className="relative flex items-center">
-                      <Search size={12} className="absolute left-2.5 text-gray-400" />
+                      <Search size={12} className="absolute left-2.5 text-white/40" />
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Поиск логов..."
-                        className="pl-7 pr-2 py-1 bg-[#1a0e30] border border-[#3d2b4f] rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-[#ff4d4d] w-28 sm:w-40 text-xs"
+                        className="pl-7 pr-2 py-1 bg-white/10 border border-white/15 rounded-xl text-white placeholder-white/40 focus:outline-none focus:border-white/40 w-28 sm:w-40 text-xs transition-all"
                       />
                     </div>
 
@@ -528,7 +528,7 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
                       <CustomSelect
                         value={filterLevel}
                         onChange={(val) => setFilterLevel(val)}
-                        className="!bg-[#1a0e30] !border-[#3d2b4f] !text-gray-200 !rounded-lg !px-2.5 !py-1 !text-xs !font-medium"
+                        className="!bg-white/10 !border-white/15 !text-white !rounded-xl !px-2.5 !py-1 !text-xs !font-medium"
                         options={[
                           { value: "ALL", label: "Все уровни" },
                           { value: "INFO", label: "Info" },
@@ -544,10 +544,10 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
                     {/* Auto Scroll Toggle */}
                     <button
                       onClick={() => setAutoScroll(!autoScroll)}
-                      className={`p-1.5 rounded-lg border flex items-center gap-1 transition-all ${
+                      className={`p-1.5 rounded-xl border flex items-center gap-1 transition-all ${
                         autoScroll
-                          ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
-                          : 'bg-[#1a0e30] text-gray-400 border-[#3d2b4f]'
+                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                          : 'glass-pill text-white/60 border-white/15 hover:text-white'
                       }`}
                       title={autoScroll ? 'Автопрокрутка включена' : 'Автопрокрутка выключена'}
                     >
@@ -557,7 +557,7 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
                     {/* Copy Logs */}
                     <button
                       onClick={handleCopyLogs}
-                      className="p-1.5 rounded-lg bg-[#1a0e30] border border-[#3d2b4f] text-gray-300 hover:text-white hover:border-[#ff4d4d] transition-all"
+                      className="p-1.5 rounded-xl glass-pill border border-white/15 text-white/70 hover:text-white hover:bg-white/15 transition-all"
                       title="Скопировать логи"
                     >
                       {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
@@ -566,7 +566,7 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
                     {/* Export JSON */}
                     <button
                       onClick={handleExport}
-                      className="p-1.5 rounded-lg bg-[#1a0e30] border border-[#3d2b4f] text-gray-300 hover:text-white hover:border-[#ff4d4d] transition-all"
+                      className="p-1.5 rounded-xl glass-pill border border-white/15 text-white/70 hover:text-white hover:bg-white/15 transition-all"
                       title="Экспорт логов в JSON"
                     >
                       <Download size={12} />

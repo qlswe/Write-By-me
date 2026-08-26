@@ -50,7 +50,6 @@ import { DisguisePage } from './components/security/DisguisePage';
 import { AccountSecurityCheckpoint } from './components/security/AccountSecurityCheckpoint';
 import { DevConsoleWidget } from './components/ui/DevConsoleWidget';
 import { FloatingPointsOverlay } from './components/gamification/FloatingPointsOverlay';
-import { DailyMissionsModal } from './components/gamification/DailyMissionsModal';
 import { PullToRefresh } from './components/ui/PullToRefresh';
 
 const getMillis = (val: any): number => {
@@ -223,19 +222,6 @@ export default function App() {
 
   // Panic / Camouflage Mode
   const [isPanicked, setIsPanicked] = useState(() => safeStorage.getItem('aha_panic_mode') === 'true');
-
-  // Daily Missions Modal state
-  const [dailyMissionsOpen, setDailyMissionsOpen] = useState(false);
-
-  useEffect(() => {
-    const handleOpenDaily = () => setDailyMissionsOpen(true);
-    window.addEventListener('aha_open_daily_missions', handleOpenDaily);
-    window.addEventListener('openDailyMissions', handleOpenDaily);
-    return () => {
-      window.removeEventListener('aha_open_daily_missions', handleOpenDaily);
-      window.removeEventListener('openDailyMissions', handleOpenDaily);
-    };
-  }, []);
 
   useEffect(() => {
     const handleNavigate = (e: any) => {
@@ -1109,10 +1095,10 @@ export default function App() {
                   <HomeStatsWidget lang={lang as Language} onNavigate={(sec) => setSection(sec as any)} />
 
                   {/* Web-App Installation Card on Main Screen */}
-                  <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-[#15101e] border border-[#ff4d4d]/30 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
+                  <div className="mb-6 p-4 sm:p-5 rounded-3xl glass-island border border-white/20 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[0_16px_40px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)]">
                     <div className="flex items-center gap-3.5">
-                      <div className="w-12 h-12 bg-[#ff4d4d]/10 border border-[#ff4d4d]/30 rounded-xl text-[#ff4d4d] flex items-center justify-center shrink-0">
-                        <Smartphone size={24} />
+                      <div className="w-12 h-12 bg-white/10 border border-white/20 rounded-2xl text-white flex items-center justify-center shrink-0 shadow-inner">
+                        <Smartphone size={24} className="text-white/90" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2 mb-0.5">
@@ -1120,16 +1106,16 @@ export default function App() {
                             {(t as any).pwaTitle || 'Web-App Application'}
                           </h3>
                           {isInstalled ? (
-                            <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
+                            <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">
                               {(t as any).pwaInstalled || 'Installed'}
                             </span>
                           ) : (
-                            <span className="bg-[#ff4d4d]/20 text-[#ff4d4d] border border-[#ff4d4d]/30 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
-                              PWA
+                            <span className="bg-white/15 text-white border border-white/25 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">
+                              PWA Ready
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-gray-400 leading-snug">
+                        <p className="text-xs text-white/70 leading-snug">
                           {(t as any).pwaDesc || 'Install Web-App directly on your home screen or desktop for instant access'}
                         </p>
                       </div>
@@ -1142,7 +1128,7 @@ export default function App() {
                           setHomePwaModalOpen(true);
                         }
                       }}
-                      className="w-full sm:w-auto px-5 py-2.5 bg-[#ff4d4d] hover:bg-[#ff6666] text-[#15101e] font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-[#ff4d4d]/20 flex items-center justify-center gap-2 cursor-pointer active:scale-95 shrink-0"
+                      className="w-full sm:w-auto px-5 py-2.5 bg-white text-black hover:bg-white/90 font-black text-xs uppercase tracking-wider rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95 shrink-0 border border-white"
                     >
                       <Smartphone size={16} />
                       <span>{canInstall ? ((t as any).pwaInstallBtn || 'Install Web-App') : ((t as any).pwaGuideBtn || 'Web-App Guide')}</span>
@@ -1275,7 +1261,6 @@ export default function App() {
                   onCreate={() => setIsCreatingTheory(true)}
                   onOpenChat={(uid, name) => setActiveChat({ uid, displayName: name })}
                   role={role}
-                  onOpenDailyMissions={() => setDailyMissionsOpen(true)}
                 />
               )}
 
@@ -1295,7 +1280,6 @@ export default function App() {
                   onCreate={() => setIsCreatingBlog(true)}
                   onOpenChat={(uid, name) => setActiveChat({ uid, displayName: name })}
                   role={role}
-                  onOpenDailyMissions={() => setDailyMissionsOpen(true)}
                 />
               )}
 
@@ -1507,18 +1491,6 @@ export default function App() {
       <FloatingPointsOverlay 
         lang={lang as Language} 
         onNavigateToWarp={() => setSection('warp')} 
-        onOpenDailyMissions={() => setDailyMissionsOpen(true)}
-      />
-
-      {/* Daily Missions Modal */}
-      <DailyMissionsModal
-        isOpen={dailyMissionsOpen}
-        onClose={() => setDailyMissionsOpen(false)}
-        lang={lang as Language}
-        onNavigateSection={(targetSection) => {
-          setDailyMissionsOpen(false);
-          setSection(targetSection as any);
-        }}
       />
 
       {/* Floating Scroll to Top/Bottom Navigation Widget (Everywhere) */}
