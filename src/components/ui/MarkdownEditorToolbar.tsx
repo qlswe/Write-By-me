@@ -1,18 +1,18 @@
 import React, { useEffect } from 'react';
-import { 
-  Bold, 
-  Italic, 
-  Heading1, 
-  Heading2, 
-  Heading3, 
-  Quote, 
-  List, 
-  ListOrdered, 
-  Code, 
-  Link, 
-  Table, 
-  Eye, 
-  Edit3, 
+import {
+  Bold,
+  Italic,
+  Heading1,
+  Heading2,
+  Heading3,
+  Quote,
+  List,
+  ListOrdered,
+  Code,
+  Link,
+  Table,
+  Eye,
+  Edit3,
   Columns,
   Minus,
   Sparkles,
@@ -53,7 +53,6 @@ export const MarkdownEditorToolbar: React.FC<MarkdownEditorToolbarProps> = ({
 }) => {
   const t = translations[lang] || translations.ru;
 
-  // Keyboard shortcut listener for Ctrl+Z and Ctrl+Y on the textarea
   useEffect(() => {
     const textarea = textareaRef?.current;
     if (!textarea) return;
@@ -64,20 +63,20 @@ export const MarkdownEditorToolbar: React.FC<MarkdownEditorToolbarProps> = ({
 
       if (isCmdOrCtrl && e.key.toLowerCase() === 'z') {
         if (e.shiftKey) {
-          // Redo
+
           if (onRedo && canRedo) {
             e.preventDefault();
             onRedo();
           }
         } else {
-          // Undo
+
           if (onUndo && canUndo) {
             e.preventDefault();
             onUndo();
           }
         }
       } else if (isCmdOrCtrl && e.key.toLowerCase() === 'y') {
-        // Redo
+
         if (onRedo && canRedo) {
           e.preventDefault();
           onRedo();
@@ -135,9 +134,9 @@ export const MarkdownEditorToolbar: React.FC<MarkdownEditorToolbarProps> = ({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-[#1A1528] rounded-2xl border border-[#3d2b4f]/60 mb-2">
-      {/* Format Action Buttons */}
+
       <div className="flex flex-wrap items-center gap-1">
-        {/* Undo Button */}
+
         <button
           type="button"
           onClick={onUndo}

@@ -14,14 +14,13 @@ export function useCanvas(size: number = 24, canvasId: string = 'canvas') {
   const [pixels, setPixels] = useState<Record<string, CanvasPixel>>({});
   const [loading, setLoading] = useState(true);
 
-  const docId = canvasId.replace(/\//g, '_');
+  const docId = canvasId.replace(/[^a-zA-Z0-9_-]/g, '_');
 
   useEffect(() => {
     const docRef = doc(db, 'canvases', docId);
     setLoading(true);
     setPixels({});
-    
-    // Realtime subscription using onSnapshot
+
     const unsubscribe = onSnapshot(docRef, (snapshot) => {
       if (snapshot.exists()) {
         const data = snapshot.data();
@@ -41,26 +40,25 @@ export function useCanvas(size: number = 24, canvasId: string = 'canvas') {
   const drawPixel = async (x: number, y: number, color: string) => {
     if (!user) return;
     if (size > 0 && (x < 0 || x >= size || y < 0 || y >= size)) return;
-    
-    // Security: Validate color payload format to prevent large string injection
+
     if (!/^#[0-9A-Fa-f]{6}$/.test(color) && color !== 'eraser') return;
 
     try {
       const pixelId = `${x},${y}`;
       const docRef = doc(db, 'canvases', docId);
-      
+
       const newPixel: CanvasPixel = {
         color: color.substring(0, 10), // strict cap
         userId: user.uid,
         updatedAt: Date.now()
       };
-      
+
       // Optimistic update
-      setPixels(prev => ({ 
-        ...prev, 
-        [pixelId]: newPixel 
+      setPixels(prev => ({
+        ...prev,
+        [pixelId]: newPixel
       }));
-      
+
       await setDoc(docRef, {
         pixels: {
           [pixelId]: newPixel
@@ -76,13 +74,13 @@ export function useCanvas(size: number = 24, canvasId: string = 'canvas') {
     try {
       const pixelId = `${x},${y}`;
       const docRef = doc(db, 'canvases', docId);
-      
+
       setPixels(prev => {
         const next = { ...prev };
         delete next[pixelId];
         return next;
       });
-      
+
       await updateDoc(docRef, {
         [`pixels.${pixelId}`]: deleteField()
       });

@@ -1,21 +1,21 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Camera, 
-  Smile, 
-  Tag, 
-  Link as LinkIcon, 
-  Palette as PaletteIcon, 
-  X, 
-  Send, 
-  Sparkles, 
-  Lock, 
-  Globe, 
-  Flame, 
-  Lightbulb, 
-  Coffee, 
-  Rocket, 
-  Gamepad2, 
+import {
+  Camera,
+  Smile,
+  Tag,
+  Link as LinkIcon,
+  Palette as PaletteIcon,
+  X,
+  Send,
+  Sparkles,
+  Lock,
+  Globe,
+  Flame,
+  Lightbulb,
+  Coffee,
+  Rocket,
+  Gamepad2,
   Laugh,
   Plus,
   Bot,
@@ -62,13 +62,12 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
   const [isUploading, setIsUploading] = useState(false);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
 
-  // Quick AI post generator
   const handleGenerateAiPost = async (style: 'meme' | 'theory' | 'joy' | 'banner') => {
     setIsGeneratingAi(true);
     setIsExpanded(true);
     try {
       const prompts = {
-        meme: lang === 'ru' 
+        meme: lang === 'ru'
           ? 'Напиши смешной пост для форума Honkai Star Rail про недотёп в масках, Аху или неудачные крутки баннера. Сделай заголовок и текст с эмодзи.'
           : 'Write a funny Honkai Star Rail forum post about Masked Fools, Aha or unlucky banner warps. Include title and text with emojis.',
         theory: lang === 'ru'
@@ -99,10 +98,8 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
     }
   };
 
-  // Feeling Picker Modal
   const [showFeelingPicker, setShowFeelingPicker] = useState(false);
 
-  // Doodle Canvas states
   const [isDoodling, setIsDoodling] = useState(false);
   const [doodleColor, setDoodleColor] = useState('#ff4d4d');
   const [doodleBrushSize, setDoodleBrushSize] = useState(4);
@@ -131,7 +128,6 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
     { id: 'guides', labelRu: '📖 Гайды', labelEn: '📖 Guides' }
   ];
 
-  // Canvas Drawing
   const startDoodling = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     e.preventDefault();
     const canvas = doodleCanvasRef.current;
@@ -141,11 +137,11 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
 
     doodleDrawingRef.current = true;
     ctx.beginPath();
-    
+
     const rect = canvas.getBoundingClientRect();
     const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
     const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
-    
+
     ctx.moveTo(clientX - rect.left, clientY - rect.top);
     ctx.strokeStyle = doodleColor;
     ctx.lineWidth = doodleBrushSize;
@@ -222,7 +218,7 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
 
     const safeTitle = sanitizePlainText(rawTitle || rawContent.slice(0, 50), 120);
     const safeContent = sanitizePlainText(rawContent, 5000);
-    
+
     await onSubmit({
       title: safeTitle,
       content: safeContent,
@@ -232,7 +228,6 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
       isProtected
     });
 
-    // Reset Form
     setTitle('');
     setContent('');
     setSelectedFeeling(null);
@@ -259,7 +254,7 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
 
   return (
     <div className="glass-card border border-white/10 hover:border-[#e04343]/30 transition-all p-4 sm:p-5 mb-6 relative overflow-hidden">
-      {/* Top collapsed/expanded input area */}
+
       <div className="flex items-start gap-3">
         <img
           src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`}
@@ -274,15 +269,15 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
               className="w-full glass-panel border border-white/10 hover:border-[#e04343]/40 rounded-2xl py-3 px-4 text-white/50 hover:text-white/80 text-sm cursor-pointer transition-all flex items-center justify-between"
             >
               <span className="truncate">
-                {lang === 'ru' 
-                  ? `Что у вас нового, ${user.displayName?.split(' ')[0] || 'Путник'}?` 
+                {lang === 'ru'
+                  ? `Что у вас нового, ${user.displayName?.split(' ')[0] || 'Путник'}?`
                   : `What's on your mind, ${user.displayName?.split(' ')[0] || 'Traveler'}?`}
               </span>
               <Sparkles size={16} className="text-[#e04343] shrink-0 ml-2" />
             </div>
           ) : (
             <div className="space-y-3">
-              {/* Header with Feeling Badge & Category Selection */}
+
               <div className="flex flex-wrap items-center gap-2">
                 {selectedFeeling && (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-pill border border-[#e04343]/30 text-xs font-bold text-[#e04343]">
@@ -297,7 +292,6 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
                   </span>
                 )}
 
-                {/* Custom Category Dropdown */}
                 <div className="relative">
                   <button
                     type="button"
@@ -359,8 +353,8 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
               <textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder={lang === 'ru' 
-                  ? 'Поделитесь новостью, теорией, мемом или задайте вопрос...' 
+                placeholder={lang === 'ru'
+                  ? 'Поделитесь новостью, теорией, мемом или задайте вопрос...'
                   : 'Share a thought, lore theory, meme, or ask a question...'}
                 className="w-full glass-input p-3.5 text-sm text-white placeholder-white/40 focus:outline-none min-h-[110px] resize-y"
               />

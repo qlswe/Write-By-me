@@ -114,7 +114,7 @@ export const CanvasImportModal: React.FC<CanvasImportModalProps> = ({
             </div>
 
             <div className="space-y-4">
-              {/* Upload Drop Area */}
+
               <div
                 onClick={() => fileInputRef.current?.click()}
                 className="border-2 border-dashed border-[#3d2b4f] hover:border-[#ff4d4d] rounded-2xl p-6 text-center cursor-pointer transition-all bg-[#1f172e]/50 hover:bg-[#1f172e]"
@@ -137,10 +137,9 @@ export const CanvasImportModal: React.FC<CanvasImportModalProps> = ({
                 </p>
               </div>
 
-              {/* Controls & Live Preview */}
               {selectedImageSrc && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#1f172e] p-4 rounded-2xl border border-[#3d2b4f]/60">
-                  {/* Left: Settings */}
+
                   <div className="space-y-3">
                     <div>
                       <label className="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1.5">

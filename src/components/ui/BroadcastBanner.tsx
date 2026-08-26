@@ -34,18 +34,16 @@ export const BroadcastBanner: React.FC<BroadcastBannerProps> = ({ lang = 'ru' })
   const isRu = lang === 'ru';
 
   useEffect(() => {
-    // Realtime Firestore subscription for instant broadcast alerts
+
     const unsub = onSnapshot(doc(db, 'settings', 'broadcast'), (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
         if (data.activeBroadcast && data.activeBroadcast.id) {
           const broadcast: BroadcastData = data.activeBroadcast;
-          
-          // Check if user already dismissed this specific broadcast ID
+
           if (!dismissedIds.includes(broadcast.id)) {
             setActiveBroadcast(broadcast);
 
-            // Play audio chime if it's a new broadcast ID we haven't seen in this session
             if (lastNotificationIdRef.current !== broadcast.id) {
               lastNotificationIdRef.current = broadcast.id;
               playNotificationChime();
@@ -66,11 +64,11 @@ export const BroadcastBanner: React.FC<BroadcastBannerProps> = ({ lang = 'ru' })
 
   const playNotificationChime = () => {
     try {
-      // 1. Try standard audio asset if available
+
       const audio = new Audio('/notification.mp3');
       audio.volume = 0.6;
       audio.play().catch(() => {
-        // 2. Synthesize Web Audio chime if audio file blocked/missing
+
         synthesizeChimeSound();
       });
     } catch (e) {
@@ -85,10 +83,10 @@ export const BroadcastBanner: React.FC<BroadcastBannerProps> = ({ lang = 'ru' })
       const ctx = new AudioContext();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      
+
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15); // A5
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15);
 
       gain.gain.setValueAtTime(0.3, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
@@ -157,7 +155,7 @@ export const BroadcastBanner: React.FC<BroadcastBannerProps> = ({ lang = 'ru' })
         transition={{ type: 'spring', stiffness: 400, damping: 25 }}
         className="fixed top-4 left-0 right-0 z-[9999] px-3 sm:px-6 pointer-events-none flex justify-center"
       >
-        <div 
+        <div
           className={`pointer-events-auto max-w-3xl w-full bg-gradient-to-r ${style.bg} backdrop-blur-xl border ${style.border} ${style.glow} rounded-2xl p-4 sm:p-5 text-white shadow-2xl relative overflow-hidden`}
         >
           {/* Subtle animated light streak background */}

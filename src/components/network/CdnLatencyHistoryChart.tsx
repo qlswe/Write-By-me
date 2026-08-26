@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  LineChart, Line, AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend 
+import {
+  LineChart, Line, AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend
 } from 'recharts';
 import { Activity, Zap, TrendingDown, Clock, Sparkles, Filter, RefreshCw } from 'lucide-react';
 import { CdnNode, LatencyDataPoint } from '../../types/cdn';
@@ -16,7 +16,6 @@ export const CdnLatencyHistoryChart: React.FC<CdnLatencyHistoryChartProps> = ({ 
   const [chartType, setChartType] = useState<'area' | 'line'>('area');
   const [selectedSeries, setSelectedSeries] = useState<string>('all');
 
-  // Generate initial simulated 20-point historical latency time series
   useEffect(() => {
     const initialPoints: LatencyDataPoint[] = [];
     const now = Date.now();
@@ -26,7 +25,7 @@ export const CdnLatencyHistoryChart: React.FC<CdnLatencyHistoryChartProps> = ({ 
       const ts = now - i * 4000;
       const date = new Date(ts);
       const timeStr = `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}:${date.getSeconds().toString().padStart(2, '0')}`;
-      
+
       const noise = (Math.random() - 0.5) * 6;
       initialPoints.push({
         time: timeStr,
@@ -200,42 +199,42 @@ export const CdnLatencyHistoryChart: React.FC<CdnLatencyHistoryChartProps> = ({ 
               <YAxis stroke="#6b7280" fontSize={10} tickLine={false} unit="ms" />
               <Tooltip content={<CustomTooltip />} />
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-              
-              <Area 
-                type="monotone" 
-                dataKey="activePing" 
-                name={`${activeNode.name}`} 
-                stroke="#06b6d4" 
+
+              <Area
+                type="monotone"
+                dataKey="activePing"
+                name={`${activeNode.name}`}
+                stroke="#06b6d4"
                 strokeWidth={2.5}
-                fillOpacity={1} 
-                fill="url(#colorActive)" 
+                fillOpacity={1}
+                fill="url(#colorActive)"
               />
               {selectedSeries === 'all' && (
                 <>
-                  <Area 
-                    type="monotone" 
-                    dataKey="euAverage" 
-                    name="EU Cluster Avg" 
-                    stroke="#10b981" 
+                  <Area
+                    type="monotone"
+                    dataKey="euAverage"
+                    name="EU Cluster Avg"
+                    stroke="#10b981"
                     strokeWidth={1.5}
-                    fillOpacity={1} 
-                    fill="url(#colorEu)" 
+                    fillOpacity={1}
+                    fill="url(#colorEu)"
                   />
-                  <Area 
-                    type="monotone" 
-                    dataKey="usAverage" 
-                    name="US Cluster Avg" 
-                    stroke="#a855f7" 
+                  <Area
+                    type="monotone"
+                    dataKey="usAverage"
+                    name="US Cluster Avg"
+                    stroke="#a855f7"
                     strokeWidth={1.5}
-                    fill="none" 
+                    fill="none"
                   />
-                  <Area 
-                    type="monotone" 
-                    dataKey="apAverage" 
-                    name="Asia-Pac Avg" 
-                    stroke="#f59e0b" 
+                  <Area
+                    type="monotone"
+                    dataKey="apAverage"
+                    name="Asia-Pac Avg"
+                    stroke="#f59e0b"
                     strokeWidth={1.5}
-                    fill="none" 
+                    fill="none"
                   />
                 </>
               )}
@@ -248,14 +247,14 @@ export const CdnLatencyHistoryChart: React.FC<CdnLatencyHistoryChartProps> = ({ 
               <Tooltip content={<CustomTooltip />} />
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
 
-              <Line 
-                type="monotone" 
-                dataKey="activePing" 
-                name={`${activeNode.name}`} 
-                stroke="#06b6d4" 
-                strokeWidth={3} 
+              <Line
+                type="monotone"
+                dataKey="activePing"
+                name={`${activeNode.name}`}
+                stroke="#06b6d4"
+                strokeWidth={3}
                 dot={{ r: 2 }}
-                activeDot={{ r: 5 }} 
+                activeDot={{ r: 5 }}
               />
               {selectedSeries === 'all' && (
                 <>

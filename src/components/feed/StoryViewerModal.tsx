@@ -32,14 +32,13 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   const [progress, setProgress] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [showReactionBurst, setShowReactionBurst] = useState<string | null>(null);
-  const STORY_DURATION = 6000; // 6 seconds per story
+  const STORY_DURATION = 6000;
 
   useEffect(() => {
     setCurrentIndex(initialIndex);
     setProgress(0);
   }, [initialIndex, isOpen]);
 
-  // Lock body scroll and handle Escape key
   useEffect(() => {
     if (!isOpen) return;
 
@@ -75,7 +74,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   useEffect(() => {
     if (!isOpen || isPaused || !currentStory) return;
 
-    const interval = 50; // update progress every 50ms
+    const interval = 50;
     const step = (interval / STORY_DURATION) * 100;
 
     const timer = setInterval(() => {
@@ -129,7 +128,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
 
   const content = (
     <AnimatePresence>
-      <div 
+      <div
         className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 backdrop-blur-md select-none p-3 sm:p-4"
         onClick={(e) => {
           if (e.target === e.currentTarget) {
@@ -141,7 +140,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
         onTouchStart={() => setIsPaused(true)}
         onTouchEnd={() => setIsPaused(false)}
       >
-        {/* Close Button Top Right */}
+
         <button
           type="button"
           onClick={onClose}
@@ -151,7 +150,6 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
           <X size={20} />
         </button>
 
-        {/* Prev Arrow */}
         {currentIndex > 0 && (
           <button
             type="button"
@@ -162,7 +160,6 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
           </button>
         )}
 
-        {/* Next Arrow */}
         {currentIndex < stories.length - 1 && (
           <button
             type="button"
@@ -173,7 +170,6 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
           </button>
         )}
 
-        {/* Compact Story Card Container */}
         <motion.div
           key={currentStory.id}
           initial={{ opacity: 0, scale: 0.96 }}
@@ -220,7 +216,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               <div className="flex items-center gap-2">
                 <div className="relative p-0.5 rounded-full bg-gradient-to-tr from-amber-400 to-[#ff4d4d] shrink-0">
                   <img
-                    src={currentStory.authorPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentStory.authorName)}&background=1c1528&color=fff`}
+                    src={currentStory.authorPhoto || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(currentStory.authorName || 'User')}`}
                     alt={currentStory.authorName}
                     className="w-8 h-8 rounded-full object-cover border border-black/40"
                   />
@@ -254,20 +250,17 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
             </div>
           </div>
 
-          {/* Left/Right Tap zones for navigation */}
           <div className="absolute inset-0 z-10 flex pointer-events-auto">
             <div className="w-1/3 h-full cursor-pointer" onClick={handlePrev} />
             <div className="w-2/3 h-full cursor-pointer" onClick={handleNext} />
           </div>
 
-          {/* Story Text / Quote Center */}
           <div className="relative z-20 my-auto text-center px-3 pointer-events-none">
             <p className="text-base sm:text-xl font-black text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] leading-relaxed break-words">
               {currentStory.text}
             </p>
           </div>
 
-          {/* Reaction burst animation */}
           {showReactionBurst && (
             <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
               <motion.div
@@ -282,7 +275,6 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
             </div>
           )}
 
-          {/* Footer Reaction Bar */}
           <div className="relative z-20 flex items-center justify-between gap-2 pt-2.5 border-t border-white/15">
             <div className="flex items-center gap-1 text-[11px] text-white/80 font-bold bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-full">
               <Eye size={12} className="text-white/70" />

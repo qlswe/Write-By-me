@@ -15,7 +15,6 @@ interface ChangelogEntry {
   improvements?: string[];
 }
 
-// Localized changelog data
 const getChangelogData = (lang: Language): ChangelogEntry[] => {
   const t = translations[lang];
   return [
@@ -77,7 +76,7 @@ const getChangelogData = (lang: Language): ChangelogEntry[] => {
         lang === 'de' ? "Changelog-Bereich zur Startseite hinzugefügt" :
         lang === 'fr' ? "Ajout de la section Changelog sur la page d'accueil" :
         "在主页添加了更新日志部分",
-        
+
         lang === 'ru' ? "Полная локализация всех новых ресурсов на 6 языков" :
         lang === 'en' ? "Full localization of all new resources into 6 languages" :
         lang === 'by' ? "Поўная лакалізацыя ўсіх новых рэсурсаў на 6 моў" :
@@ -92,7 +91,7 @@ const getChangelogData = (lang: Language): ChangelogEntry[] => {
         lang === 'de' ? "Anzeige des 'Online'-Status für Benutzer behoben" :
         lang === 'fr' ? "Correction de l'affichage du statut 'En ligne' pour les utilisateurs" :
         "修复了用户的“在线”状态显示",
-        
+
         lang === 'ru' ? "Убрана возможность голосовать за сообщения Aha Bot" :
         lang === 'en' ? "Removed ability to vote on Aha Bot messages" :
         lang === 'by' ? "Прыбрана магчымасць галасаваць за паведамленні Aha Bot" :
@@ -111,7 +110,7 @@ const getChangelogData = (lang: Language): ChangelogEntry[] => {
         lang === 'de' ? "Leistungsoptimierung für mobile Geräte" :
         lang === 'fr' ? "Optimisation des performances pour les appareils mobiles" :
         "移动设备的性能优化",
-        
+
         lang === 'ru' ? "Улучшен алгоритм шифрования Aha radio E/D" :
         lang === 'en' ? "Improved Aha radio E/D encryption algorithm" :
         lang === 'by' ? "Палепшаны алгарытм шыфравання Aha radio E/D" :
@@ -150,7 +149,7 @@ export const Changelog: React.FC<ChangelogProps> = ({ lang }) => {
         {data.map((entry, index) => (
           <div key={index} className="relative pl-6 border-l-2 border-[#3d2b4f]/30">
             <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-[#251c35] border-2 border-[#ff4d4d]" />
-            
+
             <div className="flex flex-wrap items-baseline gap-3 mb-4">
               <h4 className="text-lg font-bold text-white">{(t as any).changelogVersion || "Version"} {entry.version}</h4>
               <span className="text-sm text-white/60">{entry.date}</span>

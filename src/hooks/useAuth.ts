@@ -4,11 +4,11 @@ import { User, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedir
 import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
 import { getDeviceId } from '../utils/deviceId';
 import { PresenceManager } from '../utils/presenceManager';
-import { 
-  validateEmailFormat, 
-  isDisposableEmail, 
-  recordFailedLoginAttempt, 
-  resetLoginAttempts, 
+import {
+  validateEmailFormat,
+  isDisposableEmail,
+  recordFailedLoginAttempt,
+  resetLoginAttempts,
   checkRateLimitStatus,
   isCurrentDeviceTrusted,
   trustCurrentDevice as markDeviceTrusted,
@@ -16,7 +16,6 @@ import {
   AccountSecurityReport
 } from '../utils/accountSecurity';
 
-// --- GLOBAL SINGLETON STATE ---
 let globalUser: User | null = null;
 let globalLoading = true;
 let globalIsAdmin = false;
@@ -37,7 +36,7 @@ const checkBlockingState = () => {
   const userEmail = globalUser?.email?.toLowerCase() || '';
   const isDevBlocked = currentDevId ? blockedDevicesList.includes(currentDevId) : false;
   const isEmailBlocked = userEmail ? blockedEmailsList.includes(userEmail) : false;
-  
+
   const newBlockedState = userIsBlockedDoc || isDevBlocked || isEmailBlocked;
   if (globalIsBlocked !== newBlockedState) {
     globalIsBlocked = newBlockedState;
@@ -45,7 +44,6 @@ const checkBlockingState = () => {
   }
 };
 
-// Global cache to maintain stable object reference for user Proxy
 let cachedProxiedUser: User | null = null;
 let lastGlobalPhotoURL: string | null = null;
 let lastGlobalUser: User | null = null;
@@ -67,10 +65,10 @@ const getProxiedUser = (): User | null => {
   if (cachedProxiedUser && lastGlobalUser === globalUser && lastGlobalPhotoURL === globalPhotoURL) {
     return cachedProxiedUser;
   }
-  
+
   lastGlobalUser = globalUser;
   lastGlobalPhotoURL = globalPhotoURL;
-  
+
   cachedProxiedUser = new Proxy(globalUser, {
     get(target, prop, receiver) {
       if (prop === 'photoURL') {
@@ -83,7 +81,7 @@ const getProxiedUser = (): User | null => {
       return val;
     }
   }) as User;
-  
+
   return cachedProxiedUser;
 };
 
@@ -141,7 +139,7 @@ const initAuth = () => {
     }
 
     globalUser = user;
-    
+
     if (user) {
       // Check 30 days session limit
       const sessionStart = localStorage.getItem('auth_session_start_time');
@@ -167,9 +165,9 @@ const initAuth = () => {
 
       try {
         const userDocRef = doc(db, 'users', user.uid);
-        
+
         const fallbackName = user.displayName || user.email?.split('@')[0] || 'User';
-        const fallbackPhoto = user.photoURL || `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(fallbackName)}`;
+        const fallbackPhoto = user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(fallbackName)}`;
 
         const isSuperAdmin = isSuperAdminEmail(user.email);
         const userDoc = await getDoc(userDocRef);
@@ -193,7 +191,7 @@ const initAuth = () => {
             lastLogin: new Date().toISOString()
           };
           await setDoc(userDocRef, userData);
-          
+
           await setDoc(doc(db, 'public_profiles', user.uid), {
             uid: user.uid,
             displayName: fallbackName,
@@ -213,10 +211,9 @@ const initAuth = () => {
           globalLoading = false;
           notifySubscribers();
         } else {
-          // Warm up synchronous state immediately with the fetched doc
+
           const userData = userDoc.data();
 
-          // Sync current deviceId to user doc if not present or changed
           if (userData.deviceId !== currentDeviceId) {
             try {
               await setDoc(userDocRef, { deviceId: currentDeviceId, lastLogin: new Date().toISOString() }, { merge: true });
@@ -246,7 +243,6 @@ const initAuth = () => {
           notifySubscribers();
         }
 
-        // Setup real-time listener to instantly reflect any Firestore user data changes (e.g. verification status, roles)
         userDocUnsubscribe = onSnapshot(userDocRef, async (snapshot) => {
           if (snapshot.exists()) {
             const userData = snapshot.data();
@@ -258,7 +254,6 @@ const initAuth = () => {
             userIsBlockedDoc = !!userData.isBlocked;
             checkBlockingState();
 
-            // Auto-verify if firebase auth says emailVerified but DB is false
             if (user.emailVerified && !userData.isVerified) {
               try {
                 await setDoc(userDocRef, { isVerified: true }, { merge: true });
@@ -287,7 +282,6 @@ const initAuth = () => {
         notifySubscribers();
       }
 
-      // Initialize real-time presence and heartbeat
       PresenceManager.init(user);
     } else {
       globalIsAdmin = false;
@@ -302,7 +296,6 @@ const initAuth = () => {
   });
 };
 
-// Start initialization immediately
 initAuth();
 
 export function useAuth() {
@@ -340,7 +333,7 @@ export function useAuth() {
     if (isLoggingIn) return;
     setIsLoggingIn(true);
     setError(null);
-    
+
     const isIframe = typeof window !== 'undefined' && window.self !== window.top;
 
     if (isIframe) {
@@ -446,15 +439,15 @@ export function useAuth() {
   };
 
   const registerWithEmail = async (
-    email: string, 
-    password?: string, 
-    profile?: { 
-      displayName?: string; 
-      photoURL?: string; 
-      bio?: string; 
-      tagColor?: string; 
-      statusMessage?: string; 
-      signature?: string; 
+    email: string,
+    password?: string,
+    profile?: {
+      displayName?: string;
+      photoURL?: string;
+      bio?: string;
+      tagColor?: string;
+      statusMessage?: string;
+      signature?: string;
     }
   ) => {
     setError(null);
@@ -484,7 +477,7 @@ export function useAuth() {
       resetLoginAttempts(email);
       if (profile && cred.user) {
         const dName = profile.displayName || email.split('@')[0];
-        const pUrl = profile.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(email)}`;
+        const pUrl = profile.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(dName)}`;
         await updateProfile(cred.user, { displayName: dName, photoURL: pUrl }).catch(e => console.warn('updateProfile:', e));
         await setDoc(doc(db, 'public_profiles', cred.user.uid), {
           displayName: dName,
@@ -523,18 +516,18 @@ export function useAuth() {
 
   const securityReport: AccountSecurityReport = useMemo(() => {
     return evaluateAccountSecurity(
-      proxiedUser, 
+      proxiedUser,
       { role: globalRole, isVerified: globalIsVerified, isBlocked: globalIsBlocked },
       blockedDevicesList,
       blockedEmailsList
     );
   }, [proxiedUser, globalRole, globalIsVerified, globalIsBlocked, stamp]);
 
-  return { 
-    user: proxiedUser, 
-    loading: globalLoading, 
-    isAdmin: globalIsAdmin, 
-    role: globalRole, 
+  return {
+    user: proxiedUser,
+    loading: globalLoading,
+    isAdmin: globalIsAdmin,
+    role: globalRole,
     isPremium: globalIsPremium,
     isVerified: globalIsVerified,
     isBlocked: globalIsBlocked,
@@ -544,12 +537,12 @@ export function useAuth() {
     trustDevice: () => {
       if (proxiedUser) markDeviceTrusted(proxiedUser.uid, 30);
     },
-    error: error || globalAuthError, 
-    loginWithGoogle, 
+    error: error || globalAuthError,
+    loginWithGoogle,
     loginWithGoogleRedirect,
-    loginWithEmail, 
+    loginWithEmail,
     registerWithEmail,
-    logout, 
+    logout,
     isLoggingIn,
     sendPasswordReset: async (email: string) => {
       setError(null);

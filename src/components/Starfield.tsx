@@ -7,8 +7,8 @@ interface StarfieldProps {
 export const Starfield: React.FC<StarfieldProps> = () => {
   return (
     <div className="fixed inset-0 -z-10 bg-[#0d0914] overflow-hidden pointer-events-none select-none">
-      {/* Refined subtle clean grid overlay */}
-      <div 
+
+      <div
         className="absolute inset-0 opacity-[0.04]"
         style={{
           backgroundImage: `
@@ -21,4 +21,3 @@ export const Starfield: React.FC<StarfieldProps> = () => {
     </div>
   );
 };
-

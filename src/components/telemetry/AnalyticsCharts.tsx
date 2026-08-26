@@ -122,7 +122,6 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   const [activeView, setActiveView] = useState<'timeline' | 'features' | 'devices' | 'hardware'>('timeline');
   const [chartType, setChartType] = useState<'composed' | 'area' | 'bar' | 'line'>('composed');
 
-  // Filter logs by time range
   const filteredLogs = useMemo(() => {
     if (timeRange === 'all') return logs;
     const now = Date.now();
@@ -146,7 +145,6 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
     });
   }, [logs, timeRange]);
 
-  // Aggregate statistics and recharts datasets
   const analytics = useMemo(() => {
     const numDays = timeRange === '24h' ? 1 : timeRange === '30d' ? 30 : 7;
     const now = new Date();
@@ -369,20 +367,20 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
-      <div className="bg-[#1e152d] border border-[#3d2b4f] rounded-3xl p-5 shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-[#ff4d4d]/15 border border-[#ff4d4d]/30 text-[#ff4d4d] rounded-2xl">
+      <div className="glass-island border border-white/20 rounded-3xl p-5 shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-full glass-island border border-[#ff4d4d]/40 flex items-center justify-center text-[#ff4d4d] shadow-[0_0_20px_rgba(255,77,77,0.25)] shrink-0">
             <BarChart2 size={22} className="animate-pulse" />
           </div>
           <div>
-            <h3 className="text-lg font-black text-white uppercase tracking-wider flex items-center gap-2">
+            <h3 className="text-lg font-black text-white uppercase tracking-wider flex items-center gap-2.5 flex-wrap">
               <span>{lang === 'ru' ? 'Аналитика активности в реальном времени' : 'Live Activity & Telemetry Analytics'}</span>
-              <span className="px-2 py-0.5 text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-full flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+              <span className="px-3 py-1 text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-full flex items-center gap-1.5 shadow-sm">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
                 Firestore Live
               </span>
             </h3>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <p className="text-xs text-gray-300/80 mt-0.5">
               {lang === 'ru'
                 ? 'Визуализация телеметрии, вовлеченности разделов и системных метрик'
                 : 'Interactive Recharts visualization for user visits, devices, and engagement'}
@@ -391,13 +389,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
         </div>
 
         {/* View Selection Tabs */}
-        <div className="flex items-center gap-1.5 bg-[#15101e] border border-[#3d2b4f] p-1.5 rounded-2xl flex-wrap">
+        <div className="flex items-center gap-1.5 glass-island border border-white/15 p-1.5 rounded-full flex-wrap shadow-inner">
           <button
             onClick={() => setActiveView('timeline')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
               activeView === 'timeline'
-                ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg font-black'
-                : 'text-gray-400 hover:text-white hover:bg-[#251c35]'
+                ? 'bg-gradient-to-r from-red-600 to-[#ff4d4d] text-white shadow-[0_4px_15px_rgba(255,77,77,0.4)] font-black scale-105'
+                : 'text-gray-300 hover:text-white hover:bg-white/10'
             }`}
           >
             <TrendingUp size={14} />
@@ -405,10 +403,10 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
           </button>
           <button
             onClick={() => setActiveView('features')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
               activeView === 'features'
-                ? 'bg-[#00f0ff] text-[#15101e] shadow-lg font-black'
-                : 'text-gray-400 hover:text-white hover:bg-[#251c35]'
+                ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-[0_4px_15px_rgba(0,240,255,0.4)] font-black scale-105'
+                : 'text-gray-300 hover:text-white hover:bg-white/10'
             }`}
           >
             <Layers size={14} />
@@ -416,10 +414,10 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
           </button>
           <button
             onClick={() => setActiveView('devices')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
               activeView === 'devices'
-                ? 'bg-[#a855f7] text-white shadow-lg font-black'
-                : 'text-gray-400 hover:text-white hover:bg-[#251c35]'
+                ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-[0_4px_15px_rgba(168,85,247,0.4)] font-black scale-105'
+                : 'text-gray-300 hover:text-white hover:bg-white/10'
             }`}
           >
             <PieIcon size={14} />
@@ -427,10 +425,10 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
           </button>
           <button
             onClick={() => setActiveView('hardware')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
               activeView === 'hardware'
-                ? 'bg-[#10b981] text-[#15101e] shadow-lg font-black'
-                : 'text-gray-400 hover:text-white hover:bg-[#251c35]'
+                ? 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-[0_4px_15px_rgba(16,185,129,0.4)] font-black scale-105'
+                : 'text-gray-300 hover:text-white hover:bg-white/10'
             }`}
           >
             <Cpu size={14} />
@@ -441,33 +439,33 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
 
       {/* KPI Overview Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#251c35] border border-[#3d2b4f] hover:border-[#ff4d4d]/60 transition-all p-4 rounded-3xl shadow-xl flex items-center gap-3.5">
-          <div className="p-3 bg-red-500/20 text-[#ff4d4d] rounded-2xl border border-red-500/30">
-            <Activity size={20} />
+        <div className="glass-island border border-white/15 hover:border-[#ff4d4d]/60 transition-all p-4.5 rounded-3xl shadow-xl flex items-center gap-4 group">
+          <div className="w-12 h-12 rounded-full glass-island border border-red-500/30 text-[#ff4d4d] flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(255,77,77,0.2)] group-hover:scale-110 transition-transform">
+            <Activity size={22} />
           </div>
           <div>
             <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
               {lang === 'ru' ? 'Всего событий' : 'Total Logs'}
             </div>
-            <div className="text-2xl font-black text-white mt-0.5">{analytics.totalEvents}</div>
+            <div className="text-2xl font-black text-white mt-0.5 tracking-tight">{analytics.totalEvents}</div>
           </div>
         </div>
 
-        <div className="bg-[#251c35] border border-[#3d2b4f] hover:border-cyan-500/60 transition-all p-4 rounded-3xl shadow-xl flex items-center gap-3.5">
-          <div className="p-3 bg-cyan-500/20 text-cyan-400 rounded-2xl border border-cyan-500/30">
-            <Users size={20} />
+        <div className="glass-island border border-white/15 hover:border-cyan-500/60 transition-all p-4.5 rounded-3xl shadow-xl flex items-center gap-4 group">
+          <div className="w-12 h-12 rounded-full glass-island border border-cyan-500/30 text-cyan-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(0,240,255,0.2)] group-hover:scale-110 transition-transform">
+            <Users size={22} />
           </div>
           <div>
             <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
               {lang === 'ru' ? 'Уникальные пользователи' : 'Unique Users'}
             </div>
-            <div className="text-2xl font-black text-white mt-0.5">{analytics.uniqueUsers}</div>
+            <div className="text-2xl font-black text-white mt-0.5 tracking-tight">{analytics.uniqueUsers}</div>
           </div>
         </div>
 
-        <div className="bg-[#251c35] border border-[#3d2b4f] hover:border-purple-500/60 transition-all p-4 rounded-3xl shadow-xl flex items-center gap-3.5">
-          <div className="p-3 bg-purple-500/20 text-purple-400 rounded-2xl border border-purple-500/30">
-            <Layers size={20} />
+        <div className="glass-island border border-white/15 hover:border-purple-500/60 transition-all p-4.5 rounded-3xl shadow-xl flex items-center gap-4 group">
+          <div className="w-12 h-12 rounded-full glass-island border border-purple-500/30 text-purple-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(168,85,247,0.2)] group-hover:scale-110 transition-transform">
+            <Layers size={22} />
           </div>
           <div>
             <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
@@ -479,15 +477,15 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
           </div>
         </div>
 
-        <div className="bg-[#251c35] border border-[#3d2b4f] hover:border-emerald-500/60 transition-all p-4 rounded-3xl shadow-xl flex items-center gap-3.5">
-          <div className="p-3 bg-emerald-500/20 text-emerald-400 rounded-2xl border border-emerald-500/30">
-            <Shield size={20} />
+        <div className="glass-island border border-white/15 hover:border-emerald-500/60 transition-all p-4.5 rounded-3xl shadow-xl flex items-center gap-4 group">
+          <div className="w-12 h-12 rounded-full glass-island border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.2)] group-hover:scale-110 transition-transform">
+            <Shield size={22} />
           </div>
           <div>
             <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
               {lang === 'ru' ? 'AdBlock защита' : 'AdBlock Rate'}
             </div>
-            <div className="text-2xl font-black text-white mt-0.5">{analytics.adblockRate}%</div>
+            <div className="text-2xl font-black text-white mt-0.5 tracking-tight">{analytics.adblockRate}%</div>
           </div>
         </div>
       </div>
@@ -503,49 +501,49 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             className="space-y-6"
           >
             {/* Primary Activity Chart */}
-            <div className="bg-[#251c35] border border-[#3d2b4f] rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+            <div className="glass-island border border-white/20 rounded-3xl p-6 sm:p-7 shadow-2xl relative overflow-hidden">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div>
                   <h4 className="text-base font-black text-white uppercase tracking-wider flex items-center gap-2">
                     <TrendingUp className="text-[#ff4d4d]" size={18} />
                     {lang === 'ru' ? 'Динамика событий, пользователей и сессий' : 'Timeline: Events, Users & Sessions'}
                   </h4>
-                  <p className="text-xs text-gray-400 mt-0.5">
+                  <p className="text-xs text-gray-300/80 mt-0.5">
                     {lang === 'ru'
                       ? 'Временной график плотности пользовательских действий из Firestore'
                       : 'Time series activity trend with multi-metric correlation'}
                   </p>
                 </div>
 
-                <div className="flex items-center bg-[#15101e] border border-[#3d2b4f] rounded-xl p-1 shrink-0">
+                <div className="flex items-center glass-island border border-white/20 rounded-full p-1 shrink-0 shadow-inner">
                   <button
                     onClick={() => setChartType('composed')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      chartType === 'composed' ? 'bg-[#ff4d4d] text-white shadow-md' : 'text-gray-400 hover:text-white'
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                      chartType === 'composed' ? 'bg-gradient-to-r from-red-600 to-[#ff4d4d] text-white shadow-md font-black' : 'text-gray-300 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     {lang === 'ru' ? 'Комбо' : 'Composed'}
                   </button>
                   <button
                     onClick={() => setChartType('area')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      chartType === 'area' ? 'bg-[#ff4d4d] text-white shadow-md' : 'text-gray-400 hover:text-white'
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                      chartType === 'area' ? 'bg-gradient-to-r from-red-600 to-[#ff4d4d] text-white shadow-md font-black' : 'text-gray-300 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     {lang === 'ru' ? 'Область' : 'Area'}
                   </button>
                   <button
                     onClick={() => setChartType('bar')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      chartType === 'bar' ? 'bg-[#ff4d4d] text-white shadow-md' : 'text-gray-400 hover:text-white'
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                      chartType === 'bar' ? 'bg-gradient-to-r from-red-600 to-[#ff4d4d] text-white shadow-md font-black' : 'text-gray-300 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     {lang === 'ru' ? 'Столбцы' : 'Bar'}
                   </button>
                   <button
                     onClick={() => setChartType('line')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      chartType === 'line' ? 'bg-[#ff4d4d] text-white shadow-md' : 'text-gray-400 hover:text-white'
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                      chartType === 'line' ? 'bg-gradient-to-r from-red-600 to-[#ff4d4d] text-white shadow-md font-black' : 'text-gray-300 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     {lang === 'ru' ? 'Линии' : 'Line'}
@@ -708,13 +706,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             {/* Sub Grid: Hourly Peak Hours & Retention Rates */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Hourly Peak Activity */}
-              <div className="bg-[#251c35] border border-[#3d2b4f] rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
+              <div className="glass-island border border-white/20 rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
                 <div>
                   <h4 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2 mb-1">
                     <Clock className="text-purple-400" size={16} />
                     {lang === 'ru' ? 'Почасовая активность (24ч цикл)' : 'Hourly Peak Activity (24h)'}
                   </h4>
-                  <p className="text-xs text-gray-400 mb-4">
+                  <p className="text-xs text-gray-300/80 mb-4">
                     {lang === 'ru' ? 'Распределение посещений по времени суток' : 'Distribution of visits by time of day'}
                   </p>
                 </div>
@@ -722,41 +720,41 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                 <div className="w-full h-56">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={analytics.hourlyData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#3d2b4f" opacity={0.3} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#ffffff" opacity={0.1} />
                       <XAxis dataKey="hour" stroke="#9ca3af" fontSize={10} interval={3} tickLine={false} />
                       <YAxis stroke="#9ca3af" fontSize={10} tickLine={false} />
                       <Tooltip
                         contentStyle={{
                           backgroundColor: '#120a21',
                           borderColor: '#3d2b4f',
-                          borderRadius: '12px',
+                          borderRadius: '16px',
                           fontSize: '12px',
                           color: '#fff'
                         }}
                         itemStyle={{ color: '#a855f7', fontWeight: 'bold' }}
                         labelStyle={{ color: '#ffffff', fontWeight: 'bold' }}
                       />
-                      <Bar dataKey="events" name={lang === 'ru' ? 'События' : 'Events'} fill="#a855f7" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="events" name={lang === 'ru' ? 'События' : 'Events'} fill="#a855f7" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               </div>
 
               {/* Retention & Session Frequency */}
-              <div className="bg-[#251c35] border border-[#3d2b4f] rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
+              <div className="glass-island border border-white/20 rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
                 <div>
                   <h4 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2 mb-1">
                     <RefreshCw className="text-[#10b981]" size={16} />
                     {lang === 'ru' ? 'Частота возвратов и удержание' : 'Session Frequency & Loyalty'}
                   </h4>
-                  <p className="text-xs text-gray-400 mb-4">
+                  <p className="text-xs text-gray-300/80 mb-4">
                     {lang === 'ru' ? 'Доля пользователей по количеству зафиксированных сессий' : 'User breakdown by repeat visits and sessions count'}
                   </p>
                 </div>
 
                 <div className="w-full h-56">
                   {analytics.retentionData.length === 0 ? (
-                    <div className="flex items-center justify-center h-full text-xs text-gray-500">
+                    <div className="flex items-center justify-center h-full text-xs text-gray-400">
                       {lang === 'ru' ? 'Недостаточно данных' : 'No retention data'}
                     </div>
                   ) : (
@@ -779,7 +777,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                           contentStyle={{
                             backgroundColor: '#120a21',
                             borderColor: '#3d2b4f',
-                            borderRadius: '12px',
+                            borderRadius: '16px',
                             fontSize: '12px',
                             color: '#fff'
                           }}
@@ -805,13 +803,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             className="space-y-6"
           >
             {/* Feature Ranking Chart */}
-            <div className="bg-[#251c35] border border-[#3d2b4f] rounded-3xl p-6 shadow-2xl">
+            <div className="glass-island border border-white/20 rounded-3xl p-6 sm:p-7 shadow-2xl">
               <div className="mb-6">
                 <h4 className="text-base font-black text-white uppercase tracking-wider flex items-center gap-2">
                   <Layers className="text-[#00f0ff]" size={18} />
                   {lang === 'ru' ? 'Рейтинг вовлеченности разделов' : 'Section Engagement & Popularity'}
                 </h4>
-                <p className="text-xs text-gray-400 mt-0.5">
+                <p className="text-xs text-gray-300/80 mt-0.5">
                   {lang === 'ru'
                     ? 'Сравнение количества посещений и переходов между инструментами платформы'
                     : 'Comparison of interaction volume across all station components'}
@@ -820,7 +818,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
 
               <div className="w-full h-80">
                 {analytics.featureRanking.length === 0 ? (
-                  <div className="flex items-center justify-center h-full text-xs text-gray-500">
+                  <div className="flex items-center justify-center h-full text-xs text-gray-400">
                     {lang === 'ru' ? 'Нет данных по разделам' : 'No section data'}
                   </div>
                 ) : (
@@ -830,7 +828,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                       data={analytics.featureRanking}
                       margin={{ top: 5, right: 30, left: 30, bottom: 5 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#3d2b4f" opacity={0.3} horizontal={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#ffffff" opacity={0.1} horizontal={false} />
                       <XAxis type="number" stroke="#9ca3af" fontSize={11} tickLine={false} />
                       <YAxis dataKey="name" type="category" stroke="#9ca3af" fontSize={11} tickLine={false} width={110} />
                       <Tooltip
@@ -838,7 +836,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                         contentStyle={{
                           backgroundColor: '#120a21',
                           borderColor: '#3d2b4f',
-                          borderRadius: '12px',
+                          borderRadius: '16px',
                           fontSize: '12px',
                           color: '#fff'
                         }}
@@ -862,10 +860,10 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                 <div
                   key={item.section}
                   onClick={() => onSectionChange && onSectionChange(item.section)}
-                  className="bg-[#1e152d] border border-[#3d2b4f] hover:border-[#00f0ff] p-3.5 rounded-2xl transition-all cursor-pointer flex items-center justify-between group"
+                  className="glass-island border border-white/15 hover:border-[#00f0ff]/60 p-4 rounded-full transition-all cursor-pointer flex items-center justify-between group shadow-lg hover:scale-102"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.fill }} />
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-3.5 h-3.5 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: item.fill }} />
                     <div className="truncate">
                       <div className="text-xs font-bold text-white group-hover:text-[#00f0ff] transition-colors truncate">
                         {item.name}
@@ -873,7 +871,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                       <div className="text-[10px] text-gray-400">{item.events} {lang === 'ru' ? 'логов' : 'logs'}</div>
                     </div>
                   </div>
-                  <div className="text-xs font-black text-gray-300 group-hover:text-white shrink-0 ml-2">
+                  <div className="text-xs font-black text-gray-300 group-hover:text-white shrink-0 ml-2 px-2.5 py-1 rounded-full glass-island border border-white/10">
                     {item.share}%
                   </div>
                 </div>
@@ -891,20 +889,20 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             className="grid grid-cols-1 lg:grid-cols-2 gap-6"
           >
             {/* OS & Platform Distribution */}
-            <div className="bg-[#251c35] border border-[#3d2b4f] rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
+            <div className="glass-island border border-white/20 rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
               <div>
                 <h4 className="text-base font-black text-white uppercase tracking-wider flex items-center gap-2 mb-1">
                   <Monitor className="text-cyan-400" size={18} />
                   {lang === 'ru' ? 'Операционные системы (ОС)' : 'Operating Systems & Platforms'}
                 </h4>
-                <p className="text-xs text-gray-400 mb-4">
+                <p className="text-xs text-gray-300/80 mb-4">
                   {lang === 'ru' ? 'Доли операционных систем среди зафиксированных сессий' : 'Breakdown of client operating systems'}
                 </p>
               </div>
 
               <div className="w-full h-64">
                 {analytics.osData.length === 0 ? (
-                  <div className="flex items-center justify-center h-full text-xs text-gray-500">
+                  <div className="flex items-center justify-center h-full text-xs text-gray-400">
                     {lang === 'ru' ? 'Нет данных по ОС' : 'No OS data'}
                   </div>
                 ) : (
@@ -927,7 +925,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                         contentStyle={{
                           backgroundColor: '#120a21',
                           borderColor: '#3d2b4f',
-                          borderRadius: '12px',
+                          borderRadius: '16px',
                           fontSize: '12px',
                           color: '#fff'
                         }}
@@ -942,20 +940,20 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             </div>
 
             {/* Device Form Factor (Desktop vs Mobile vs Tablet) */}
-            <div className="bg-[#251c35] border border-[#3d2b4f] rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
+            <div className="glass-island border border-white/20 rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
               <div>
                 <h4 className="text-base font-black text-white uppercase tracking-wider flex items-center gap-2 mb-1">
                   <Smartphone className="text-[#ff4d4d]" size={18} />
                   {lang === 'ru' ? 'Типы клиентских устройств' : 'Device Form Factors'}
                 </h4>
-                <p className="text-xs text-gray-400 mb-4">
+                <p className="text-xs text-gray-300/80 mb-4">
                   {lang === 'ru' ? 'Соотношение настольных компьютеров и мобильных устройств' : 'Ratio of Desktop, Mobile, and Tablet traffic'}
                 </p>
               </div>
 
               <div className="w-full h-64">
                 {analytics.deviceCategoryData.length === 0 ? (
-                  <div className="flex items-center justify-center h-full text-xs text-gray-500">
+                  <div className="flex items-center justify-center h-full text-xs text-gray-400">
                     {lang === 'ru' ? 'Нет данных' : 'No device data'}
                   </div>
                 ) : (
@@ -978,7 +976,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                         contentStyle={{
                           backgroundColor: '#120a21',
                           borderColor: '#3d2b4f',
-                          borderRadius: '12px',
+                          borderRadius: '16px',
                           fontSize: '12px',
                           color: '#fff'
                         }}
@@ -1003,13 +1001,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             className="grid grid-cols-1 lg:grid-cols-2 gap-6"
           >
             {/* Network Connection Types */}
-            <div className="bg-[#251c35] border border-[#3d2b4f] rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
+            <div className="glass-island border border-white/20 rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
               <div>
                 <h4 className="text-base font-black text-white uppercase tracking-wider flex items-center gap-2 mb-1">
                   <Wifi className="text-emerald-400" size={18} />
                   {lang === 'ru' ? 'Типы сетевого соединения' : 'Network Connection Types'}
                 </h4>
-                <p className="text-xs text-gray-400 mb-4">
+                <p className="text-xs text-gray-300/80 mb-4">
                   {lang === 'ru' ? 'Каналы связи (4g, 3g, Wi-Fi, Ethernet)' : 'Client effective network throughput'}
                 </p>
               </div>
@@ -1017,14 +1015,14 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
               <div className="w-full h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={analytics.networkData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#3d2b4f" opacity={0.3} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#ffffff" opacity={0.1} />
                     <XAxis dataKey="name" stroke="#9ca3af" fontSize={11} tickLine={false} />
                     <YAxis stroke="#9ca3af" fontSize={11} tickLine={false} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#120a21',
                         borderColor: '#3d2b4f',
-                        borderRadius: '12px',
+                        borderRadius: '16px',
                         fontSize: '12px',
                         color: '#fff'
                       }}
@@ -1038,13 +1036,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             </div>
 
             {/* AdBlock & Privacy Protection Status */}
-            <div className="bg-[#251c35] border border-[#3d2b4f] rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
+            <div className="glass-island border border-white/20 rounded-3xl p-6 shadow-2xl flex flex-col justify-between">
               <div>
                 <h4 className="text-base font-black text-white uppercase tracking-wider flex items-center gap-2 mb-1">
                   <Shield className="text-[#ff4d4d]" size={18} />
                   {lang === 'ru' ? 'Статус AdBlock и защиты приватности' : 'Privacy & AdBlock Protection'}
                 </h4>
-                <p className="text-xs text-gray-400 mb-4">
+                <p className="text-xs text-gray-300/80 mb-4">
                   {lang === 'ru' ? 'Детектирование блокировщиков рекламы и трекеров' : 'Multi-layer client adblock detection stats'}
                 </p>
               </div>
@@ -1053,7 +1051,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                 <div className="relative w-36 h-36 flex items-center justify-center">
                   <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
                     <path
-                      className="text-[#3d2b4f]"
+                      className="text-white/10"
                       strokeWidth="3.8"
                       stroke="currentColor"
                       fill="none"

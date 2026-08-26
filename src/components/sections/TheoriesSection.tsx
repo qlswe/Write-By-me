@@ -124,18 +124,18 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
 
   useEffect(() => {
     if (debouncedTheorySearch && debouncedTheorySearch.trim().length >= 3) {
-      window.dispatchEvent(new CustomEvent('aha_search_performed', { 
-        detail: { query: debouncedTheorySearch, section: 'theories' } 
+      window.dispatchEvent(new CustomEvent('aha_search_performed', {
+        detail: { query: debouncedTheorySearch, section: 'theories' }
       }));
     }
   }, [debouncedTheorySearch]);
 
   const filteredTheories = useMemo(() => {
     return theories.filter(theory => {
-      const matchesCat = theoryCategory === 'all' || 
+      const matchesCat = theoryCategory === 'all' ||
                          (theoryCategory === 'favorites' ? favorites.includes(theory.id) : theory.category === theoryCategory);
       const search = debouncedTheorySearch.toLowerCase();
-      const matchesSearch = (theory.title[lang] || theory.title['en']).toLowerCase().includes(search) || 
+      const matchesSearch = (theory.title[lang] || theory.title['en']).toLowerCase().includes(search) ||
                              (theory.summary[lang] || theory.summary['en']).toLowerCase().includes(search);
       return matchesCat && matchesSearch;
     });
@@ -178,7 +178,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
     <div className="relative min-h-[600px]">
       <AnimatePresence mode="wait">
         {selectedTheory ? (
-          <motion.div 
+          <motion.div
             key="theory-detail"
             initial={{ opacity: 0, x: 50 }}
             animate={{ opacity: 1, x: 0 }}
@@ -227,8 +227,8 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
 
             {/* Background Decorative Element */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-[#ff4d4d]/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl pointer-events-none print:hidden" />
-            
-            <button 
+
+            <button
               onClick={() => setSelectedTheoryId(null)}
               className="group flex items-center gap-3 text-[#ff4d4d] hover:text-white transition-all mb-8 font-black uppercase tracking-tighter print:hidden cursor-pointer"
             >
@@ -237,7 +237,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
               </div>
               {t.navTheories}
             </button>
-            
+
             <div className="flex flex-col sm:flex-row justify-between items-start gap-6 mb-8">
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-4">
@@ -264,10 +264,10 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                   lang={lang}
                 />
               </div>
-              
+
               <div className="flex flex-wrap gap-3 shrink-0 justify-end print:hidden">
                 {isModerator && (
-                  <button 
+                  <button
                     onClick={() => onEdit?.(selectedTheory)}
                     className="p-4 rounded-2xl bg-[#3d2b4f]/30 text-white/40 hover:text-blue-400 hover:bg-blue-400/10 transition-all border border-transparent hover:border-blue-400/30 cursor-pointer"
                     title={t.editBtn}
@@ -275,14 +275,14 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                     <Edit size={18} />
                   </button>
                 )}
-                <button 
+                <button
                   onClick={() => setShowCiteModal(true)}
                   className="p-4 rounded-2xl bg-[#3d2b4f]/30 text-white/40 hover:text-purple-400 hover:bg-purple-400/10 hover:border-purple-400/30 transition-all border border-transparent cursor-pointer flex items-center justify-center"
                   title={lang === 'ru' ? 'Академическое цитирование (ГОСТ / APA / BibTeX)' : 'Cite Article (GOST / APA / BibTeX)'}
                 >
                   <Quote size={18} />
                 </button>
-                <button 
+                <button
                   onClick={() => {
                     setShowPdfPreviewModal(true);
                     window.dispatchEvent(new CustomEvent('aha_pdf_exported', { detail: { id: selectedTheory.id, section: 'theories' } }));
@@ -292,17 +292,17 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                 >
                   <FileDown size={18} />
                 </button>
-                <button 
+                <button
                   onClick={() => window.print()}
                   className="p-4 rounded-2xl bg-[#3d2b4f]/30 text-white/40 hover:text-cyan-400 hover:bg-cyan-400/10 hover:border-cyan-400/30 transition-all border border-transparent cursor-pointer flex items-center justify-center"
                   title={lang === 'ru' ? 'Печать статьи (Printer-friendly layout)' : 'Print Article (Printer-friendly layout)'}
                 >
                   <Printer size={18} />
                 </button>
-                <button 
+                <button
                   onClick={() => handleShare(
-                    selectedTheory.id, 
-                    selectedTheory.title[lang] || selectedTheory.title['en'], 
+                    selectedTheory.id,
+                    selectedTheory.title[lang] || selectedTheory.title['en'],
                     selectedTheory.summary[lang] || selectedTheory.summary['en']
                   )}
                   className={`p-4 rounded-2xl bg-[#3d2b4f]/30 transition-all border border-transparent cursor-pointer ${copied ? 'text-green-400 border-green-400/30 bg-green-400/10' : 'text-white/40 hover:text-[#ff4d4d] hover:border-[#ff4d4d]/30 hover:bg-[#ff4d4d]/10'}`}
@@ -310,7 +310,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                 >
                   {copied ? <Check size={18} /> : <Share2 size={18} />}
                 </button>
-                <button 
+                <button
                   onClick={(e) => toggleFavorite(selectedTheory.id, e)}
                   className={`p-4 rounded-2xl bg-[#3d2b4f]/30 transition-all border border-transparent cursor-pointer ${favorites.includes(selectedTheory.id) ? 'text-yellow-400 border-yellow-400/30 bg-yellow-400/10' : 'text-white/40 hover:text-yellow-400 hover:border-yellow-400/30 hover:bg-yellow-400/10'}`}
                 >
@@ -342,7 +342,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
               lang={lang}
             />
 
-            <div 
+            <div
               ref={contentRef}
               className="prose prose-invert prose-p:text-white/80 prose-headings:text-white prose-a:text-[#ff4d4d] max-w-none mb-8 text-base sm:text-lg leading-relaxed"
             >
@@ -401,7 +401,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
             lang={lang}
             id="theories-pull-to-refresh"
           >
-            <motion.div 
+            <motion.div
               key="theory-list"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -419,7 +419,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                   </p>
                 </div>
                 {isModerator && (
-                  <button 
+                  <button
                     onClick={onCreate}
                     className="flex items-center gap-3 bg-[#ff4d4d] text-[#15101e] px-6 py-3 rounded-2xl font-black uppercase tracking-widest hover:bg-white hover:scale-105 active:scale-95 transition-all shadow-lg shadow-[#ff4d4d]/20"
                   >
@@ -430,28 +430,28 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
               </div>
 
               <div className="flex flex-col lg:flex-row gap-6 mb-10">
-                <div className="flex gap-2 p-1.5 bg-[#15101e]/50 rounded-2xl border border-[#3d2b4f] overflow-x-auto no-scrollbar ml-6">
+                <div className="flex gap-2 p-2 glass-island rounded-full border border-white/20 overflow-x-auto no-scrollbar ml-0 lg:ml-6 shadow-inner">
                   {['all', 'lore', 'characters', 'gameplay', 'infrastructure', 'favorites'].map((cat) => (
                     <button
                       key={cat}
                       onClick={() => setTheoryCategory(cat)}
-                      className={`px-6 py-2.5 rounded-xl text-sm font-black uppercase tracking-widest transition-all whitespace-nowrap ${
-                        theoryCategory === cat 
-                          ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' 
-                          : 'text-white/40 hover:text-white hover:bg-[#3d2b4f]/30'
+                      className={`px-6 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer border ${
+                        theoryCategory === cat
+                          ? 'bg-[#ff4d4d] text-white border-white/40 shadow-lg shadow-[#ff4d4d]/30'
+                          : 'glass-pill text-white/90 hover:text-white hover:border-white/40 shadow-sm'
                       }`}
                     >
-                      {cat === 'all' ? t.filterAll : 
-                       cat === 'lore' ? t.filterLore : 
-                       cat === 'characters' ? t.filterCharacters : 
-                       cat === 'gameplay' ? t.filterGameplay : 
+                      {cat === 'all' ? t.filterAll :
+                       cat === 'lore' ? t.filterLore :
+                       cat === 'characters' ? t.filterCharacters :
+                       cat === 'gameplay' ? t.filterGameplay :
                        cat === 'infrastructure' ? (lang === 'ru' ? 'Инфраструктура' : 'Infrastructure') : t.filterFavorites}
                     </button>
                   ))}
                 </div>
                 <div className="relative flex-1">
                   <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-[#ff4d4d]/50" size={22} />
-                  <input 
+                  <input
                     type="text"
                     placeholder={t.searchPlaceholder}
                     value={theorySearch}
@@ -464,7 +464,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
               {loading ? (
                 <TheorySkeletonGrid count={6} />
               ) : filteredTheories.length === 0 ? (
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   className="text-center py-24 text-white/40 bg-[#15101e]/30 rounded-3xl border-2 border-dashed border-[#3d2b4f]/50 flex flex-col items-center gap-4"

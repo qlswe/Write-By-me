@@ -37,15 +37,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
   const { user: currentUser, logout, isAdmin, role: currentUserRole, updateGlobalPhoto, isVerified: isOwnVerified, sendVerificationEmail, reloadUser } = useAuth();
   const { xp: currentXp, reputation: currentRep, role: currentRole, photoURL: currentPhoto, updateProfile: updateUserData } = useUserData(lang);
   const { points: gamificationPoints, level: gamificationLevel, unclaimedCount: gamificationUnclaimed, claimAll: claimAllGamification } = useGamification();
-  
+
   const isOwnProfile = !viewUser || viewUser.uid === currentUser?.uid;
   const user = viewUser || currentUser;
   const isVerified = isOwnProfile ? isOwnVerified : (viewUser?.isVerified || false);
 
-  // Dynamic verification status background poller
   useEffect(() => {
     if (!isOpen || !isOwnProfile || isOwnVerified) return;
-    
+
     const interval = setInterval(async () => {
       if (reloadUser) {
         await reloadUser();
@@ -54,8 +53,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
 
     return () => clearInterval(interval);
   }, [isOpen, isOwnProfile, isOwnVerified, reloadUser]);
-  
-  // Use real data if it's the current user's profile, otherwise use viewUser data
+
   const xp = isOwnProfile ? currentXp : (viewUser as any)?.xp || 0;
   const reputation = isOwnProfile ? currentRep : (viewUser as any)?.reputation || 0;
   const userRole = isOwnProfile ? currentRole : (viewUser?.role || 'user');
@@ -78,11 +76,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  // 2FA / TOTP Authenticator State
   const [isTotpModalOpen, setIsTotpModalOpen] = useState(false);
   const [totpConfig, setTotpConfig] = useState<TotpConfig | null>(null);
 
-  // Profile navigation tabs horizontal scroll & drag mechanics
   const tabsNavRef = React.useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -149,7 +145,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     return () => { mounted = false; };
   }, [isOpen, user?.uid]);
 
-  // Stories hook for profile
   const { stories, createStory, toggleLikeStory, deleteStory, markStoryViewed } = useStories();
   const userStories = stories.filter(s => s.authorId === user?.uid);
 
@@ -168,7 +163,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
         `Futuristic digital avatar of ${nameStr}, soft lighting, epic avatar icon, 3D render`
       ];
       const selectedStyle = styles[Math.floor(Math.random() * styles.length)];
-      const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(selectedStyle)}?width=512&height=512&seed=${encodeURIComponent(seed)}&nologo=true`;
+      const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(selectedStyle)}?width=512&height=512&seed=${seed}&nologo=true`;
 
       let finalPhotoData = imageUrl;
 
@@ -217,7 +212,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
       setTimeout(() => setToast(null), 3000);
     } catch (err) {
       console.error('Error generating AI avatar:', err);
-      const fallbackUrl = `https://api.dicebear.com/7.x/bottts/svg?seed=${user.uid}_${Date.now()}`;
+      const fallbackUrl = `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(user.displayName || user.email || 'Aha')}`;
       if (updateGlobalPhoto) updateGlobalPhoto(fallbackUrl);
       await updateUserData('', '', 0, '', '', fallbackUrl);
       await setDoc(doc(db, 'public_profiles', user.uid), { photoURL: fallbackUrl }, { merge: true });
@@ -245,8 +240,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
         }
 
         setBackupStatus(lang === 'ru' ? 'Расшифровка резервной копии...' : 'Decrypting backup database...');
-        
-        // Decrypt the payload
+
         let decryptedJson = '';
         try {
           const bytes = CryptoJS.AES.decrypt(backupData.payload, "AHA_SECURE_BACKUP_KEY_2026_V2");
@@ -261,7 +255,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
 
         const data = JSON.parse(decryptedJson);
 
-        // Helper to remove any undefined values recursively so Firestore doesn't crash
         const cleanUndefined = (obj: any): any => {
           if (obj === null || obj === undefined) return null;
           if (Array.isArray(obj)) {
@@ -280,7 +273,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
         };
 
         setBackupStatus(lang === 'ru' ? 'Восстановление профиля...' : 'Restoring profile elements...');
-        
+
         let postsRestored = 0;
         let theoriesRestored = 0;
         let forumThreadsRestored = 0;
@@ -288,7 +281,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
         let chatsRestored = 0;
         let messagesRestored = 0;
 
-        // 1. Restore User Posts
         if (data.userPosts && Array.isArray(data.userPosts)) {
           setBackupStatus(lang === 'ru' ? 'Восстановление публикаций...' : 'Restoring user posts...');
           for (const post of data.userPosts) {
@@ -296,14 +288,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
             if (postId) {
               const postData = { ...post };
               delete postData.id;
-              postData.uid = user.uid; // Bound to the restoring user
+              postData.uid = user.uid;
               await setDoc(doc(db, 'user_posts', postId), cleanUndefined(postData), { merge: true });
               postsRestored++;
             }
           }
         }
 
-        // 2. Restore Theories
         if (data.theories && Array.isArray(data.theories)) {
           setBackupStatus(lang === 'ru' ? 'Восстановление теорий...' : 'Restoring theories...');
           for (const theory of data.theories) {
@@ -318,7 +309,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
           }
         }
 
-        // 3. Restore Forum Threads
         if (data.forumThreads && Array.isArray(data.forumThreads)) {
           setBackupStatus(lang === 'ru' ? 'Восстановление тем форума...' : 'Restoring forum threads...');
           for (const thread of data.forumThreads) {
@@ -333,7 +323,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
           }
         }
 
-        // 4. Restore Forum & Blog Comments
         const allComments = [
           ...(data.forumComments || []),
           ...(data.comments || [])
@@ -347,7 +336,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
               delete commentData.id;
               if (commentData.authorId) commentData.authorId = user.uid;
               if (commentData.authorUid) commentData.authorUid = user.uid;
-              
+
               const colName = comment.authorId ? 'forum_comments' : 'comments';
               await setDoc(doc(db, colName, commentId), cleanUndefined(commentData), { merge: true });
               commentsRestored++;
@@ -355,17 +344,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
           }
         }
 
-        // 5. Restore Chats & Messages
         if (data.chats && Array.isArray(data.chats)) {
           setBackupStatus(lang === 'ru' ? 'Восстановление чатов...' : 'Restoring chat rooms...');
           for (const chat of data.chats) {
             const chatId = chat.chatId;
             if (chatId) {
               const chatRef = doc(db, 'chats', chatId);
-              
-              // Re-encrypt lastMessage with the chatId
+
               const lastMsgEncrypted = chat.lastMessage ? encrypt(chat.lastMessage, chatId) : '';
-              
+
               const chatData = {
                 participants: chat.participants || [user.uid],
                 lastMessage: lastMsgEncrypted,
@@ -375,16 +362,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
               await setDoc(chatRef, cleanUndefined(chatData), { merge: true });
               chatsRestored++;
 
-              // Restore messages
               if (chat.messages && Array.isArray(chat.messages)) {
                 for (const msg of chat.messages) {
                   const messageId = msg.id;
                   if (messageId) {
                     const msgRef = doc(db, 'chats', chatId, 'messages', messageId);
-                    
-                    // Re-encrypt text and images for that specific chat room
+
                     const encryptedText = msg.text ? encrypt(msg.text, chatId) : '';
-                    
+
                     const msgData: any = {
                       senderId: msg.senderId,
                       text: encryptedText,
@@ -408,8 +393,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
           }
         }
 
-        setToast(lang === 'ru' 
-          ? `Успешно импортировано! Восстановлено: ${chatsRestored} чатов, ${messagesRestored} сообщений, ${postsRestored} постов.` 
+        setToast(lang === 'ru'
+          ? `Успешно импортировано! Восстановлено: ${chatsRestored} чатов, ${messagesRestored} сообщений, ${postsRestored} постов.`
           : `Import completed! Restored: ${chatsRestored} chats, ${messagesRestored} messages, ${postsRestored} posts.`);
         setTimeout(() => setToast(null), 5000);
       } catch (err: any) {
@@ -445,13 +430,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
         const size = 256;
         canvas.width = size;
         canvas.height = size;
-        
+
         if (ctx) {
           const minDim = Math.min(img.width, img.height);
           const sx = (img.width - minDim) / 2;
           const sy = (img.height - minDim) / 2;
           ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
-          
+
           const compressedBase64 = canvas.toDataURL('image/jpeg', 0.8);
           try {
             if (currentUser) {
@@ -466,7 +451,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
               await setDoc(doc(db, 'public_profiles', currentUser.uid), {
                 photoURL: compressedBase64
               }, { merge: true });
-              
+
               setNewPhotoURL(compressedBase64);
               setIsEditingPhoto(false);
               setToast(t.profilePhotoUpdated);
@@ -491,8 +476,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     if (!file) return;
 
     if (file.name.endsWith('.json') || file.type === 'application/json' || file.type === 'text/plain') {
-      const confirmRestore = window.confirm(lang === 'ru' 
-        ? 'Обнаружен файл резервной копии. Вы хотите восстановить данные из этого архива?' 
+      const confirmRestore = window.confirm(lang === 'ru'
+        ? 'Обнаружен файл резервной копии. Вы хотите восстановить данные из этого архива?'
         : 'Backup file detected. Do you want to restore your data from this archive?');
       if (confirmRestore) {
         await performRestoreBackup(file);
@@ -521,8 +506,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     if (!file) return;
 
     if (file.name.endsWith('.json') || file.type === 'application/json' || file.type === 'text/plain') {
-      const confirmRestore = window.confirm(lang === 'ru' 
-        ? 'Обнаружен файл резервной копии. Вы хотите восстановить данные из этого архива?' 
+      const confirmRestore = window.confirm(lang === 'ru'
+        ? 'Обнаружен файл резервной копии. Вы хотите восстановить данные из этого архива?'
         : 'Backup file detected. Do you want to restore your data from this archive?');
       if (confirmRestore) {
         await performRestoreBackup(file);
@@ -576,7 +561,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
         await setDoc(doc(db, 'public_profiles', currentUser.uid), {
           displayName: trimmedName
         }, { merge: true });
-        
+
         setIsEditingName(false);
         setToast(t.profileNameUpdated);
         setTimeout(() => setToast(null), 3000);
@@ -604,19 +589,19 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
         if (newPhotoURL.trim().length <= 2000) {
           await updateAuthProfile(currentUser, { photoURL: newPhotoURL.trim() });
         }
-        
+
         if (updateGlobalPhoto) {
           updateGlobalPhoto(newPhotoURL.trim());
         }
-        
+
         // Update via useUserData hook
         await updateUserData('', '', 0, '', '', newPhotoURL.trim());
-        
+
         // Also update public profile
         await setDoc(doc(db, 'public_profiles', currentUser.uid), {
           photoURL: newPhotoURL.trim()
         }, { merge: true });
-        
+
         setIsEditingPhoto(false);
         setToast(t.profilePhotoUpdated);
         setTimeout(() => setToast(null), 3000);
@@ -784,16 +769,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
       try {
         const chatsQuery = query(collection(db, 'chats'), where('participants', 'array-contains', user.uid));
         const chatsSnap = await getDocs(chatsQuery);
-        
+
         const chatsList = [];
         for (const chatDoc of chatsSnap.docs) {
           const chatData = chatDoc.data();
           const chatId = chatDoc.id;
-          
+
           // Fetch messages for this chat
           const messagesQuery = query(collection(db, 'chats', chatId, 'messages'), orderBy('createdAt', 'asc'));
           const messagesSnap = await getDocs(messagesQuery);
-          
+
           const decryptedMessages = messagesSnap.docs.map(msgDoc => {
             const msgData = msgDoc.data();
             let decryptedText = '';
@@ -840,10 +825,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
 
       // Convert entire archive to a JSON string
       const rawJson = JSON.stringify(dataArchive);
-      
+
       // Encrypt the JSON string using AES with a secure backup key
       const encryptedPayload = CryptoJS.AES.encrypt(rawJson, "AHA_SECURE_BACKUP_KEY_2026_V2").toString();
-      
+
       // Wrap it in a secure backup container
       const backupContainer = {
         type: "AHA_SECURE_BACKUP",
@@ -891,7 +876,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className={`glass-modal border border-white/15 rounded-[2.5rem] sm:rounded-[3rem] shadow-[0_0_60px_rgba(0,0,0,0.75)] w-full transition-all duration-300 overflow-hidden relative max-h-[92vh] flex flex-col ${
+            className={`glass-modal border border-white/15 rounded-[2rem] sm:rounded-[2.5rem] shadow-[0_0_60px_rgba(0,0,0,0.75)] w-full transition-all duration-300 overflow-hidden relative max-h-[92vh] flex flex-col ${
               activeProfileTab === 'security' || activeProfileTab === 'activity_logs'
                 ? 'max-w-2xl'
                 : 'max-w-lg'
@@ -900,68 +885,70 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
             {/* Header Section (Non-scrolling) */}
             <div className="relative shrink-0">
               {/* Header Cover */}
-              <div className="h-32 bg-gradient-to-br from-[#15101e] via-[#251c35] to-[#3d2b4f] relative overflow-hidden">
-                <div className="absolute inset-0 opacity-30">
-                  <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_50%,#ff4d4d,transparent)]" />
+              <div className="h-32 bg-gradient-to-br from-[#1b1429] via-[#2a1d3d] to-[#452e59] relative overflow-hidden">
+                <div className="absolute inset-0 opacity-40">
+                  <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-72 h-72 bg-[radial-gradient(circle_at_50%_50%,#ff4d4d,transparent_70%)] blur-2xl pointer-events-none" />
                 </div>
                 <button
                   onClick={onClose}
-                  className="absolute top-6 right-6 p-2.5 bg-black/40 hover:bg-black/60 rounded-2xl text-white transition-all z-20 border border-white/10 hover:scale-110 active:scale-95"
+                  className="absolute top-5 right-5 p-2 bg-black/40 hover:bg-black/60 rounded-xl text-white/80 hover:text-white transition-all z-20 border border-white/10 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-md"
                 >
-                  <X size={20} />
+                  <X size={18} />
                 </button>
               </div>
             </div>
 
             {/* Scrollable Content */}
-            <div className="px-8 pt-6 pb-8 flex-1 overflow-y-auto custom-scrollbar">
+            <div className="px-6 sm:px-8 pt-4 pb-8 flex-1 overflow-y-auto custom-scrollbar">
               {/* Avatar with dynamic Story Frame */}
-              <div className="flex flex-col items-center justify-center mb-8 gap-4">
+              <div className="flex flex-col items-center justify-center mb-6 -mt-16 gap-3">
                 <div className="relative group">
                   {/* Story Frame if user has active stories */}
                   {userStories.length > 0 ? (
-                    <div 
+                    <div
                       onClick={() => {
                         setViewerIndex(0);
                         setIsViewerOpen(true);
                       }}
-                      className="p-1.5 rounded-[3.2rem] bg-gradient-to-tr from-amber-400 via-[#ff4d4d] to-fuchsia-500 shadow-[0_0_30px_rgba(255,77,77,0.35)] cursor-pointer transition-transform hover:scale-105"
+                      className="p-1 rounded-full bg-gradient-to-tr from-amber-400 via-[#ff4d4d] to-fuchsia-500 shadow-[0_0_35px_rgba(255,77,77,0.4)] cursor-pointer transition-transform hover:scale-105"
                       title={lang === 'ru' ? 'Смотреть историю профиля' : 'View profile story'}
                     >
-                      <img 
-                        src={photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`} 
-                        alt="Avatar" 
-                        className="w-38 h-38 sm:w-40 sm:h-40 shrink-0 aspect-square rounded-[3rem] border-4 border-[#15101e] bg-[#251c35] object-cover shadow-2xl"
+                      <img
+                        src={photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`}
+                        alt="Avatar"
+                        className="w-32 h-32 sm:w-36 sm:h-36 shrink-0 aspect-square rounded-full border-4 border-[#120d1c] bg-[#251c35] object-cover shadow-2xl"
                       />
                     </div>
                   ) : (
-                    <img 
-                      src={photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`} 
-                      alt="Avatar" 
-                      className="w-38 h-38 sm:w-40 sm:h-40 shrink-0 aspect-square rounded-[3rem] border-[6px] border-[#251c35]/40 bg-[#251c35] object-cover shadow-2xl transition-transform group-hover:scale-105"
-                    />
+                    <div className="relative">
+                      <img
+                        src={photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`}
+                        alt="Avatar"
+                        className="w-32 h-32 sm:w-36 sm:h-36 shrink-0 aspect-square rounded-full border-4 border-white/20 bg-[#251c35] object-cover shadow-[0_10px_30px_rgba(0,0,0,0.6)] ring-4 ring-black/40 transition-transform group-hover:scale-105"
+                      />
+                    </div>
                   )}
 
                   {/* Gamification Notification Badge on Avatar */}
                   {isOwnProfile && (
-                    <GamificationAvatarBadge 
-                      lang={lang} 
-                      size="lg" 
-                      position="top-right" 
+                    <GamificationAvatarBadge
+                      lang={lang}
+                      size="lg"
+                      position="top-right"
                       onOpenChallenges={() => {
                         onClose();
                         window.dispatchEvent(new CustomEvent('aha_navigate_section', { detail: { section: 'warp' } }));
-                      }} 
+                      }}
                     />
                   )}
 
                   {isOwnProfile && (
-                    <button 
+                    <button
                       onClick={() => setIsEditingPhoto(true)}
-                      className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity rounded-[3rem] text-white"
+                      className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-full text-white backdrop-blur-xs cursor-pointer"
                       title={lang === 'ru' ? 'Изменить фото профиля' : 'Change avatar'}
                     >
-                      <Camera size={36} />
+                      <Camera size={32} />
                     </button>
                   )}
 
@@ -972,28 +959,28 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                         setViewerIndex(0);
                         setIsViewerOpen(true);
                       }}
-                      className="absolute -bottom-2 -right-2 px-2.5 py-1 bg-gradient-to-r from-amber-400 to-[#ff4d4d] rounded-xl shadow-xl border-2 border-[#15101e] text-[#15101e] font-black text-[10px] uppercase tracking-wider flex items-center gap-1 active:scale-95"
+                      className="absolute -bottom-1 -right-1 px-3 py-1 bg-gradient-to-r from-amber-400 to-[#ff4d4d] rounded-full shadow-lg border-2 border-[#15101e] text-[#15101e] font-black text-[10px] uppercase tracking-wider flex items-center gap-1 active:scale-95 cursor-pointer"
                     >
-                      <Sparkles size={12} />
+                      <Sparkles size={11} />
                       <span>{lang === 'ru' ? 'Сториз' : 'Story'}</span>
                     </button>
                   ) : (
-                    <div className="absolute -bottom-2 -right-2 p-2.5 bg-[#ff4d4d] rounded-2xl shadow-xl border-4 border-[#15101e] text-[#15101e]">
-                      <Award size={20} />
+                    <div className="absolute -bottom-1 -right-1 p-2 bg-[#ff4d4d] rounded-full shadow-lg border-2 border-[#15101e] text-[#15101e]">
+                      <Award size={16} />
                     </div>
                   )}
                 </div>
 
                 {/* AI Avatar & Story Actions */}
-                <div className="flex flex-wrap items-center justify-center gap-2">
+                <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
                   {isOwnProfile && (
                     <>
                       <button
                         onClick={handleGenerateAiAvatar}
                         disabled={isGeneratingAi}
-                        className="flex items-center justify-center gap-1.5 px-4 py-2 bg-gradient-to-r from-purple-600 via-[#ff4d4d] to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-[11px] uppercase tracking-wider rounded-xl shadow-md hover:shadow-[0_0_15px_rgba(255,77,77,0.4)] transition-all active:scale-95 disabled:opacity-50"
+                        className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-purple-600/80 via-[#ff4d4d]/80 to-indigo-600/80 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-[11px] uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 disabled:opacity-50 border border-white/10"
                       >
-                        <Sparkles size={14} className={isGeneratingAi ? 'animate-spin text-yellow-300' : 'text-yellow-300'} />
+                        <Sparkles size={13} className={isGeneratingAi ? 'animate-spin text-yellow-300' : 'text-yellow-300'} />
                         <span>
                           {isGeneratingAi
                             ? (lang === 'ru' ? 'Генерация...' : 'Generating...')
@@ -1003,9 +990,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
 
                       <button
                         onClick={() => setIsCreateStoryOpen(true)}
-                        className="flex items-center justify-center gap-1.5 px-4 py-2 bg-[#ff4d4d]/20 hover:bg-[#ff4d4d]/30 border border-[#ff4d4d]/40 text-[#ff4d4d] hover:text-white font-black text-[11px] uppercase tracking-wider rounded-xl shadow-sm transition-all active:scale-95"
+                        className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-white/5 hover:bg-white/10 border border-white/15 text-[#ff4d4d] hover:text-white font-bold text-[11px] uppercase tracking-wider rounded-xl transition-all active:scale-95"
                       >
-                        <Plus size={14} className="stroke-[3]" />
+                        <Plus size={13} className="stroke-[3]" />
                         <span>{lang === 'ru' ? 'Сториз' : 'Story'}</span>
                       </button>
                     </>
@@ -1034,8 +1021,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       disabled={isGeneratingAi}
                       className="w-full sm:w-auto px-4 py-2.5 bg-[#ff4d4d] hover:bg-[#ff6666] text-[#15101e] font-black text-xs uppercase tracking-wider rounded-xl transition-all disabled:opacity-50 active:scale-95 shrink-0"
                     >
-                      {isGeneratingAi 
-                        ? (lang === 'ru' ? 'Генерация...' : 'Generating...') 
+                      {isGeneratingAi
+                        ? (lang === 'ru' ? 'Генерация...' : 'Generating...')
                         : (lang === 'ru' ? 'Сгенерировать' : 'Generate')
                       }
                     </button>
@@ -1048,8 +1035,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                     onDrop={handleDrop}
                     onClick={() => fileInputRef.current?.click()}
                     className={`p-6 bg-[#15101e]/80 border border-[#3d2b4f]/40 rounded-2xl cursor-pointer flex flex-col items-center justify-center text-center transition-all ${
-                      isDragging 
-                        ? 'bg-[#ff4d4d]/10 border-[#ff4d4d] scale-[0.98]' 
+                      isDragging
+                        ? 'bg-[#ff4d4d]/10 border-[#ff4d4d] scale-[0.98]'
                         : 'hover:bg-[#251c35]/40 hover:border-[#ff4d4d]/40'
                     }`}
                   >
@@ -1095,7 +1082,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       className="w-full bg-[#15101e] border border-[#3d2b4f] rounded-xl px-4 py-3.5 text-sm text-white outline-none focus:border-[#ff4d4d] transition-all"
                       placeholder={lang === 'ru' ? 'Вставьте URL картинки...' : 'Paste image URL here...'}
                     />
-                    
+
                     <div className="flex gap-3 items-center justify-end">
                       <button
                         onClick={() => setIsEditingPhoto(false)}
@@ -1104,7 +1091,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                         <X size={14} />
                         {t.profileCancel}
                       </button>
-                      
+
                       <button
                         onClick={handleUpdatePhoto}
                         disabled={isUpdating || !newPhotoURL.trim()}
@@ -1125,62 +1112,61 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                 </div>
               )}
 
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-                <div>
-                  {isEditingName && isOwnProfile ? (
-                    <div className="flex flex-col gap-1 w-full">
-                      <div className="flex items-center gap-2 w-full">
-                        <input
-                          type="text"
-                          value={newName}
-                          onChange={(e) => setNewName(e.target.value)}
-                          className="flex-1 min-w-0 bg-[#15101e] border border-[#ff4d4d] rounded-xl px-4 py-2 text-white focus:outline-none text-xl font-bold"
-                          placeholder={t.profileEnterName}
-                          maxLength={20}
-                          autoFocus
-                        />
-                        <button
-                          onClick={handleUpdateName}
-                          disabled={isUpdating}
-                          className="shrink-0 p-2.5 bg-[#ff4d4d] text-[#15101e] rounded-xl hover:bg-[#ff7a7a] transition-colors disabled:opacity-50"
-                        >
-                          <Check size={20} />
-                        </button>
-                      </div>
-                      <span className="text-[10px] text-gray-400 font-mono self-end font-bold px-1">
-                        {newName.length}/20 {lang === 'ru' ? 'символов' : 'chars'}
-                      </span>
+              <div className="flex flex-col items-center justify-center text-center mb-6">
+                {isEditingName && isOwnProfile ? (
+                  <div className="flex flex-col gap-1 w-full max-w-xs">
+                    <div className="flex items-center gap-2 w-full">
+                      <input
+                        type="text"
+                        value={newName}
+                        onChange={(e) => setNewName(e.target.value)}
+                        className="flex-1 min-w-0 bg-white/5 border border-[#ff4d4d] rounded-xl px-4 py-2 text-white focus:outline-none text-lg font-bold text-center"
+                        placeholder={t.profileEnterName}
+                        maxLength={20}
+                        autoFocus
+                      />
+                      <button
+                        onClick={handleUpdateName}
+                        disabled={isUpdating}
+                        className="shrink-0 p-2.5 bg-[#ff4d4d] text-[#15101e] rounded-xl hover:bg-[#ff7a7a] transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        <Check size={18} />
+                      </button>
                     </div>
-                  ) : (
-                    <div className="flex items-center gap-3 group">
-                      <h2 className="text-3xl font-black text-white tracking-tight">{user.displayName}</h2>
-                      {isOwnProfile && (
-                        <button
-                          onClick={() => setIsEditingName(true)}
-                          className="p-1.5 text-white/60 hover:text-[#ff4d4d] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all rounded-lg hover:bg-[#15101e]"
-                        >
-                          <Edit2 size={18} />
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2 text-[#ff4d4d] text-sm font-black uppercase tracking-[0.2em] mt-1">
-                    <Zap size={14} />
-                    {getRoleDisplay()}
+                    <span className="text-[10px] text-gray-400 font-mono font-bold px-1">
+                      {newName.length}/20 {lang === 'ru' ? 'символов' : 'chars'}
+                    </span>
                   </div>
+                ) : (
+                  <div className="flex items-center justify-center gap-2 group">
+                    <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight drop-shadow-sm">{user.displayName}</h2>
+                    {isOwnProfile && (
+                      <button
+                        onClick={() => setIsEditingName(true)}
+                        className="p-1.5 text-white/50 hover:text-[#ff4d4d] opacity-80 hover:opacity-100 transition-all rounded-lg hover:bg-white/5 cursor-pointer"
+                        title={lang === 'ru' ? 'Изменить имя' : 'Edit name'}
+                      >
+                        <Edit2 size={16} />
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.05] border border-white/10 text-[#ff4d4d] text-xs font-black uppercase tracking-wider backdrop-blur-md">
+                  <Zap size={13} className="text-[#ff4d4d]" />
+                  <span>{getRoleDisplay()}</span>
                 </div>
               </div>
 
               {/* Actions */}
-              <div className="grid grid-cols-2 gap-3 mb-8">
+              <div className="mb-6">
                 {isOwnProfile || (user && currentUser && user.uid === currentUser.uid) ? (
-                  <>
+                  <div className="grid grid-cols-2 gap-3">
                     <button
                       onClick={() => { setShowChats(!showChats); setShowPosts(false); }}
-                      className={`flex items-center justify-center gap-2 px-2 py-3 rounded-xl font-black uppercase tracking-tight transition-all active:scale-95 border text-[10px] sm:text-xs ${
-                        showChats 
-                          ? 'bg-[#ff4d4d] text-[#15101e] border-white shadow-lg shadow-[#ff4d4d]/20' 
-                          : 'bg-[#15101e] text-[#ff4d4d] border-[#3d2b4f] hover:bg-[#3D2F66]'
+                      className={`flex items-center justify-center gap-2 px-3 py-3 rounded-2xl font-black uppercase tracking-wider transition-all active:scale-95 text-xs cursor-pointer ${
+                        showChats
+                          ? 'bg-[#ff4d4d] text-[#15101e] border border-white/30 shadow-[0_4px_20px_rgba(255,77,77,0.35)]'
+                          : 'glass-pill border border-white/10 text-white/90 hover:text-white hover:border-white/25 hover:bg-white/10'
                       }`}
                     >
                       <MessageSquare size={16} className="shrink-0" />
@@ -1188,47 +1174,45 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                     </button>
                     <button
                       onClick={logout}
-                      className="flex items-center justify-center gap-2 bg-red-500/10 text-red-400 border border-red-500/20 px-2 py-3 rounded-xl font-black uppercase tracking-tight hover:bg-red-500/20 transition-all active:scale-95 text-[10px] sm:text-xs"
+                      className="flex items-center justify-center gap-2 bg-red-500/10 text-red-400 border border-red-500/20 px-3 py-3 rounded-2xl font-black uppercase tracking-wider hover:bg-red-500/20 transition-all active:scale-95 text-xs cursor-pointer"
                     >
                       <LogOut size={16} className="shrink-0" />
                       <span className="truncate">{t.logout}</span>
                     </button>
-                  </>
+                  </div>
                 ) : (
-                    <button
-                      onClick={() => {
-                        window.dispatchEvent(new CustomEvent('openChat', { detail: { uid: user.uid, displayName: user.displayName, photoURL: user.photoURL } }));
-                        onClose();
-                      }}
-                      className="col-span-2 flex items-center justify-center gap-2 bg-[#ff4d4d] text-[#15101e] border border-white/20 px-2 py-4 rounded-2xl font-black uppercase tracking-tight hover:bg-[#ff7a7a] transition-all active:scale-95 text-[10px] sm:text-xs shadow-[0_0_20px_rgba(255,77,77,0.3)]"
-                    >
-                      <MessageSquare size={16} className="shrink-0" />
-                      <span className="truncate">{t.profileSendMessage}</span>
-                    </button>
+                  <button
+                    onClick={() => {
+                      window.dispatchEvent(new CustomEvent('openChat', { detail: { uid: user.uid, displayName: user.displayName, photoURL: user.photoURL } }));
+                      onClose();
+                    }}
+                    className="w-full flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#ff4d4d] via-[#f43f5e] to-[#ff4d4d] text-white border border-white/20 px-4 py-3.5 rounded-2xl font-black uppercase tracking-wider hover:brightness-110 transition-all active:scale-[0.98] text-xs sm:text-sm shadow-[0_8px_25px_rgba(244,63,94,0.35)] cursor-pointer"
+                  >
+                    <MessageSquare size={18} className="shrink-0" />
+                    <span className="truncate">{t.profileSendMessage}</span>
+                  </button>
                 )}
               </div>
 
-              {/* Tabs for Profile with Scroll Controls & Drag & Wheel Support */}
+              {/* Modern Glass Capsule Tab Switcher */}
               <div className="relative mb-6">
-                {/* Left Scroll Arrow */}
                 {canScrollLeft && (
                   <button
                     onClick={() => scrollTabs('left')}
-                    className="absolute -left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-[#1e162a]/95 border border-[#3d2b4f] text-white/80 hover:text-white shadow-lg flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+                    className="absolute -left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-[#1e162a]/95 border border-white/15 text-white/80 hover:text-white shadow-lg flex items-center justify-center transition-all active:scale-90 cursor-pointer"
                     aria-label="Scroll Left"
                   >
-                    <ChevronLeft size={16} />
+                    <ChevronLeft size={14} />
                   </button>
                 )}
 
-                {/* Right Scroll Arrow */}
                 {canScrollRight && (
                   <button
                     onClick={() => scrollTabs('right')}
-                    className="absolute -right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-[#1e162a]/95 border border-[#3d2b4f] text-white/80 hover:text-white shadow-lg flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+                    className="absolute -right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-[#1e162a]/95 border border-white/15 text-white/80 hover:text-white shadow-lg flex items-center justify-center transition-all active:scale-90 cursor-pointer"
                     aria-label="Scroll Right"
                   >
-                    <ChevronRight size={16} />
+                    <ChevronRight size={14} />
                   </button>
                 )}
 
@@ -1240,7 +1224,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                   onMouseUp={handleTabsMouseUpOrLeave}
                   onMouseLeave={handleTabsMouseUpOrLeave}
                   onScroll={checkTabsScroll}
-                  className="flex border-b border-[#251c35] overflow-x-auto scroll-smooth touch-pan-x select-none cursor-grab active:cursor-grabbing no-scrollbar"
+                  className="flex items-center gap-1.5 p-1.5 bg-white/[0.04] border border-white/10 rounded-2xl backdrop-blur-xl overflow-x-auto scroll-smooth touch-pan-x select-none cursor-grab active:cursor-grabbing no-scrollbar"
                 >
                   <button
                     onClick={(e) => {
@@ -1248,7 +1232,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       setShowChats(false);
                       (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                     }}
-                    className={`px-4 sm:px-5 py-3 text-[11px] font-black uppercase tracking-[0.15em] transition-all border-b-2 whitespace-nowrap shrink-0 ${!showChats && activeProfileTab === 'info' ? 'border-[#ff4d4d] text-[#ff4d4d]' : 'border-transparent text-white/40 hover:text-white/80'}`}
+                    className={`px-3.5 sm:px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                      !showChats && activeProfileTab === 'info'
+                        ? 'bg-white/15 text-white border border-white/20 shadow-sm'
+                        : 'text-white/50 hover:text-white hover:bg-white/5'
+                    }`}
                   >
                     {t.profileInfo}
                   </button>
@@ -1262,11 +1250,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                           setShowChats(false);
                           (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                         }}
-                        className={`px-4 sm:px-5 py-3 text-[11px] font-black uppercase tracking-[0.15em] transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 shrink-0 ${!showChats && activeProfileTab === 'security' && securitySubTab === '2fa' ? 'border-purple-400 text-purple-400' : 'border-transparent text-white/40 hover:text-white/80'}`}
+                        className={`px-3.5 sm:px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                          !showChats && activeProfileTab === 'security' && securitySubTab === '2fa'
+                            ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40 shadow-sm'
+                            : 'text-white/50 hover:text-white hover:bg-white/5'
+                        }`}
                       >
-                        <Smartphone size={14} className="shrink-0" />
+                        <Smartphone size={13} className="shrink-0" />
                         <span>{lang === 'ru' ? '2FA Защита' : '2FA Security'}</span>
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${totpConfig?.enabled ? 'bg-emerald-400' : 'bg-white/20'}`} />
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${totpConfig?.enabled ? 'bg-emerald-400' : 'bg-white/20'}`} />
                       </button>
 
                       <button
@@ -1276,10 +1268,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                           setShowChats(false);
                           (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                         }}
-                        className={`px-4 sm:px-5 py-3 text-[11px] font-black uppercase tracking-[0.15em] transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 shrink-0 ${!showChats && (activeProfileTab === 'activity_logs' || (activeProfileTab === 'security' && securitySubTab === 'activity_logs')) ? 'border-amber-400 text-amber-300' : 'border-transparent text-white/40 hover:text-white/80'}`}
+                        className={`px-3.5 sm:px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                          !showChats && (activeProfileTab === 'activity_logs' || (activeProfileTab === 'security' && securitySubTab === 'activity_logs'))
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
+                            : 'text-white/50 hover:text-white hover:bg-white/5'
+                        }`}
                       >
-                        <Clock size={14} className="shrink-0" />
-                        <span>{lang === 'ru' ? 'Журнал проверок' : 'Checkpoint Logs'}</span>
+                        <Clock size={13} className="shrink-0" />
+                        <span>{lang === 'ru' ? 'Журнал' : 'Logs'}</span>
                       </button>
                     </>
                   )}
@@ -1290,11 +1286,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       setShowChats(false);
                       (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                     }}
-                    className={`px-4 sm:px-5 py-3 text-[11px] font-black uppercase tracking-[0.15em] transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 shrink-0 ${!showChats && activeProfileTab === 'posts' ? 'border-[#ff4d4d] text-[#ff4d4d]' : 'border-transparent text-white/40 hover:text-white/80'}`}
+                    className={`px-3.5 sm:px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                      !showChats && activeProfileTab === 'posts'
+                        ? 'bg-white/15 text-white border border-white/20 shadow-sm'
+                        : 'text-white/50 hover:text-white hover:bg-white/5'
+                    }`}
                   >
                     <span>{t.profileUses}</span>
                     {posts.length > 0 && (
-                      <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-white/10 font-mono">
+                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/15 font-mono">
                         {posts.length}
                       </span>
                     )}
@@ -1306,11 +1306,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       setShowChats(false);
                       (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                     }}
-                    className={`px-4 sm:px-5 py-3 text-[11px] font-black uppercase tracking-[0.15em] transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 shrink-0 ${!showChats && activeProfileTab === 'stories' ? 'border-[#ff4d4d] text-[#ff4d4d]' : 'border-transparent text-white/40 hover:text-white/80'}`}
+                    className={`px-3.5 sm:px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                      !showChats && activeProfileTab === 'stories'
+                        ? 'bg-gradient-to-r from-amber-500/20 to-[#ff4d4d]/20 text-amber-300 border border-amber-500/30 shadow-sm'
+                        : 'text-white/50 hover:text-white hover:bg-white/5'
+                    }`}
                   >
                     <span>{lang === 'ru' ? 'Истории' : 'Stories'}</span>
                     {userStories.length > 0 && (
-                      <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-[#ff4d4d] text-[#15101e] font-black font-mono">
+                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-gradient-to-r from-amber-400 to-[#ff4d4d] text-[#15101e] font-black font-mono">
                         {userStories.length}
                       </span>
                     )}
@@ -1374,8 +1378,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                           {lang === 'ru' ? 'Нет активных историй' : 'No active stories'}
                         </p>
                         <p className="text-xs text-white/40 max-w-xs mx-auto">
-                          {lang === 'ru' 
-                            ? 'Опубликуйте короткую текстовую историю или фото со сроком жизни 24 часа.' 
+                          {lang === 'ru'
+                            ? 'Опубликуйте короткую текстовую историю или фото со сроком жизни 24 часа.'
                             : 'Publish a 24-hour story with text and images.'}
                         </p>
                         {isOwnProfile && (
@@ -1393,8 +1397,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                           <div
                             key={story.id}
                             className={`p-4 rounded-2xl border transition-all cursor-pointer relative group flex flex-col justify-between min-h-[140px] overflow-hidden ${
-                              story.gradient 
-                                ? `bg-gradient-to-br ${story.gradient} border-white/20 shadow-lg` 
+                              story.gradient
+                                ? `bg-gradient-to-br ${story.gradient} border-white/20 shadow-lg`
                                 : 'bg-[#1a1326] border-[#3d2b4f]/40 hover:border-[#ff4d4d]/50'
                             }`}
                             onClick={() => {
@@ -1403,7 +1407,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               setIsViewerOpen(true);
                             }}
                           >
-                            {/* Photo Background preview if present */}
+
                             {story.mediaUrl && (
                               <div className="absolute inset-0 z-0">
                                 <img
@@ -1505,7 +1509,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                 />
                                 <div className="flex justify-end gap-2">
                                   <button onClick={() => setEditingPostId(null)} className="text-xs text-white/40 uppercase font-bold">{t.profileCancel}</button>
-                                  <button 
+                                  <button
                                     onClick={() => handleUpdatePost(post.id, (document.getElementById(`edit-${post.id}`) as HTMLTextAreaElement).value)}
                                     className="text-xs text-[#ff4d4d] uppercase font-bold"
                                   >
@@ -1519,9 +1523,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                 {post.pixelsSnapshot && (
                                   post.pixelsSnapshot.trim().startsWith('{') ? (
                                     <div className="mt-3 aspect-square max-w-[200px] w-full bg-[#15101e] rounded-lg overflow-hidden border border-[#3d2b4f]/50">
-                                      <div 
+                                      <div
                                         className="w-full h-full grid"
-                                        style={{ 
+                                        style={{
                                           gridTemplateColumns: `repeat(32, 1fr)`,
                                           gridTemplateRows: `repeat(32, 1fr)`
                                         }}
@@ -1647,31 +1651,33 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                     exit={{ opacity: 0 }}
                   >
                     {/* Stats Grid */}
-                    <div className="grid grid-cols-3 gap-4 mb-8">
+                    <div className="grid grid-cols-3 gap-3 mb-6">
                       {stats.map((stat, i) => (
-                        <div key={i} className="bg-[#15101e]/50 p-4 rounded-2xl border border-[#3d2b4f]/30 flex flex-col items-center text-center">
-                          <stat.icon size={20} className={`${stat.color} mb-2`} />
-                          <div className="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-1">{stat.label}</div>
-                          <div className="text-sm font-black text-white">{stat.value}</div>
+                        <div key={i} className="glass-panel p-3.5 rounded-2xl border border-white/10 hover:border-white/20 transition-all flex flex-col items-center text-center group bg-white/[0.03] backdrop-blur-md">
+                          <div className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                            <stat.icon size={17} className={stat.color} />
+                          </div>
+                          <div className="text-[10px] font-bold text-white/40 uppercase tracking-wider mb-0.5">{stat.label}</div>
+                          <div className="text-sm font-black text-white font-mono">{stat.value}</div>
                         </div>
                       ))}
                     </div>
 
                     {/* Info List */}
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       {/* Verification status */}
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-[#15101e]/30 p-4 rounded-2xl border border-[#3d2b4f]/20 group hover:border-[#ff4d4d]/30 transition-colors">
-                        <div className="flex items-center gap-4 flex-1">
-                          <div className={`p-2.5 rounded-xl shrink-0 ${isVerified ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
-                            {isVerified ? <Check size={20} /> : <Shield size={20} />}
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-3 glass-panel p-3.5 sm:p-4 rounded-2xl border border-white/10 group hover:border-white/20 transition-all">
+                        <div className="flex items-center gap-3.5 flex-1">
+                          <div className={`p-2 rounded-xl shrink-0 ${isVerified ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
+                            {isVerified ? <Check size={18} /> : <Shield size={18} />}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-0.5">
+                            <div className="text-[10px] font-bold text-white/40 uppercase tracking-wider mb-0.5">
                               {lang === 'ru' ? 'Статус верификации' : 'Verification Status'}
                             </div>
-                            <div className={`text-sm font-black uppercase tracking-wider ${isVerified ? 'text-green-400' : 'text-red-400'}`}>
-                              {isVerified 
-                                ? (lang === 'ru' ? 'Верифицирован' : 'Verified') 
+                            <div className={`text-xs font-black uppercase tracking-wider ${isVerified ? 'text-emerald-400' : 'text-red-400'}`}>
+                              {isVerified
+                                ? (lang === 'ru' ? 'Верифицирован' : 'Verified')
                                 : (lang === 'ru' ? 'Не верифицирован' : 'Not Verified')}
                             </div>
                           </div>
@@ -1691,7 +1697,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                 setTimeout(() => setToast(null), 3000);
                               }
                             }}
-                            className="w-full sm:w-auto shrink-0 text-center text-[10px] font-black uppercase tracking-widest bg-[#ff4d4d] text-[#15101e] px-4 py-2.5 rounded-xl hover:bg-white hover:scale-105 transition-all"
+                            className="w-full sm:w-auto shrink-0 text-center text-[10px] font-black uppercase tracking-wider bg-[#ff4d4d] text-[#15101e] px-4 py-2 rounded-xl hover:bg-white hover:scale-105 transition-all cursor-pointer shadow-md"
                           >
                             {lang === 'ru' ? 'Подтвердить' : 'Verify'}
                           </button>
@@ -1699,40 +1705,41 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       </div>
 
                       {canSeeEmail && (
-                        <div className="flex items-center gap-4 bg-[#15101e]/30 p-4 rounded-2xl border border-[#3d2b4f]/20 group hover:border-[#ff4d4d]/30 transition-colors">
-                          <div className="p-2.5 bg-[#ff4d4d]/10 rounded-xl text-[#ff4d4d]">
-                            <Mail size={20} />
+                        <div className="flex items-center gap-3.5 glass-panel p-3.5 sm:p-4 rounded-2xl border border-white/10 group hover:border-white/20 transition-all">
+                          <div className="p-2 bg-[#ff4d4d]/10 rounded-xl text-[#ff4d4d] border border-[#ff4d4d]/20">
+                            <Mail size={18} />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-0.5">{t.profileEmail}</div>
-                            <div className="text-sm text-white/90 truncate">{user.email}</div>
+                            <div className="text-[10px] font-bold text-white/40 uppercase tracking-wider mb-0.5">{t.profileEmail}</div>
+                            <div className="text-xs text-white/90 truncate font-mono">{user.email}</div>
                           </div>
                         </div>
                       )}
-                      
-                      <div className="flex items-center gap-4 bg-[#15101e]/30 p-4 rounded-2xl border border-[#3d2b4f]/20 group hover:border-[#ff4d4d]/30 transition-colors">
-                        <div className="p-2.5 bg-[#ff4d4d]/10 rounded-xl text-[#ff4d4d]">
-                          <Calendar size={20} />
+
+                      <div className="flex items-center gap-3.5 glass-panel p-3.5 sm:p-4 rounded-2xl border border-white/10 group hover:border-white/20 transition-all">
+                        <div className="p-2 bg-[#ff4d4d]/10 rounded-xl text-[#ff4d4d] border border-[#ff4d4d]/20">
+                          <Calendar size={18} />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-0.5">{t.profileMemberSince}</div>
-                          <div className="text-sm text-white/90">{creationDate}</div>
+                          <div className="text-[10px] font-bold text-white/40 uppercase tracking-wider mb-0.5">{t.profileMemberSince}</div>
+                          <div className="text-xs text-white/90">{creationDate}</div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-4 bg-[#15101e]/30 p-4 rounded-2xl border border-[#3d2b4f]/20 group hover:border-[#ff4d4d]/30 transition-colors">
-                        <div className="p-2.5 bg-[#ff4d4d]/10 rounded-xl text-[#ff4d4d]">
-                          <Hash size={20} />
+                      <div className="flex items-center gap-3.5 glass-panel p-3.5 sm:p-4 rounded-2xl border border-white/10 group hover:border-white/20 transition-all">
+                        <div className="p-2 bg-[#ff4d4d]/10 rounded-xl text-[#ff4d4d] border border-[#ff4d4d]/20">
+                          <Hash size={18} />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-0.5">UID</div>
+                          <div className="text-[10px] font-bold text-white/40 uppercase tracking-wider mb-0.5">UID</div>
                           <div className="text-xs font-mono text-white/60 truncate">{user.uid}</div>
                         </div>
-                        <button 
+                        <button
                           onClick={handleCopyId}
-                          className="p-2 hover:bg-[#3d2b4f] rounded-xl transition-colors text-white/60 hover:text-white"
+                          className="p-2 hover:bg-white/10 rounded-xl transition-colors text-white/50 hover:text-white cursor-pointer"
+                          title={lang === 'ru' ? 'Скопировать UID' : 'Copy UID'}
                         >
-                          <Copy size={16} />
+                          <Copy size={15} />
                         </button>
                       </div>
 
@@ -1751,12 +1758,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               </p>
                             </div>
                             <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full shrink-0 border ${
-                              totpConfig?.enabled 
-                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' 
+                              totpConfig?.enabled
+                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
                                 : 'bg-white/10 text-white/50 border-white/20'
                             }`}>
-                              {totpConfig?.enabled 
-                                ? (lang === 'ru' ? 'АКТИВНА' : 'ACTIVE') 
+                              {totpConfig?.enabled
+                                ? (lang === 'ru' ? 'АКТИВНА' : 'ACTIVE')
                                 : (lang === 'ru' ? 'ОТКЛЮЧЕНА' : 'OFF')}
                             </span>
                           </div>
@@ -1772,8 +1779,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                             >
                               <KeyRound size={14} className="shrink-0" />
                               <span>
-                                {totpConfig?.enabled 
-                                  ? (lang === 'ru' ? 'Настройки 2FA' : '2FA Settings') 
+                                {totpConfig?.enabled
+                                  ? (lang === 'ru' ? 'Настройки 2FA' : '2FA Settings')
                                   : (lang === 'ru' ? 'Настроить 2FA с QR' : 'Setup 2FA with QR')}
                               </span>
                             </button>
@@ -1820,13 +1827,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                 : 'Export your chat history, posts, and theories into a secure encrypted archive. Your data remains completely private and can only be decrypted by restoring it back onto this site.'}
                             </p>
                           </div>
-                          
-                          <input 
-                            type="file" 
-                            ref={backupFileInputRef} 
-                            onChange={handleUploadBackup} 
-                            accept=".json" 
-                            className="hidden" 
+
+                          <input
+                            type="file"
+                            ref={backupFileInputRef}
+                            onChange={handleUploadBackup}
+                            accept=".json"
+                            className="hidden"
                           />
 
                           {isUploadingBackup ? (

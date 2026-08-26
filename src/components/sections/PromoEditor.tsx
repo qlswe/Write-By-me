@@ -71,7 +71,7 @@ export const PromoEditor: React.FC<PromoEditorProps> = ({ lang, role, onClose, i
         } catch (e) {}
       }
     };
-    
+
     fetchFallback();
     const fallbackInterval = setInterval(fetchFallback, 10000);
 
@@ -106,7 +106,7 @@ export const PromoEditor: React.FC<PromoEditorProps> = ({ lang, role, onClose, i
       }
       setEditingId(null);
       setIsAdding(false);
-      
+
       setFormData({
         code: '',
         reward: '',
@@ -145,7 +145,7 @@ export const PromoEditor: React.FC<PromoEditorProps> = ({ lang, role, onClose, i
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -165,8 +165,8 @@ export const PromoEditor: React.FC<PromoEditorProps> = ({ lang, role, onClose, i
                 <p className="text-[8px] sm:text-xs text-gray-400 font-bold uppercase tracking-widest mt-1">{t.promoProtocol}</p>
               </div>
             </div>
-            <button 
-              onClick={onClose} 
+            <button
+              onClick={onClose}
               className="sm:hidden w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-all active:scale-90 shrink-0"
             >
               <X size={18} />
@@ -182,8 +182,8 @@ export const PromoEditor: React.FC<PromoEditorProps> = ({ lang, role, onClose, i
                 {t.addPromoBtn}
               </button>
             )}
-            <button 
-              onClick={onClose} 
+            <button
+              onClick={onClose}
               className="hidden sm:flex w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 items-center justify-center text-gray-400 hover:text-white transition-all active:scale-90 shrink-0"
             >
               <X size={20} />
@@ -224,7 +224,7 @@ export const PromoEditor: React.FC<PromoEditorProps> = ({ lang, role, onClose, i
                     />
                   </div>
                 </div>
-                
+
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-4">{t.descriptionLabel}</label>
                   <textarea
@@ -287,8 +287,8 @@ export const PromoEditor: React.FC<PromoEditorProps> = ({ lang, role, onClose, i
               >
                 <div className="flex items-center gap-6">
                   <div className={`w-16 h-16 rounded-2xl flex items-center justify-center border-2 transition-all ${
-                    promo.isActive 
-                      ? 'bg-[#ff4d4d]/5 border-[#ff4d4d]/20 text-[#ff4d4d] group-hover:bg-[#ff4d4d]/10' 
+                    promo.isActive
+                      ? 'bg-[#ff4d4d]/5 border-[#ff4d4d]/20 text-[#ff4d4d] group-hover:bg-[#ff4d4d]/10'
                       : 'bg-[#3d2b4f]/30 border-[#3d2b4f]/50 text-gray-400'
                   }`}>
                     <Gift size={28} />

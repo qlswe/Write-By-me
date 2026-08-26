@@ -27,7 +27,7 @@ export const LazyImage: React.FC<LazyImageProps> = ({
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [proxiedSrc, setProxiedSrc] = useState<string | null>(null);
-  
+
   const baseResolved = src ? resolveMediaUrl(src) : '';
   const currentSrc = proxiedSrc || baseResolved;
 
@@ -47,7 +47,7 @@ export const LazyImage: React.FC<LazyImageProps> = ({
 
   if (!currentSrc || hasError) {
     return (
-      <div 
+      <div
         className={`relative overflow-hidden bg-[#15101e] border border-[#3d2b4f]/40 flex flex-col items-center justify-center p-6 text-white/30 text-xs text-center rounded-2xl ${containerClassName}`}
         style={aspectRatio ? { aspectRatio } : undefined}
       >
@@ -58,20 +58,20 @@ export const LazyImage: React.FC<LazyImageProps> = ({
   }
 
   return (
-    <div 
+    <div
       className={`relative overflow-hidden bg-[#15101e] ${containerClassName}`}
       style={aspectRatio ? { aspectRatio } : undefined}
     >
       {/* Blurry Shimmer Placeholder Layer */}
-      <div 
+      <div
         className={`absolute inset-0 z-0 bg-gradient-to-tr from-[#1b1227] via-[#251c35] to-[#15101e] transition-opacity duration-700 pointer-events-none ${
           isLoaded ? 'opacity-0' : 'opacity-100'
         }`}
       >
         {blurDataUrl ? (
-          <img 
-            src={blurDataUrl} 
-            alt="" 
+          <img
+            src={blurDataUrl}
+            alt=""
             aria-hidden="true"
             className="w-full h-full object-cover filter blur-xl scale-110 opacity-70"
           />
@@ -93,8 +93,8 @@ export const LazyImage: React.FC<LazyImageProps> = ({
         onError={handleImageError}
         onClick={onClick}
         className={`relative z-10 w-full h-full object-cover transition-all duration-700 ease-out will-change-[filter,opacity,transform] ${
-          isLoaded 
-            ? 'opacity-100 blur-0 scale-100' 
+          isLoaded
+            ? 'opacity-100 blur-0 scale-100'
             : 'opacity-0 blur-md scale-[1.03]'
         } ${showZoomCursor ? 'cursor-zoom-in' : ''} ${className}`}
         {...props}

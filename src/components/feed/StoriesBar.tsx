@@ -32,21 +32,19 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
   const t = translations[lang];
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  // Real stories hook
-  const { 
-    stories, 
-    loading: storiesLoading, 
-    createStory, 
-    markStoryViewed, 
-    toggleLikeStory, 
-    deleteStory 
+  const {
+    stories,
+    loading: storiesLoading,
+    createStory,
+    markStoryViewed,
+    toggleLikeStory,
+    deleteStory
   } = useStories();
 
   const [createStoryModalOpen, setCreateStoryModalOpen] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerStartIndex, setViewerStartIndex] = useState(0);
 
-  // Custom user status vibe
   const [myVibe, setMyVibe] = useState(() => {
     return safeStorage.getItem(`user_vibe_${user?.uid || 'guest'}`) || '🎭 На волне Радости';
   });
@@ -102,7 +100,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
     <div className="w-full relative mb-6">
       {/* Horizontal Stories Track with ample padding to avoid clipping */}
       <div className="flex gap-4 overflow-x-auto pb-4 pt-2 px-1 scrollbar-thin scrollbar-thumb-[#3d2b4f] scrollbar-track-transparent">
-        
+
         {/* Story 1: My Profile & Story Creator */}
         <motion.div
           whileHover={{ scale: 1.02, y: -2 }}
@@ -119,10 +117,10 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
           ) : (
             <div className="absolute -top-6 -right-6 w-24 h-24 bg-[#ff4d4d]/15 rounded-full blur-xl group-hover:bg-[#ff4d4d]/30 transition-all pointer-events-none" />
           )}
-          
+
           {/* Top Row: Avatar with Plus / Story Indicator */}
           <div className="relative z-10 flex items-center justify-between">
-            <div 
+            <div
               onClick={handleOpenMyStory}
               className="relative p-1 inline-flex items-center justify-center cursor-pointer group/avatar"
               title={myStories.length > 0 ? (lang === 'ru' ? 'Смотреть мою историю' : 'View my story') : (lang === 'ru' ? 'Создать историю' : 'Create story')}
@@ -133,13 +131,13 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
               )}
 
               <img
-                src={user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.displayName || 'User')}&background=1c1528&color=fff`}
+                src={user?.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(user?.displayName || 'User')}`}
                 alt="My Avatar"
                 className={`w-10 h-10 shrink-0 aspect-square rounded-full object-cover relative z-10 ${myStories.length > 0 ? 'border border-black' : 'border-2 border-[#ff4d4d]'}`}
               />
 
               {/* Plus Badge positioned with safe margins */}
-              <div 
+              <div
                 onClick={(e) => { e.stopPropagation(); setCreateStoryModalOpen(true); }}
                 className="absolute bottom-0 right-0 z-20 w-4 h-4 bg-[#ff4d4d] hover:bg-white text-[#15101e] rounded-full flex items-center justify-center shadow-lg border border-[#15101e] transition-transform group-hover/avatar:scale-110"
                 title={lang === 'ru' ? 'Создать историю' : 'Add story'}
@@ -163,7 +161,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
               {myStories.length > 0 ? (userActiveStory?.text || (lang === 'ru' ? '🔥 Ваша история активна' : '🔥 Story is active')) : myVibe}
             </div>
             <div className="text-[10px] text-white/50 font-bold flex items-center justify-between">
-              <span 
+              <span
                 onClick={(e) => { e.stopPropagation(); setCreateStoryModalOpen(true); }}
                 className="flex items-center gap-1 text-[#ff4d4d] hover:underline cursor-pointer"
               >
@@ -198,7 +196,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
               <div className="relative z-10 flex items-center justify-between">
                 <div className="relative shrink-0 p-0.5 rounded-full bg-gradient-to-tr from-amber-400 via-[#ff4d4d] to-fuchsia-500 shadow-md">
                   <img
-                    src={story.authorPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(story.authorName)}&background=1c1528&color=fff`}
+                    src={story.authorPhoto || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(story.authorName || 'User')}`}
                     alt={story.authorName}
                     className="w-9 h-9 shrink-0 aspect-square rounded-full object-cover border border-black/40"
                   />
@@ -210,7 +208,6 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
                 </span>
               </div>
 
-              {/* Story Content Snippet */}
               <div className="relative z-10 space-y-1 bg-black/60 border border-white/15 rounded-xl p-2.5 backdrop-blur-md">
                 <h4 className="text-[11px] font-black text-white truncate">
                   {story.authorName}
@@ -223,7 +220,6 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
           );
         })}
 
-        {/* Story: Next Event Live Countdown */}
         {nextEvent && (
           <motion.div
             whileHover={{ scale: 1.02, y: -2 }}
@@ -255,7 +251,6 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
           </motion.div>
         )}
 
-        {/* Story: Active Promo Code */}
         {nextPromo && (
           <motion.div
             whileHover={{ scale: 1.02, y: -2 }}
@@ -300,7 +295,6 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
 
       </div>
 
-      {/* Story Creator Modal */}
       <CreateStoryModal
         isOpen={createStoryModalOpen}
         onClose={() => setCreateStoryModalOpen(false)}
@@ -310,7 +304,6 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
         }}
       />
 
-      {/* Full-screen Story Viewer Modal */}
       <StoryViewerModal
         isOpen={viewerOpen}
         onClose={() => setViewerOpen(false)}
@@ -322,7 +315,6 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
         onMarkViewed={markStoryViewed}
       />
 
-      {/* Vibe / Status Selection Modal */}
       {isSettingVibe && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <motion.div

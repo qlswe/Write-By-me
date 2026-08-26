@@ -36,7 +36,6 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // ESC key listener & body scroll lock
   useEffect(() => {
     if (!isOpen) return;
     const originalOverflow = document.body.style.overflow;
@@ -97,7 +96,7 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
       const prompt = lang === 'ru'
         ? 'Напиши супер-короткую (1-2 предложения), яркую, веселую цитату или мысль для сторис в Honkai Star Rail про Радость, удачу в крутках или Масок Недотёп. С эмодзи.'
         : 'Write a super short (1-2 sentences), vibrant, witty quote for Honkai Star Rail story about Joy, warp luck, or Masked Fools. With emojis.';
-      
+
       const res = await sdk.genai.generate(prompt, lang);
       if (res) {
         setText(res.replace(/^["'\s]+|["'\s]+$/g, ''));
@@ -120,7 +119,7 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
         gradient: selectedGradient
       });
       onClose();
-      // Reset
+
       setText('');
       setMediaUrl(null);
     } catch (err) {
@@ -133,7 +132,7 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
   const modalContent = (
     <AnimatePresence>
       {isOpen && (
-        <div 
+        <div
           onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
           className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md overflow-hidden"
         >
@@ -144,7 +143,7 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
             transition={{ type: 'spring', damping: 25, stiffness: 350 }}
             className="w-full max-w-md sm:max-w-lg bg-[#15101e] border border-[#3d2b4f]/70 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[86vh]"
           >
-            {/* Header */}
+
             <div className="shrink-0 p-4 sm:p-5 border-b border-[#251c35] flex items-center justify-between bg-[#1b1427]">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#ff4d4d] to-fuchsia-500 flex items-center justify-center text-white shadow-md">
@@ -162,17 +161,16 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
               </button>
             </div>
 
-            {/* Body */}
             <div className="flex-1 overflow-y-auto min-h-0 p-4 sm:p-5 space-y-4 custom-scrollbar">
-              {/* Story Live Preview Box */}
+
               <div className="flex justify-center">
-                <div 
+                <div
                   className={`w-44 h-60 sm:w-52 sm:h-72 rounded-2xl bg-gradient-to-b ${selectedGradient} p-3.5 sm:p-4 flex flex-col justify-between shadow-2xl relative overflow-hidden border-2 border-white/15`}
                 >
                   {/* Author badge preview */}
                   <div className="flex items-center gap-2 relative z-10">
                     <img
-                      src={user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.displayName || 'User')}&background=1c1528&color=fff`}
+                      src={user?.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(user?.displayName || 'User')}`}
                       alt="Author"
                       className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-white/80 object-cover shadow"
                     />
@@ -181,7 +179,6 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Media or Text inside preview */}
                   {mediaUrl ? (
                     <div className="absolute inset-0 z-0">
                       <img src={mediaUrl} alt="Story Media" className="w-full h-full object-cover" />
@@ -202,7 +199,6 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
                 </div>
               </div>
 
-              {/* Mode Switcher: Text vs Image */}
               <div className="grid grid-cols-2 gap-2 bg-[#0c0814] p-1.5 rounded-2xl border border-[#251c35]">
                 <button
                   type="button"
@@ -281,8 +277,8 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
                         type="button"
                         onClick={() => setSelectedGradient(grad.class)}
                         className={`h-9 rounded-xl bg-gradient-to-r ${grad.class} border-2 transition-all flex items-center justify-center cursor-pointer ${
-                          selectedGradient === grad.class 
-                            ? 'border-white scale-105 shadow-[0_0_12px_rgba(255,255,255,0.4)]' 
+                          selectedGradient === grad.class
+                            ? 'border-white scale-105 shadow-[0_0_12px_rgba(255,255,255,0.4)]'
                             : 'border-transparent opacity-70 hover:opacity-100'
                         }`}
                         title={grad.name}

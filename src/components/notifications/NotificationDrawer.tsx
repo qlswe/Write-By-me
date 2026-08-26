@@ -1,17 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Bell, 
-  CheckCheck, 
-  Trash2, 
-  X, 
-  MessageSquare, 
-  CornerDownRight, 
-  Share2, 
-  Sparkles, 
-  Heart, 
-  Flame, 
-  Smile, 
+import {
+  Bell,
+  CheckCheck,
+  Trash2,
+  X,
+  MessageSquare,
+  CornerDownRight,
+  Share2,
+  Sparkles,
+  Heart,
+  Flame,
+  Smile,
   ExternalLink,
   ShieldCheck,
   Check
@@ -52,7 +52,6 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const drawerRef = useRef<HTMLDivElement>(null);
 
-  // Close on Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -63,7 +62,6 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Lock body scroll when drawer is open
   useEffect(() => {
     if (isOpen) {
       const scrollY = window.scrollY;

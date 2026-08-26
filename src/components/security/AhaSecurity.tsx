@@ -15,12 +15,10 @@ import { openAccountSecurityCheckpoint } from '../../utils/accountSecurity';
 
 export { sanitizeContent, getThreatsBlockedCount };
 
-// 2. Safe HTML / Markdown Component
 export const SafeHtml: React.FC<{ html: string; className?: string }> = ({ html, className }) => {
   return <MarkdownRenderer content={html} className={className} allowHtml={true} />;
 };
 
-// 3. Visual Badge & Control Panel
 export const AhaSecurityBadge: React.FC<{ autoHide?: boolean }> = ({ autoHide }) => {
   const { logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -40,7 +38,7 @@ export const AhaSecurityBadge: React.FC<{ autoHide?: boolean }> = ({ autoHide })
     if (hiddenState === 'true') {
       setIsHidden(true);
     }
-    
+
     try {
       setLogs(JSON.parse(safeStorage.getItem('aha_security_logs') || '[]'));
     } catch(e){}
@@ -52,8 +50,7 @@ export const AhaSecurityBadge: React.FC<{ autoHide?: boolean }> = ({ autoHide })
         } catch(e){}
     };
     window.addEventListener('aha_threat_blocked', handleThreat);
-    
-    // Listen for global admin hidden state
+
     const unsub = onSnapshot(doc(db, 'settings', 'general'), (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
@@ -78,7 +75,7 @@ export const AhaSecurityBadge: React.FC<{ autoHide?: boolean }> = ({ autoHide })
     setter(newVal);
     safeStorage.setItem(key, newVal.toString());
     if (key === 'aha_strict_mode' || key === 'aha_censor_mode') {
-      window.location.reload(); 
+      window.location.reload();
     }
   };
 
@@ -144,8 +141,7 @@ export const AhaSecurityBadge: React.FC<{ autoHide?: boolean }> = ({ autoHide })
                 <X className="w-5 h-5" />
               </button>
             </div>
-            
-            {/* Tabs */}
+
             <div className="flex bg-[#0d0b14] border-b border-white/5 shrink-0">
                 <button onClick={() => setActiveTab('status')} className={`flex-1 py-2 text-[10px] font-black uppercase tracking-widest transition-colors ${activeTab === 'status' ? 'text-[#ff4d4d] bg-[#ff4d4d]/10 border-b-2 border-[#ff4d4d]' : 'text-gray-500 hover:text-white hover:bg-white/5'}`}>Статус</button>
                 <button onClick={() => setActiveTab('tools')} className={`flex-1 py-2 text-[10px] font-black uppercase tracking-widest transition-colors ${activeTab === 'tools' ? 'text-[#ff4d4d] bg-[#ff4d4d]/10 border-b-2 border-[#ff4d4d]' : 'text-gray-500 hover:text-white hover:bg-white/5'}`}>Защита</button>
@@ -162,7 +158,7 @@ export const AhaSecurityBadge: React.FC<{ autoHide?: boolean }> = ({ autoHide })
                         <Activity className="w-4 h-4 animate-pulse" /> АКТИВЕН
                         </span>
                     </div>
-                
+
                     <div className="flex items-center justify-between p-3 bg-[#ff4d4d]/10 rounded-xl border border-[#ff4d4d]/20">
                         <span className="text-[#ff4d4d] text-xs font-medium">Заблокировано угроз:</span>
                         <span className="text-[#ff4d4d] font-black text-xl">{threatsBlocked}</span>
@@ -355,7 +351,7 @@ export const AhaSecurityBadge: React.FC<{ autoHide?: boolean }> = ({ autoHide })
         )}
       </AnimatePresence>
 
-      <button 
+      <button
         onClick={() => setIsOpen(!isOpen)}
         className={`flex items-center gap-2 bg-[#15101e]/90 backdrop-blur-xl border px-3 py-1.5 rounded-full shadow-[0_0_20px_rgba(34,197,94,0.15)] hover:scale-105 transition-all outline-none focus:outline-none ${isOpen ? 'border-green-500 shadow-[0_0_20px_rgba(34,197,94,0.3)]' : 'border-green-500/30'}`}
         title="Aha Security: Active Threat Protection"
@@ -397,13 +393,13 @@ export const AhaSecurityConsole: React.FC<{ lang?: string }> = ({ lang = 'ru' })
     setter(newVal);
     safeStorage.setItem(key, newVal.toString());
     if (key === 'aha_strict_mode' || key === 'aha_censor_mode') {
-      window.location.reload(); 
+      window.location.reload();
     }
   };
 
   const clearCache = () => {
-    const confirmMsg = lang === 'ru' 
-      ? 'Очистить RAM и дисковый кэш?' 
+    const confirmMsg = lang === 'ru'
+      ? 'Очистить RAM и дисковый кэш?'
       : 'Clear RAM and disk cache?';
     if (window.confirm(confirmMsg)) {
       safeStorage.wipeAllTraces();
@@ -450,7 +446,7 @@ export const AhaSecurityConsole: React.FC<{ lang?: string }> = ({ lang = 'ru' })
           </div>
         </div>
       </div>
-      
+
       {/* Tabs */}
       <div className="flex bg-[#0d0b14] border-b border-white/5 shrink-0">
           <button onClick={() => setActiveTab('status')} className={`flex-1 py-3 text-[11px] font-black uppercase tracking-widest transition-colors ${activeTab === 'status' ? 'text-[#ff4d4d] bg-[#ff4d4d]/10 border-b-2 border-[#ff4d4d]' : 'text-gray-500 hover:text-white hover:bg-white/5'}`}>
@@ -475,7 +471,7 @@ export const AhaSecurityConsole: React.FC<{ lang?: string }> = ({ lang = 'ru' })
                   <Activity className="w-4 h-4 animate-pulse" /> {loc('АКТИВЕН', 'ACTIVE', 'АКТЫЎНЫ', 'AKTIV', 'ACTIF', '活跃')}
                   </span>
               </div>
-          
+
               <div className="flex items-center justify-between p-3.5 bg-[#ff4d4d]/10 rounded-xl border border-[#ff4d4d]/20">
                   <span className="text-[#ff4d4d] text-xs font-medium">
                     {loc('Заблокировано угроз:', 'Threats blocked:', 'Заблакавана пагроз:', 'Blockierte Bedrohungen:', 'Menaces bloquées :', '已拦截威胁：')}

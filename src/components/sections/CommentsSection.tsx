@@ -6,10 +6,10 @@ import { Language, translations } from '../../data/translations';
 import { GoogleLoginButton } from '../ui/GoogleLoginButton';
 import { handleFirestoreError, OperationType } from '../../utils/errorHandlers';
 import { usePerfLogger } from '../../utils/logger';
-import { 
-  Trash2, Send, Heart, Edit2, X, Check, MessageCircle, 
-  ChevronDown, ChevronUp, Sparkles, Bold, Italic, Code, 
-  CornerDownRight, Smile, ThumbsUp, Flame, Star, Award, 
+import {
+  Trash2, Send, Heart, Edit2, X, Check, MessageCircle,
+  ChevronDown, ChevronUp, Sparkles, Bold, Italic, Code,
+  CornerDownRight, Smile, ThumbsUp, Flame, Star, Award,
   MessageSquare, HelpCircle, ArrowUpDown, Clock, Mail, ShieldAlert
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
@@ -62,11 +62,11 @@ const QUICK_EMOJIS = ['👍', '❤️', '😂', '🔥', '🎉', '🚀', '👑', 
 export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang, lowPerfMode, role, onOpenChat }) => {
   const { trackRender } = usePerfLogger('CommentsSection');
   trackRender();
-  
+
   const { user, loginWithGoogle, isVerified } = useAuth();
   const isModerator = role === 'admin' || role === 'moderator';
   const { checkLimit, incrementUsage } = useLimits();
-  
+
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -77,15 +77,13 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
   const [replyContent, setReplyContent] = useState('');
   const [expandedComments, setExpandedComments] = useState<Record<string, boolean>>({});
   const [sortBy, setSortBy] = useState<'newest' | 'popular'>('newest');
-  
-  // Cache for dynamic profile metadata to render live roles, level, XP, premium status
+
   const [authorProfiles, setAuthorProfiles] = useState<Record<string, any>>({});
   const [activeEmojiPicker, setActiveEmojiPicker] = useState<string | null>(null);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
 
   const t = translations[lang];
 
-  // Close emoji picker when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (emojiPickerRef.current && !emojiPickerRef.current.contains(event.target as Node)) {
@@ -144,7 +142,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
         } catch (e) {}
       }
     };
-    
+
     fetchFallback();
     fallbackInterval = setInterval(fetchFallback, 5000);
 
@@ -226,8 +224,8 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
         setNewComment('');
       }
 
-      window.dispatchEvent(new CustomEvent('aha_comment_submitted', { 
-        detail: { targetId, isReply: !!parentId } 
+      window.dispatchEvent(new CustomEvent('aha_comment_submitted', {
+        detail: { targetId, isReply: !!parentId }
       }));
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, 'comments');
@@ -275,13 +273,13 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
 
   const handleVote = async (comment: Comment, type: 'up' | 'down') => {
     if (!user) return;
-    
+
     const commentRef = doc(db, 'comments', comment.id);
     const authorRef = doc(db, 'users', comment.authorUid);
-    
+
     const upvotes = comment.upvotes || [];
     const downvotes = comment.downvotes || [];
-    
+
     const hasUpvoted = upvotes.includes(user.uid);
     const hasDownvoted = downvotes.includes(user.uid);
 
@@ -319,7 +317,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
       }
 
       if (repChange !== 0 && comment.authorUid !== user.uid) {
-        await updateDoc(authorRef, { 
+        await updateDoc(authorRef, {
           reputation: increment(repChange),
           xp: increment(repChange * 10)
         });
@@ -332,7 +330,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
   // Reactions engine
   const handleReaction = async (commentId: string, emoji: string) => {
     if (!user) return;
-    
+
     const commentRef = doc(db, 'comments', commentId);
     const comment = comments.find(c => c.id === commentId);
     if (!comment) return;
@@ -410,7 +408,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
   const insertTextFormat = (type: 'bold' | 'italic' | 'code', isReply = false) => {
     const textToModify = isReply ? replyContent : newComment;
     const setFunc = isReply ? setReplyContent : setNewComment;
-    
+
     let formattedText = '';
     if (type === 'bold') formattedText = '**жирный**';
     else if (type === 'italic') formattedText = '*курсив*';
@@ -425,20 +423,18 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
     setFunc(textToModify + emoji);
   };
 
-  // Dispatch custom profile viewing event
   const handleProfileClick = (comment: Comment) => {
     const profile = authorProfiles[comment.authorUid];
-    window.dispatchEvent(new CustomEvent('openProfile', { 
-      detail: { 
-        uid: comment.authorUid, 
-        displayName: profile?.displayName || comment.authorName, 
+    window.dispatchEvent(new CustomEvent('openProfile', {
+      detail: {
+        uid: comment.authorUid,
+        displayName: profile?.displayName || comment.authorName,
         photoURL: profile?.photoURL || comment.authorPhoto,
         role: profile?.role || 'user'
-      } 
+      }
     }));
   };
 
-  // Compile hierarchical comments lists with sorting
   const repliesMap = useMemo(() => {
     const map: Record<string, Comment[]> = {};
     comments.forEach(c => {
@@ -447,7 +443,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
         map[c.parentId].push(c);
       }
     });
-    
+
     Object.keys(map).forEach(parentId => {
       map[parentId].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     });
@@ -474,8 +470,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
     const score = upvotesCount - downvotesCount;
     const hasUpvoted = user && (comment.upvotes || []).includes(user.uid);
     const hasDownvoted = user && (comment.downvotes || []).includes(user.uid);
-    
-    // Profiles details
+
     const profile = authorProfiles[comment.authorUid];
     const userRole = profile?.role || 'user';
     const isPremiumUser = profile?.isPremium || false;
@@ -511,12 +506,12 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
     };
 
     return (
-      <motion.div 
+      <motion.div
         layout
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        key={comment.id} 
+        key={comment.id}
         className="flex gap-3 sm:gap-4 group mt-6 bg-[#1a1226]/40 border border-[#3d2b4f]/40 p-4 sm:p-5 rounded-3xl hover:border-[#ff4d4d]/30 hover:bg-[#1a1226]/60 transition-all shadow-md relative"
       >
         <button
@@ -549,7 +544,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                 >
                   {profile?.displayName || comment.authorName}
                 </button>
-                
+
                 {/* Custom badges */}
                 {getRoleDisplay()}
                 {isPremiumUser && (
@@ -610,7 +605,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                 )}
               </div>
             </div>
-            
+
             {editingCommentId === comment.id ? (
               <div className="mt-2">
                 <textarea
@@ -706,15 +701,15 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
 
   const renderCommentTree = (parentId: string | null = null, depth: number = 0) => {
     const commentsAtLevel = parentId ? (repliesMap[parentId] || []) : topLevelComments;
-    
+
     if (commentsAtLevel.length === 0) return null;
 
     // Do not indent recursively. Only indent the first reply level (depth === 1).
     // Deeper levels (depth > 1) stack straight down with a thin indicator line but no extra margin.
-    const indentClass = depth === 1 
-      ? 'ml-3 sm:ml-8 mt-3 border-l-2 border-[#3d2b4f]/25 pl-3 sm:pl-6' 
-      : depth > 1 
-        ? 'mt-3 border-l-2 border-[#3d2b4f]/15 pl-3 sm:pl-4' 
+    const indentClass = depth === 1
+      ? 'ml-3 sm:ml-8 mt-3 border-l-2 border-[#3d2b4f]/25 pl-3 sm:pl-6'
+      : depth > 1
+        ? 'mt-3 border-l-2 border-[#3d2b4f]/15 pl-3 sm:pl-4'
         : '';
 
     return (
@@ -722,13 +717,13 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
         {commentsAtLevel.map(comment => (
           <div key={comment.id} className="space-y-3">
             {renderCommentContent(comment, depth > 0)}
-            
+
             {/* Recursive Replies */}
             {renderCommentTree(comment.id, depth + 1)}
 
             {/* Reply Input Drawer */}
             {replyingTo === comment.id && (
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
@@ -822,8 +817,8 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
           <button
             onClick={() => setSortBy('newest')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all ${
-              sortBy === 'newest' 
-                ? 'bg-[#e04343] text-white shadow-md' 
+              sortBy === 'newest'
+                ? 'bg-[#e04343] text-white shadow-md'
                 : 'text-white/40 hover:text-white/80'
             }`}
           >
@@ -833,8 +828,8 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
           <button
             onClick={() => setSortBy('popular')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all ${
-              sortBy === 'popular' 
-                ? 'bg-[#e04343] text-white shadow-md' 
+              sortBy === 'popular'
+                ? 'bg-[#e04343] text-white shadow-md'
                 : 'text-white/40 hover:text-white/80'
             }`}
           >
@@ -930,7 +925,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
               </div>
             )}
           </form>
-          
+
           {hasReachedLimit && (
             <p className="text-rose-400 text-[10px] mt-2 font-black uppercase tracking-widest">{t.commentLimitReached || "You have reached the comment limit (max 5) for this post."}</p>
           )}
@@ -963,7 +958,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
       {/* Dynamic comments render lists */}
       <div className="space-y-6 pb-24">
         {comments.length === 0 ? (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             className="text-center py-20 bg-[#15101e]/20 border border-[#3d2b4f]/20 rounded-[2.5rem]"

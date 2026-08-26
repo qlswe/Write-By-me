@@ -55,7 +55,7 @@ export const GamificationAvatarBadge: React.FC<GamificationAvatarBadgeProps> = (
   const isRewardReady = unclaimedCount > 0;
 
   return (
-    <div 
+    <div
       className={`absolute z-30 pointer-events-auto ${getPositionClasses()} ${className}`}
       onMouseEnter={() => setShowTooltip(true)}
       onMouseLeave={() => setShowTooltip(false)}

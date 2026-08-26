@@ -1,19 +1,19 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  FileDown, 
-  Printer, 
-  X, 
-  Sparkles, 
-  Sliders, 
-  ZoomIn, 
-  ZoomOut, 
-  Check, 
-  RefreshCw, 
-  ShieldCheck, 
-  FileText, 
-  Eye, 
-  Layers, 
+import {
+  FileDown,
+  Printer,
+  X,
+  Sparkles,
+  Sliders,
+  ZoomIn,
+  ZoomOut,
+  Check,
+  RefreshCw,
+  ShieldCheck,
+  FileText,
+  Eye,
+  Layers,
   Image as ImageIcon,
   Quote,
   Palette,
@@ -63,7 +63,7 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
   const [includeMedia, setIncludeMedia] = useState<boolean>(true);
   const [includeWatermark, setIncludeWatermark] = useState<boolean>(true);
   const [includeFooter, setIncludeFooter] = useState<boolean>(true);
-  
+
   const [zoomLevel, setZoomLevel] = useState<number>(100);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [progressStage, setProgressStage] = useState<string>('');
@@ -72,7 +72,6 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
 
   const documentContentRef = useRef<HTMLDivElement>(null);
 
-  // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -85,7 +84,6 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Extract localized strings
   const getLocalized = (val: string | { [key: string]: string } | undefined): string => {
     if (!val) return '';
     if (typeof val === 'string') return val;
@@ -221,7 +219,7 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
   return (
     <ModalPortal>
       <div className="fixed inset-0 z-[99999] flex flex-col bg-black/85 backdrop-blur-lg overflow-hidden animate-fadeIn select-none">
-        
+
         {/* Top App Bar with Controls */}
         <header className="bg-[#1a1326] border-b border-[#3d2b4f] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 shrink-0 z-20">
           <div className="flex items-center gap-3 min-w-0">

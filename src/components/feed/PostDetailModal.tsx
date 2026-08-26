@@ -1,32 +1,32 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  X, 
-  ChevronLeft, 
-  ChevronRight, 
-  ThumbsUp, 
-  MessageSquare, 
-  Share2, 
-  Bookmark, 
-  MoreHorizontal, 
-  Clock, 
-  Globe, 
-  FileDown, 
-  Pencil, 
-  Trash2, 
-  Send, 
-  ShieldCheck, 
-  Sparkles, 
-  Smile, 
-  ZoomIn, 
-  ZoomOut, 
-  RotateCcw, 
-  Download, 
-  Maximize2, 
-  Minimize2, 
-  Bot, 
-  Pin, 
-  ShieldAlert, 
+import {
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ThumbsUp,
+  MessageSquare,
+  Share2,
+  Bookmark,
+  MoreHorizontal,
+  Clock,
+  Globe,
+  FileDown,
+  Pencil,
+  Trash2,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Smile,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Download,
+  Maximize2,
+  Minimize2,
+  Bot,
+  Pin,
+  ShieldAlert,
   ExternalLink,
   Layers
 } from 'lucide-react';
@@ -102,7 +102,6 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   const { user } = useAuth();
   const t = translations[lang];
 
-  // Comment input state
   const [commentInput, setCommentInput] = useState('');
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const [replyInput, setReplyInput] = useState('');
@@ -111,23 +110,19 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Zoom & Image viewing controls
   const [zoomLevel, setZoomLevel] = useState(1);
   const [pixelated, setPixelated] = useState(true);
   const [fullscreenImage, setFullscreenImage] = useState(false);
   const [copiedToast, setCopiedToast] = useState(false);
 
-  // Edit comment state
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editCommentText, setEditCommentText] = useState('');
 
-  // Saved / Bookmark
   const [isSaved, setIsSaved] = useState(() => {
     const saved = safeStorage.getItem('saved_posts');
     return saved ? JSON.parse(saved).includes(post.id) : false;
   });
 
-  // Hotkeys: ESC to close, Left/Right arrow for navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -147,7 +142,6 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose, onPrevPost, onNextPost, hasPrev, hasNext, fullscreenImage]);
 
-  // Lock body scroll
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -214,7 +208,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   const canModerate = role === 'admin' || role === 'moderator';
 
   // Find user's active reaction
-  const userReaction = REACTION_TYPES.find(r => 
+  const userReaction = REACTION_TYPES.find(r =>
     user && post.reactions?.[r.emoji]?.includes(user.uid)
   );
 
@@ -249,7 +243,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
       >
       {/* Toast */}
       {copiedToast && (
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: -12, scale: 0.9 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -12, scale: 0.9 }}
@@ -304,7 +298,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
         <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 glass-panel border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3 min-w-0 flex-1 overflow-hidden">
             <img
-              src={post.authorPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(post.authorName || 'User')}&background=1c1528&color=fff`}
+              src={post.authorPhoto || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(post.authorName || 'User')}`}
               alt={post.authorName}
               onClick={() => onOpenProfile?.(post.authorId, post.authorName)}
               className="w-10 h-10 rounded-full border-2 border-white/20 hover:border-[#ff4d4d] cursor-pointer object-cover shrink-0"
@@ -346,9 +340,8 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
             </div>
           </div>
 
-          {/* Right Action Tools in Header */}
           <div className="flex items-center gap-1 shrink-0">
-            {/* Share */}
+
             <button
               type="button"
               onClick={handleShare}
@@ -358,7 +351,6 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               <Share2 size={16} />
             </button>
 
-            {/* Bookmark */}
             <button
               type="button"
               onClick={handleToggleSave}
@@ -404,7 +396,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
 
         {/* Modal Scrollable Content: Title -> Text -> Full Media -> Reactions -> Comments */}
         <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-4">
-          
+
           {/* Pinned Badge */}
           {post.pinned && (
             <div className="flex items-center gap-1.5 text-xs font-black text-amber-400 uppercase tracking-widest bg-amber-400/10 border border-amber-400/20 px-3 py-1 rounded-full w-fit">
@@ -560,7 +552,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           {/* Action Bar (Reactions, Bot, Share) */}
           <div className="relative flex items-center justify-between gap-1.5">
             {/* Like / Reaction Button */}
-            <div 
+            <div
               className="relative flex-1"
               onMouseEnter={() => setShowReactionPicker(true)}
               onMouseLeave={() => setShowReactionPicker(false)}
@@ -569,8 +561,8 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                 type="button"
                 onClick={() => onReact(post.id, userReaction?.emoji || '👍')}
                 className={`w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all ${
-                  userReaction 
-                    ? `${userReaction.bg} ${userReaction.color}` 
+                  userReaction
+                    ? `${userReaction.bg} ${userReaction.color}`
                     : 'text-white/70 hover:text-white hover:bg-[#251c35]'
                 }`}
               >
@@ -578,7 +570,6 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                 <span>{userReaction ? (lang === 'ru' ? userReaction.labelRu : userReaction.labelEn) : (lang === 'ru' ? 'Нравится' : 'Like')}</span>
               </button>
 
-              {/* Floating Reaction Picker */}
               <AnimatePresence>
                 {showReactionPicker && (
                   <motion.div
@@ -610,7 +601,6 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               </AnimatePresence>
             </div>
 
-            {/* Summon Aha Bot */}
             <button
               type="button"
               onClick={handleSummonBotClick}
@@ -645,7 +635,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
             {user ? (
               <div className="flex items-start gap-3 mb-4">
                 <img
-                  src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`}
+                  src={user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(user.displayName || 'User')}`}
                   alt={user.displayName || 'User'}
                   className="w-8 h-8 shrink-0 rounded-full border border-[#3d2b4f]/60 object-cover mt-1"
                 />
@@ -687,7 +677,6 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               </div>
             )}
 
-            {/* Comments List */}
             <div className="space-y-3 pb-4">
               {relevantComments.length === 0 ? (
                 <p className="text-xs text-white/40 text-center py-4 italic">

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Route, ArrowRight, CheckCircle2, AlertTriangle, XCircle, 
+import {
+  Route, ArrowRight, CheckCircle2, AlertTriangle, XCircle,
   Send, RefreshCw, Lock, Globe, Server, Shield, Sparkles, Terminal, Layers
 } from 'lucide-react';
 import { CdnNode, TracerouteHop, TracerouteResult } from '../../types/cdn';
@@ -31,7 +31,6 @@ export const CdnTracerouteVisualizer: React.FC<CdnTracerouteVisualizerProps> = (
 
     const basePing = activeNode.pingMs ?? 24;
 
-    // Simulate multi-hop telemetry synthesis based on active CDN node characteristics
     const dnsLookup = Math.max(1, Math.round(Math.random() * 3 + 1));
     const tcpHandshake = Math.max(2, Math.round(basePing * 0.35));
     const tlsHandshake = Math.max(2, Math.round(basePing * 0.45));
@@ -143,7 +142,7 @@ export const CdnTracerouteVisualizer: React.FC<CdnTracerouteVisualizerProps> = (
               {lang === 'ru' ? 'ДИАГНОСТИКА МАРШРУТА: MULTI-HOP TRACEROUTE' : 'LIVE MULTI-HOP TRACEROUTE & ROUTE DIAGNOSTIC'}
             </h4>
             <p className="text-[11px] text-gray-400">
-              {lang === 'ru' 
+              {lang === 'ru'
                 ? `Пошаговая трассировка пакетов через узел: ${activeNode.flag} ${activeNode.name}`
                 : `Hop-by-hop packet trace through active edge: ${activeNode.flag} ${activeNode.name}`}
             </p>
@@ -203,29 +202,29 @@ export const CdnTracerouteVisualizer: React.FC<CdnTracerouteVisualizerProps> = (
 
             {/* Segmented Timeline Bar */}
             <div className="h-3 w-full bg-[#150d26] rounded-full overflow-hidden flex border border-[#3d2b4f]/60">
-              <div 
-                style={{ width: `${Math.max(5, (traceResult.dnsLookupMs / traceResult.totalDurationMs) * 100)}%` }} 
-                className="bg-blue-500 h-full" 
+              <div
+                style={{ width: `${Math.max(5, (traceResult.dnsLookupMs / traceResult.totalDurationMs) * 100)}%` }}
+                className="bg-blue-500 h-full"
                 title={`DNS Lookup: ${traceResult.dnsLookupMs}ms`}
               />
-              <div 
-                style={{ width: `${Math.max(8, (traceResult.tcpHandshakeMs / traceResult.totalDurationMs) * 100)}%` }} 
-                className="bg-purple-500 h-full" 
+              <div
+                style={{ width: `${Math.max(8, (traceResult.tcpHandshakeMs / traceResult.totalDurationMs) * 100)}%` }}
+                className="bg-purple-500 h-full"
                 title={`TCP Connect: ${traceResult.tcpHandshakeMs}ms`}
               />
-              <div 
-                style={{ width: `${Math.max(10, (traceResult.tlsHandshakeMs / traceResult.totalDurationMs) * 100)}%` }} 
-                className="bg-cyan-400 h-full" 
+              <div
+                style={{ width: `${Math.max(10, (traceResult.tlsHandshakeMs / traceResult.totalDurationMs) * 100)}%` }}
+                className="bg-cyan-400 h-full"
                 title={`TLS 1.3: ${traceResult.tlsHandshakeMs}ms`}
               />
-              <div 
-                style={{ width: `${Math.max(25, (traceResult.ttfbMs / traceResult.totalDurationMs) * 100)}%` }} 
-                className="bg-emerald-400 h-full" 
+              <div
+                style={{ width: `${Math.max(25, (traceResult.ttfbMs / traceResult.totalDurationMs) * 100)}%` }}
+                className="bg-emerald-400 h-full"
                 title={`TTFB: ${traceResult.ttfbMs}ms`}
               />
-              <div 
-                style={{ width: `${Math.max(5, (traceResult.contentDownloadMs / traceResult.totalDurationMs) * 100)}%` }} 
-                className="bg-amber-400 h-full" 
+              <div
+                style={{ width: `${Math.max(5, (traceResult.contentDownloadMs / traceResult.totalDurationMs) * 100)}%` }}
+                className="bg-amber-400 h-full"
                 title={`Download: ${traceResult.contentDownloadMs}ms`}
               />
             </div>

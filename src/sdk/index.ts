@@ -5,10 +5,6 @@ import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp, doc, setDoc } from 'firebase/firestore';
 import { GoogleGenAI } from "@google/genai";
 
-/**
- * Aha Radio Station SDK
- * Centralized logic for game data, calculations, and security.
- */
 export class AhaSDK {
   private static instance: AhaSDK;
   private version: string = '3.5.0-aha-enterprise';
@@ -33,7 +29,7 @@ export class AhaSDK {
   };
 
   private constructor() {
-    // Stylized terminal message - Large and detailed
+
     console.log(
       `%c ⚡ AHA RADIO STATION SDK INITIALIZED %c\n\n` +
       `%c Version: %c v${this.version}\n` +
@@ -53,7 +49,7 @@ export class AhaSDK {
       timestamp: new Date().toISOString(),
       config: this.sdkConfig
     });
-    
+
     this.ready = true;
     this.events.emit('ready');
   }
@@ -410,7 +406,7 @@ export class AhaSDK {
       return `import { useEffect, useState } from 'react';\nimport { sdk } from './sdk';\n\nexport function useAhaSDK() {\n  const [isReady, setIsReady] = useState(sdk.isReady());\n\n  useEffect(() => {\n    sdk.onReady(() => setIsReady(true));\n  }, []);\n\n  return { sdk, isReady };\n}`;
     },
     vuePlugin: () => {
-      return `// main.js or main.ts\nimport { createApp } from 'vue';\nimport { sdk } from './sdk';\nimport App from './App.vue';\n\nconst app = createApp(App);\napp.config.globalProperties.$aha = sdk;\napp.mount('#app');`;
+      return `import { sdk } from './sdk';\n\nexport default {\n  install: (app) => {\n    app.config.globalProperties.$aha = sdk;\n    app.provide('aha', sdk);\n  }\n};`;
     },
     npmInstall: () => {
       return `npm install @aha-radio/sdk@3.0.0-pro\n# or\nyarn add @aha-radio/sdk@3.0.0-pro`;
@@ -420,9 +416,6 @@ export class AhaSDK {
     }
   };
 
-  /**
-   * Reactive Micro-Store Container
-   */
   public store = (() => {
     let state: Record<string, any> = {
       theme: 'dark',
@@ -456,9 +449,6 @@ export class AhaSDK {
     };
   })();
 
-  /**
-   * Cryptographic Utilities & Token Signatures
-   */
   public crypto = {
     generateUUID: () => {
       if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -490,9 +480,6 @@ export class AhaSDK {
     }
   };
 
-  /**
-   * Performance Benchmarking Tool
-   */
   public benchmark = {
     runBenchmark: async () => {
       const iterations = 50000;
@@ -681,9 +668,9 @@ export class AhaSDK {
       }
     },
     get: (url: string) => this.network.request(url, { method: 'GET' }),
-    post: (url: string, data: any) => this.network.request(url, { 
-      method: 'POST', 
-      body: JSON.stringify(data) 
+    post: (url: string, data: any) => this.network.request(url, {
+      method: 'POST',
+      body: JSON.stringify(data)
     })
   };
 
@@ -746,7 +733,7 @@ export class AhaSDK {
     } else {
       console.log("Manual app update requested. Clearing cache keys and doing a hard reload.");
     }
-    
+
     try {
       if ('caches' in window) {
         caches.keys().then((names) => {
@@ -757,7 +744,7 @@ export class AhaSDK {
           console.warn('Failed to clear cache keys:', e);
         });
       }
-      
+
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then((registrations) => {
           for (const registration of registrations) {
@@ -770,7 +757,7 @@ export class AhaSDK {
     } catch (e) {
       console.warn('Error during cache cleanup:', e);
     }
-    
+
     // Hard reload by navigating with a unique time query parameter
     const url = new URL(window.location.href);
     url.searchParams.set('update_t', Date.now().toString());
@@ -835,7 +822,7 @@ export class AhaSDK {
       try {
         const d = typeof date?.toDate === 'function' ? date.toDate() : new Date(date);
         if (isNaN(d.getTime())) return '---';
-        
+
         const now = new Date();
         const diffMs = now.getTime() - d.getTime();
         const diffSecs = Math.floor(diffMs / 1000);
@@ -1181,7 +1168,7 @@ export class AhaSDK {
         combinedPrompt += `User: ${prompt}\nAssistant:`;
 
         const chosenModel = model === 'deepseek' ? 'deepseek' : model === 'qwen' ? 'qwen-coder' : model === 'mistral' ? 'mistral' : 'openai';
-        const url = `https://text.pollinations.ai/${encodeURIComponent(combinedPrompt)}?model=${chosenModel}&cache=false&seed=${Math.floor(Math.random() * 1000000)}`;
+        const url = `https://text.pollinations.ai/prompt/${encodeURIComponent(combinedPrompt)}?model=${chosenModel}&jsonMode=false&seed=${Math.floor(Math.random() * 1000000)}`;
         const response = await fetch(url);
         if (response.ok) {
           let text = await response.text();
@@ -1201,22 +1188,18 @@ export class AhaSDK {
         console.error('Pollinations API Error:', pollinationsError);
       }
 
-      // 3. Fallback to offline local engine
       AhaSDK.getInstance().logging.system('Switching to local AI engine');
       return AhaSDK.getInstance().localAi.generate(prompt, lang);
     }
   };
 
-  /**
-   * Local Lore Engine (Enhanced with Keyword Matching)
-   */
   public localAi = {
     generate: (prompt: string, lang: Language = 'ru') => {
       const p = prompt.toLowerCase();
       const isRu = lang === 'ru';
 
       const database = {
-        aeon: isRu 
+        aeon: isRu
           ? "[DATA_RETRIEVAL] Эоны — это высшие существа, воплощающие концепции Путей. Радиостанция Ахи считает их продвинутым ИИ вселенной. Нанук (Разрушение), Лань (Охота), IX (Небытие) — главные объекты наблюдения."
           : "[DATA_RETRIEVAL] Aeons are supreme beings embodying the concepts of Paths. Aha Radio Station views them as the universe's advanced AI. Nanook (Destruction), Lan (Hunt), IX (Nihility) are key subjects.",
         stellaron: isRu
@@ -1286,7 +1269,7 @@ export class AhaSDK {
 [LOCAL_AI] Подключение установлено. Базы данных ограничены.`;
         }
       }
-      
+
       if (cmd === 'exit') {
         this.terminalMode = 'normal';
         this.aiHistory = [];
@@ -1306,7 +1289,7 @@ export class AhaSDK {
 
       switch (cmd) {
         case 'help':
-          return lang === 'ru' 
+          return lang === 'ru'
             ? 'Доступные команды: help, version, status, echo [текст], gen [запрос], exit, clear, ping, date, time, calc [выражение], userinfo'
             : 'Available commands: help, version, status, echo [text], gen [prompt], exit, clear, ping, date, time, calc [expression], userinfo';
         case 'version':
@@ -1329,7 +1312,7 @@ export class AhaSDK {
           try {
             let expr = args.join('').toLowerCase();
             const allowedWords = ['sin', 'cos', 'tan', 'log', 'sqrt', 'pi', 'e', 'exp'];
-            
+
             expr = expr.replace(/[a-z]+/g, (match) => {
               if (allowedWords.includes(match)) {
                 return match === 'pi' || match === 'e' ? `Math.${match.toUpperCase()}` : `Math.${match}`;
@@ -1337,7 +1320,7 @@ export class AhaSDK {
               throw new Error('Invalid function');
             });
             expr = expr.replace(/\^/g, '**');
-            
+
             // eslint-disable-next-line no-new-func
             const result = new Function(`return ${expr}`)();
             return `${result}`;
@@ -1349,7 +1332,7 @@ export class AhaSDK {
         case 'clear':
           return 'CLEAR_TERMINAL';
         default:
-          return lang === 'ru' 
+          return lang === 'ru'
             ? `Неизвестная команда: ${cmd}. Введите 'help' для списка команд.`
             : `Unknown command: ${cmd}. Type 'help' for available commands.`;
       }
@@ -1459,7 +1442,7 @@ export class AhaSDK {
     generateAutoFixScript: (simulateConflict: boolean = false) => {
       const entries = AhaSDK.getInstance().registry.getRegistryEntries(simulateConflict);
       const conflicts = entries.filter(e => e.hasConflict || e.healthStatus === 'conflict');
-      
+
       if (conflicts.length === 0) {
         return {
           hasFixes: false,

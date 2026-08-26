@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Sparkles, Zap, RefreshCw, Star, Shield, Trophy, Dice5, History, 
-  Volume2, VolumeX, Flame, Award, HelpCircle, CheckCircle2, 
+import {
+  Sparkles, Zap, RefreshCw, Star, Shield, Trophy, Dice5, History,
+  Volume2, VolumeX, Flame, Award, HelpCircle, CheckCircle2,
   ChevronRight, Lock, Gift, Key, BookOpen, MessageSquare, Palette,
   Info, AlertCircle, ArrowRight, Eye, Play
 } from 'lucide-react';
@@ -46,7 +46,7 @@ export interface AhaQuest {
 }
 
 const WARP_POOL: WarpItem[] = [
-  // 5★ Characters
+
   {
     id: 'aha_aeon',
     name: { ru: 'Аха — Эон Радости', en: 'Aha — Aeon of Elation', by: 'Аха — Эон Радасці', de: 'Aha — Äon der Freude', fr: 'Aha — Éon de l’Allégresse', zh: '阿哈 — 欢愉星神' },
@@ -55,8 +55,8 @@ const WARP_POOL: WarpItem[] = [
     path: 'Elation',
     element: 'Quantum',
     elementColor: '#a855f7',
-    quote: { 
-      ru: '«Смех — единственное лекарство против вселенской скуки и оков судьбы!»', 
+    quote: {
+      ru: '«Смех — единственное лекарство против вселенской скуки и оков судьбы!»',
       en: '«Laughter is the only cure against universal boredom and the shackles of destiny!»',
       by: '«Смех — адзіныя лекі супраць сусветнай нуды і кайданоў лёсу!»',
       de: '«Lachen ist das einzige Heilmittel gegen universelle Langeweile!»',
@@ -83,8 +83,8 @@ const WARP_POOL: WarpItem[] = [
     path: 'Harmony',
     element: 'Quantum',
     elementColor: '#a855f7',
-    quote: { 
-      ru: '«Вся жизнь — грандиозный спектакль! Кому нужны унылые правила?»', 
+    quote: {
+      ru: '«Вся жизнь — грандиозный спектакль! Кому нужны унылые правила?»',
       en: '«All of life is a grand stage! Who cares about dull rules?»',
       by: '«Усё жыццё — грандыёзны спектакль! Каму патрэбныя правілы?»',
       de: '«Das ganze Leben ist ein großes Schauspiel!»',
@@ -111,8 +111,8 @@ const WARP_POOL: WarpItem[] = [
     path: 'Nihility',
     element: 'Wind',
     elementColor: '#10b981',
-    quote: { 
-      ru: '«Каждое воспоминание оставляет неизгладимый след в ткани звёзд...»', 
+    quote: {
+      ru: '«Каждое воспоминание оставляет неизгладимый след в ткани звёзд...»',
       en: '«Every memory weaves an indelible mark upon the tapestry of stars...»',
       by: '«Кожны ўспамін пакідае след у тканцы зорак...»',
       de: '«Jede Erinnerung hinterlässt Spuren im Sternenmeer...»',
@@ -139,8 +139,8 @@ const WARP_POOL: WarpItem[] = [
     path: 'Preservation',
     element: 'Imaginary',
     elementColor: '#eab308',
-    quote: { 
-      ru: '«Всё или ничего! Ставлю золотые фишки на мою абсолютную победу!»', 
+    quote: {
+      ru: '«Всё или ничего! Ставлю золотые фишки на мою абсолютную победу!»',
       en: '«All or nothing! Stacking all my chips upon destiny’s hand!»',
       by: '«Усё альбо нічога! Стаўлю фішкі на сваю перамогу!»',
       de: '«Alles oder nichts! Ich setze auf den ultimativen Sieg!»',
@@ -167,8 +167,8 @@ const WARP_POOL: WarpItem[] = [
     path: 'Nihility',
     element: 'Lightning',
     elementColor: '#8b5cf6',
-    quote: { 
-      ru: '«Слёзы багрового дождя смывают все бренные тени бытия...»', 
+    quote: {
+      ru: '«Слёзы багрового дождя смывают все бренные тени бытия...»',
       en: '«Crimson rain washes away all transient shadows of existence...»',
       by: '«Слёзы чырвонага дажджу змываюць усе цені быцця...»',
       de: '«Der rote Regen wäscht alle Schatten fort...»',
@@ -187,7 +187,7 @@ const WARP_POOL: WarpItem[] = [
     color: '#8b5cf6',
     iconSymbol: '⚡'
   },
-  // 4★ Characters
+
   {
     id: 'sampo',
     name: { ru: 'Сампо Коски', en: 'Sampo Koski', by: 'Сампа Коскі', de: 'Sampo', fr: 'Sampo', zh: '桑博' },
@@ -196,8 +196,8 @@ const WARP_POOL: WarpItem[] = [
     path: 'Nihility',
     element: 'Wind',
     elementColor: '#10b981',
-    quote: { 
-      ru: '«Эй, дружище! Для тебя у меня всегда особая космическая скидка!»', 
+    quote: {
+      ru: '«Эй, дружище! Для тебя у меня всегда особая космическая скидка!»',
       en: '«Hey buddy! Exclusive VIP discount just between friends!»',
       by: '«Гэй, дружа! Для цябе ў мяне заўсёды асаблівая зніжка!»',
       de: '«Hey Kumpel! Sonderangebot nur für dich!»',
@@ -218,8 +218,8 @@ const WARP_POOL: WarpItem[] = [
     path: 'Nihility',
     element: 'Fire',
     elementColor: '#f97316',
-    quote: { 
-      ru: '«Шоу с огненными факелами начинается! Жмите на колокольчик стрима!»', 
+    quote: {
+      ru: '«Шоу с огненными факелами начинается! Жмите на колокольчик стрима!»',
       en: '«Fire-juggling spectacle begins! Hit that follow button!»',
       by: '«Шоў з паходнямі пачынаецца! Падпісвайцеся на стрым!»',
       de: '«Die Show beginnt! Abonniert den Stream!»',
@@ -240,8 +240,8 @@ const WARP_POOL: WarpItem[] = [
     path: 'Abundance',
     element: 'Fire',
     elementColor: '#ef4444',
-    quote: { 
-      ru: '«Смешать каплю горечи со сладкой шипучкой... Идеальный напиток для грешников.»', 
+    quote: {
+      ru: '«Смешать каплю горечи со сладкой шипучкой... Идеальный напиток для грешников.»',
       en: '«A dash of bitterness with sweet soda... the perfect blend for dreamers.»',
       by: '«Змяшаць горыч з кропляй шыпучкі... Выдатны кактэйль.»',
       de: '«Ein bitter-süßer Cocktail für müde Seelen.»',
@@ -254,7 +254,7 @@ const WARP_POOL: WarpItem[] = [
     color: '#ef4444',
     iconSymbol: '🍸'
   },
-  // 3★ Light Cones
+
   {
     id: 'lc_3_1',
     name: { ru: 'Стрелы Астрала (3★)', en: 'Astral Arrows (3★)', by: 'Стрэлы Астралу (3★)', de: 'Astralpfeile (3★)', fr: 'Flèches Astrales (3★)', zh: '星界之箭 (3★)' },
@@ -287,17 +287,16 @@ const WARP_POOL: WarpItem[] = [
   }
 ];
 
-// Initial Quest Definitions
 const DEFAULT_QUESTS: AhaQuest[] = [
   {
     id: 'q_theories',
-    title: { 
-      ru: 'Изучить 3 теории Ахи', 
-      en: 'Read 3 Aha Theories', 
-      by: 'Вывучыць 3 тэорыі Ахі', 
-      de: 'Lies 3 Aha-Theorien', 
-      fr: 'Lire 3 théories d’Aha', 
-      zh: '阅读3篇阿哈理论' 
+    title: {
+      ru: 'Изучить 3 теории Ахи',
+      en: 'Read 3 Aha Theories',
+      by: 'Вывучыць 3 тэорыі Ахі',
+      de: 'Lies 3 Aha-Theorien',
+      fr: 'Lire 3 théories d’Aha',
+      zh: '阅读3篇阿哈理论'
     },
     description: {
       ru: 'Погрузитесь в космические теории заговоров Масок Недотёп.',
@@ -313,13 +312,13 @@ const DEFAULT_QUESTS: AhaQuest[] = [
   },
   {
     id: 'q_turbo',
-    title: { 
-      ru: 'Активировать режим AHA Turbo 6.0', 
-      en: 'Engage AHA Turbo 6.0 Engine', 
-      by: 'Актываваць рэжым AHA Turbo 6.0', 
-      de: 'Aktiviere AHA Turbo 6.0 Modus', 
-      fr: 'Activer le mode AHA Turbo 6.0', 
-      zh: '激活 AHA Turbo 6.0 极速引擎' 
+    title: {
+      ru: 'Активировать режим AHA Turbo 6.0',
+      en: 'Engage AHA Turbo 6.0 Engine',
+      by: 'Актываваць рэжым AHA Turbo 6.0',
+      de: 'Aktiviere AHA Turbo 6.0 Modus',
+      fr: 'Activer le mode AHA Turbo 6.0',
+      zh: '激活 AHA Turbo 6.0 极速引擎'
     },
     description: {
       ru: 'Включите аппаратное ускорение 120 FPS через виджет системы.',
@@ -335,13 +334,13 @@ const DEFAULT_QUESTS: AhaQuest[] = [
   },
   {
     id: 'q_relic',
-    title: { 
-      ru: 'Зароллить реликвию до +15 в Оракуле', 
-      en: 'Upgrade a Relic to +15 in Oracle', 
-      by: 'Пракачаць рэліквію да +15 у Аракуле', 
-      de: 'Verstärke ein Relikt auf +15', 
-      fr: 'Améliorer une relique à +15', 
-      zh: '在圣遗物占卜中强化至 +15' 
+    title: {
+      ru: 'Зароллить реликвию до +15 в Оракуле',
+      en: 'Upgrade a Relic to +15 in Oracle',
+      by: 'Пракачаць рэліквію да +15 у Аракуле',
+      de: 'Verstärke ein Relikt auf +15',
+      fr: 'Améliorer une relique à +15',
+      zh: '在圣遗物占卜中强化至 +15'
     },
     description: {
       ru: 'Испытайте рандом в Оракуле Реликвий и докачайте предмет до максимума.',
@@ -357,13 +356,13 @@ const DEFAULT_QUESTS: AhaQuest[] = [
   },
   {
     id: 'q_quiz',
-    title: { 
-      ru: 'Пройти Испытание Смеха Эона', 
-      en: 'Pass the Aeon’s Riddle Trial', 
-      by: 'Прайсці Выпрабаванне Смеху Эона', 
-      de: 'Bestehe die Prüfung der Freude', 
-      fr: 'Réussir l’Énigme de l’Allégresse', 
-      zh: '通过欢愉星神的智慧试炼' 
+    title: {
+      ru: 'Пройти Испытание Смеха Эона',
+      en: 'Pass the Aeon’s Riddle Trial',
+      by: 'Прайсці Выпрабаванне Смеху Эона',
+      de: 'Bestehe die Prüfung der Freude',
+      fr: 'Réussir l’Énigme de l’Allégresse',
+      zh: '通过欢愉星神的智慧试炼'
     },
     description: {
       ru: 'Ответьте на каверзный вопрос Недотёпы прямо во вкладке заданий.',
@@ -379,13 +378,13 @@ const DEFAULT_QUESTS: AhaQuest[] = [
   },
   {
     id: 'q_code',
-    title: { 
-      ru: 'Расшифровать Космический Промокод', 
-      en: 'Decode the Cosmic Secret Cipher', 
-      by: 'Расшыфраваць Касмічны Промакод', 
-      de: 'Entschlüssele den geheimen Code', 
-      fr: 'Décoder le Code Secret Astral', 
-      zh: '解密宇宙专属欢愉秘码' 
+    title: {
+      ru: 'Расшифровать Космический Промокод',
+      en: 'Decode the Cosmic Secret Cipher',
+      by: 'Расшыфраваць Касмічны Промакод',
+      de: 'Entschlüssele den geheimen Code',
+      fr: 'Décoder le Code Secret Astral',
+      zh: '解密宇宙专属欢愉秘码'
     },
     description: {
       ru: 'Введите секретный шифр «ELATION6» или «MASKED_FOOL» в поле расшифровки.',
@@ -401,13 +400,13 @@ const DEFAULT_QUESTS: AhaQuest[] = [
   },
   {
     id: 'q_warps',
-    title: { 
-      ru: 'Совершить 10 Астральных Варпов', 
-      en: 'Perform 10 Astral Warps', 
-      by: 'Здзейсніць 10 Астральных Варпаў', 
-      de: 'Führe 10 Astral-Warps durch', 
-      fr: 'Effectuer 10 Sauts Astraux', 
-      zh: '进行10次星际跃迁' 
+    title: {
+      ru: 'Совершить 10 Астральных Варпов',
+      en: 'Perform 10 Astral Warps',
+      by: 'Здзейсніць 10 Астральных Варпаў',
+      de: 'Führe 10 Astral-Warps durch',
+      fr: 'Effectuer 10 Sauts Astraux',
+      zh: '进行10次星际跃迁'
     },
     description: {
       ru: 'Крутите баннер и соберите свою команду героев Радости.',
@@ -423,7 +422,6 @@ const DEFAULT_QUESTS: AhaQuest[] = [
   }
 ];
 
-// Relic Types & Sub-stats
 interface RelicSubStat {
   name: string;
   value: number;
@@ -443,7 +441,6 @@ interface Relic {
 export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
   const t = translations[lang];
 
-  // Warp & Currency State (Starter Jades: 320 for first test, then earned purely via tasks!)
   const [jades, setJades] = useState(() => {
     return parseInt(safeStorage.getItem('aha_stellar_jades_v2') || '480', 10);
   });
@@ -464,13 +461,12 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
     }
   });
 
-  // Quests State
   const [quests, setQuests] = useState<AhaQuest[]>(() => {
     try {
       const saved = safeStorage.getItem('aha_warp_quests_v2');
       if (saved) {
         const parsed = JSON.parse(saved);
-        // Merge with defaults in case of new quests
+
         return DEFAULT_QUESTS.map(def => {
           const match = parsed.find((p: any) => p.id === def.id);
           return match ? { ...def, ...match } : def;
@@ -488,18 +484,16 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
   const [selectedCharDetail, setSelectedCharDetail] = useState<WarpItem | null>(null);
   const [soundMuted, setSoundMuted] = useState(soundEngine.getMuted());
 
-  // Quest Interactive states
   const [quizAnswered, setQuizAnswered] = useState<number | null>(null);
   const [quizError, setQuizError] = useState(false);
   const [inputCode, setInputCode] = useState('');
   const [codeSuccess, setCodeSuccess] = useState<string | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
 
-  // Relic Oracle State
   const [relic, setRelic] = useState<Relic>(() => generateNewRelic('body'));
   const [oracleComment, setOracleComment] = useState<string>(
-    lang === 'ru' 
-      ? '🎭 Аха наблюдает за твоими реликвиями! Посмотрим, упадет ли всё в плоскую защиту...' 
+    lang === 'ru'
+      ? '🎭 Аха наблюдает за твоими реликвиями! Посмотрим, упадет ли всё в плоскую защиту...'
       : '🎭 Aha is watching your relic rolls! Let’s see if it all goes into flat DEF...'
   );
 
@@ -539,12 +533,10 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
     };
   }
 
-  // Count ready-to-claim quests
   const readyQuestsCount = useMemo(() => {
     return quests.filter(q => q.progress >= q.target && !q.claimed).length;
   }, [quests]);
 
-  // Persist State
   useEffect(() => {
     safeStorage.setItem('aha_stellar_jades_v2', jades.toString());
     safeStorage.setItem('aha_pity_5', pity5.toString());
@@ -554,7 +546,6 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
     safeStorage.setItem('aha_warp_quests_v2', JSON.stringify(quests));
   }, [jades, pity5, pity4, totalWarps, warpHistory, quests]);
 
-  // Track Turbo mode quest automatically
   useEffect(() => {
     if (turboEngine.isTurboActive()) {
       updateQuestProgress('q_turbo', 1);
@@ -577,7 +568,6 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
     soundEngine.setMuted(next);
   };
 
-  // Claim Quest Reward Handler
   const handleClaimQuest = (quest: AhaQuest) => {
     if (quest.progress < quest.target || quest.claimed) return;
 
@@ -593,8 +583,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
     }));
 
     window.dispatchEvent(new CustomEvent('aha_toast', {
-      detail: lang === 'ru' 
-        ? `🎁 +${quest.reward} Звёздного Нефрита получено за задание «${quest.title[lang] || quest.title.ru}»!` 
+      detail: lang === 'ru'
+        ? `🎁 +${quest.reward} Звёздного Нефрита получено за задание «${quest.title[lang] || quest.title.ru}»!`
         : `🎁 +${quest.reward} Stellar Jades earned from quest «${quest.title[lang] || quest.title.en}»!`
     }));
   };
@@ -636,8 +626,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
     if (jades < cost) {
       soundEngine.playClick();
       window.dispatchEvent(new CustomEvent('aha_toast', {
-        detail: lang === 'ru' 
-          ? `❌ Недостаточно Звёздного Нефрита (${jades}/${cost})! Выполняйте задания во вкладке «Задания Эона»!` 
+        detail: lang === 'ru'
+          ? `❌ Недостаточно Звёздного Нефрита (${jades}/${cost})! Выполняйте задания во вкладке «Задания Эона»!`
           : `❌ Not enough Stellar Jades (${jades}/${cost})! Complete quests in the «Aeon Quests» tab!`
       }));
       setActiveTab('quests');
@@ -803,8 +793,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
           </h2>
 
           <p className="text-xs sm:text-sm text-gray-300 max-w-2xl mt-1.5 leading-relaxed">
-            {lang === 'ru' 
-              ? 'Крутки не даются даром! Выполняйте космические испытания Недотёп, зарабатывайте Звёздный Нефрит и выбивайте 5★ персонажей с честной системой гаранта.' 
+            {lang === 'ru'
+              ? 'Крутки не даются даром! Выполняйте космические испытания Недотёп, зарабатывайте Звёздный Нефрит и выбивайте 5★ персонажей с честной системой гаранта.'
               : 'Jades are earned through merit! Complete Fool quests, earn Stellar Jades, and pull legendary 5★ characters with authentic pity guarantees.'}
           </p>
         </div>
@@ -833,8 +823,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
               setActiveTab('quests');
             }}
             className={`px-4 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all active:scale-95 cursor-pointer shadow-lg relative ${
-              readyQuestsCount > 0 
-                ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black shadow-orange-500/30' 
+              readyQuestsCount > 0
+                ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black shadow-orange-500/30'
                 : 'bg-[#251c35] hover:bg-[#342749] text-gray-200 border border-[#ff4d4d]/40'
             }`}
           >
@@ -867,8 +857,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
         <button
           onClick={() => { setActiveTab('warp'); soundEngine.playClick(); }}
           className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'warp' 
-              ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/25' 
+            activeTab === 'warp'
+              ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/25'
               : 'bg-[#1f172e] text-gray-400 hover:text-white border border-[#3d2b4f]'
           }`}
         >
@@ -879,8 +869,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
         <button
           onClick={() => { setActiveTab('quests'); soundEngine.playClick(); }}
           className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 cursor-pointer relative ${
-            activeTab === 'quests' 
-              ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/25' 
+            activeTab === 'quests'
+              ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/25'
               : 'bg-[#1f172e] text-gray-400 hover:text-white border border-[#3d2b4f]'
           }`}
         >
@@ -896,8 +886,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
         <button
           onClick={() => { setActiveTab('relic'); soundEngine.playClick(); }}
           className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'relic' 
-              ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/25' 
+            activeTab === 'relic'
+              ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/25'
               : 'bg-[#1f172e] text-gray-400 hover:text-white border border-[#3d2b4f]'
           }`}
         >
@@ -908,8 +898,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
         <button
           onClick={() => { setActiveTab('history'); soundEngine.playClick(); }}
           className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'history' 
-              ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/25' 
+            activeTab === 'history'
+              ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/25'
               : 'bg-[#1f172e] text-gray-400 hover:text-white border border-[#3d2b4f]'
           }`}
         >
@@ -939,8 +929,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                   🎭 {lang === 'ru' ? 'Смех Сквозь Звёзды: Аха & Искорка' : 'Laughter Across Stars: Aha & Sparkle'}
                 </h3>
                 <p className="text-xs sm:text-sm text-gray-300 mt-1 max-w-xl leading-relaxed">
-                  {lang === 'ru' 
-                    ? 'Повышенный шанс получения легендарных 5★ персонажей Пути Радости и Гармонии! 1 крутка = 160 ✦' 
+                  {lang === 'ru'
+                    ? 'Повышенный шанс получения легендарных 5★ персонажей Пути Радости и Гармонии! 1 крутка = 160 ✦'
                     : 'Drastically increased drop rates for 5★ Aha & 5★ Sparkle! 1 Warp = 160 ✦'}
                 </p>
               </div>
@@ -1017,8 +1007,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
               <div className="text-xs text-gray-400 flex items-center gap-2">
                 <Info size={14} className="text-cyan-400" />
                 <span>
-                  {lang === 'ru' 
-                    ? 'Закончился нефрит? Перейдите во вкладку «Задания Эона»!' 
+                  {lang === 'ru'
+                    ? 'Закончился нефрит? Перейдите во вкладку «Задания Эона»!'
                     : 'Out of jades? Head over to the «Aeon Quests» tab!'}
                 </span>
               </div>
@@ -1070,8 +1060,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                 📜 {lang === 'ru' ? 'Задания и Испытания Эона Радости' : 'Aeon of Elation Quests & Trials'}
               </h3>
               <p className="text-xs sm:text-sm text-gray-300 mt-1 max-w-xl">
-                {lang === 'ru' 
-                  ? 'Выполняйте интерактивные задачи, решайте загадки Ахи и получайте Звёздный Нефрит для круток!' 
+                {lang === 'ru'
+                  ? 'Выполняйте интерактивные задачи, решайте загадки Ахи и получайте Звёздный Нефрит для круток!'
                   : 'Complete interactive missions, solve Aha’s riddles, and claim Stellar Jades for warps!'}
               </p>
             </div>
@@ -1096,10 +1086,10 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                 <div
                   key={quest.id}
                   className={`p-5 rounded-2xl border-2 transition-all flex flex-col justify-between gap-4 ${
-                    isDone 
-                      ? 'bg-[#15101e]/60 border-[#3d2b4f] opacity-75' 
-                      : isReady 
-                      ? 'bg-gradient-to-r from-[#2a1b38] to-[#1d122b] border-amber-400 shadow-lg shadow-amber-500/10' 
+                    isDone
+                      ? 'bg-[#15101e]/60 border-[#3d2b4f] opacity-75'
+                      : isReady
+                      ? 'bg-gradient-to-r from-[#2a1b38] to-[#1d122b] border-amber-400 shadow-lg shadow-amber-500/10'
                       : 'bg-[#1f172e] border-[#3d2b4f]'
                   }`}
                 >
@@ -1107,10 +1097,10 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                          isDone 
-                            ? 'bg-emerald-500/20 text-emerald-400' 
-                            : isReady 
-                            ? 'bg-amber-500 text-black shadow-md' 
+                          isDone
+                            ? 'bg-emerald-500/20 text-emerald-400'
+                            : isReady
+                            ? 'bg-amber-500 text-black shadow-md'
                             : 'bg-[#251c35] text-gray-300'
                         }`}>
                           {quest.icon === 'BookOpen' && <BookOpen size={20} />}
@@ -1143,12 +1133,12 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
 
                     {/* Progress Bar */}
                     <div className="mt-3 w-full bg-black/40 h-2 rounded-full overflow-hidden border border-[#3d2b4f]/40">
-                      <div 
+                      <div
                         className={`h-full transition-all duration-500 ${
-                          isDone 
-                            ? 'bg-emerald-500' 
-                            : isReady 
-                            ? 'bg-amber-400' 
+                          isDone
+                            ? 'bg-emerald-500'
+                            : isReady
+                            ? 'bg-amber-400'
                             : 'bg-cyan-500'
                         }`}
                         style={{ width: `${Math.min(100, (quest.progress / quest.target) * 100)}%` }}
@@ -1159,10 +1149,10 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                   {/* Actions Area */}
                   <div className="flex items-center justify-between pt-2 border-t border-[#3d2b4f]/40">
                     <span className="text-[11px] text-gray-400 font-mono">
-                      {isDone 
-                        ? '✅ ' + (lang === 'ru' ? 'Награда получена' : 'Reward Claimed') 
-                        : isReady 
-                        ? '🎁 ' + (lang === 'ru' ? 'Готово к сбору!' : 'Ready to collect!') 
+                      {isDone
+                        ? '✅ ' + (lang === 'ru' ? 'Награда получена' : 'Reward Claimed')
+                        : isReady
+                        ? '🎁 ' + (lang === 'ru' ? 'Готово к сбору!' : 'Ready to collect!')
                         : (lang === 'ru' ? 'В процессе...' : 'In progress...')}
                     </span>
 
@@ -1260,9 +1250,9 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                     key={opt.idx}
                     onClick={() => handleAnswerQuiz(opt.idx)}
                     className={`w-full p-3 rounded-xl text-xs font-bold text-left transition-all border cursor-pointer ${
-                      quizAnswered === opt.idx 
-                        ? opt.idx === 1 
-                          ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' 
+                      quizAnswered === opt.idx
+                        ? opt.idx === 1
+                          ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
                           : 'bg-red-500/20 border-red-500 text-red-300'
                         : 'bg-[#15101e] hover:bg-[#251c35] border-[#3d2b4f] text-gray-300'
                     }`}
@@ -1288,8 +1278,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
               </div>
 
               <p className="text-xs sm:text-sm text-gray-200 leading-relaxed">
-                {lang === 'ru' 
-                  ? 'Введите скрытый пароль «ELATION6» или «MASKED_FOOL», чтобы разблокировать +640 Нефрита за задание!' 
+                {lang === 'ru'
+                  ? 'Введите скрытый пароль «ELATION6» или «MASKED_FOOL», чтобы разблокировать +640 Нефрита за задание!'
                   : 'Enter the hidden cipher «ELATION6» or «MASKED_FOOL» to unlock +640 Stellar Jades!'}
               </p>
 
@@ -1352,8 +1342,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                     setRelic(generateNewRelic(slot.id));
                   }}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    relic.type === slot.id 
-                      ? 'bg-[#ff4d4d] text-[#15101e] shadow-md' 
+                    relic.type === slot.id
+                      ? 'bg-[#ff4d4d] text-[#15101e] shadow-md'
                       : 'bg-[#15101e] text-gray-400 hover:text-white border border-[#3d2b4f]'
                   }`}
                 >
@@ -1396,11 +1386,11 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                   {lang === 'ru' ? 'Дополнительные характеристики (Sub-stats):' : 'Sub-stats:'}
                 </div>
                 {relic.subStats.map((sub, idx) => (
-                  <div 
-                    key={idx} 
+                  <div
+                    key={idx}
                     className={`p-3.5 rounded-xl border flex items-center justify-between transition-all ${
-                      sub.rolls > 0 
-                        ? 'bg-[#ff4d4d]/10 border-[#ff4d4d]/40 text-white' 
+                      sub.rolls > 0
+                        ? 'bg-[#ff4d4d]/10 border-[#ff4d4d]/40 text-white'
                         : 'bg-[#15101e]/60 border-[#3d2b4f] text-gray-300'
                     }`}
                   >
@@ -1514,13 +1504,13 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
             ) : (
               <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
                 {warpHistory.map((item, idx) => (
-                  <div 
+                  <div
                     key={idx}
                     className={`p-3.5 rounded-xl border flex items-center justify-between text-xs sm:text-sm ${
-                      item.rarity === 5 
-                        ? 'bg-yellow-500/10 border-yellow-500/40 text-yellow-300 font-bold' 
-                        : item.rarity === 4 
-                        ? 'bg-purple-500/10 border-purple-500/40 text-purple-300' 
+                      item.rarity === 5
+                        ? 'bg-yellow-500/10 border-yellow-500/40 text-yellow-300 font-bold'
+                        : item.rarity === 4
+                        ? 'bg-purple-500/10 border-purple-500/40 text-purple-300'
                         : 'bg-[#15101e]/60 border-[#3d2b4f] text-gray-400'
                     }`}
                   >
@@ -1640,10 +1630,10 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ delay: idx * 0.06 }}
                     className={`p-4 rounded-2xl border-2 flex flex-col items-center text-center relative ${
-                      pull.rarity === 5 
-                        ? 'bg-gradient-to-b from-yellow-500/25 via-amber-950/40 to-black/60 border-yellow-400 shadow-xl shadow-yellow-500/30' 
-                        : pull.rarity === 4 
-                        ? 'bg-purple-950/40 border-purple-500/60 text-purple-200' 
+                      pull.rarity === 5
+                        ? 'bg-gradient-to-b from-yellow-500/25 via-amber-950/40 to-black/60 border-yellow-400 shadow-xl shadow-yellow-500/30'
+                        : pull.rarity === 4
+                        ? 'bg-purple-950/40 border-purple-500/60 text-purple-200'
                         : 'bg-[#15101e] border-[#3d2b4f] text-gray-300'
                     }`}
                   >

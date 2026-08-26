@@ -26,14 +26,12 @@ export const CyberChatWorkspace: React.FC<CyberChatWorkspaceProps> = ({
   const { user } = useAuth();
   const t = translations[lang] as any;
 
-  // Active selected chat state
   const [selectedChat, setSelectedChat] = useState<{
     uid: string;
     displayName: string;
     photoURL?: string;
   } | null>(null);
 
-  // Sync with App-level activeChat
   useEffect(() => {
     if (activeChatFromApp) {
       setSelectedChat({
@@ -44,7 +42,6 @@ export const CyberChatWorkspace: React.FC<CyberChatWorkspaceProps> = ({
     }
   }, [activeChatFromApp]);
 
-  // Global Community Radio Room configuration
   const GLOBAL_RADIO_ROOM = useMemo(
     () => ({
       uid: 'group_ahi_radio_room',
@@ -54,7 +51,6 @@ export const CyberChatWorkspace: React.FC<CyberChatWorkspaceProps> = ({
     [lang]
   );
 
-  // Ensure global radio chat document exists in Firestore
   useEffect(() => {
     const initRadioRoom = async () => {
       if (!user) return;
@@ -93,7 +89,7 @@ export const CyberChatWorkspace: React.FC<CyberChatWorkspaceProps> = ({
 
   return (
     <div className="w-full max-w-7xl mx-auto h-[calc(100vh-140px)] min-h-[600px] glass-island border border-white/15 rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row relative">
-      {/* Left Sidebar Pane: Chats List */}
+
       <div
         className={`w-full md:w-[360px] lg:w-[400px] glass-panel border-r border-white/10 flex flex-col shrink-0 h-full ${
           selectedChat ? 'hidden md:flex' : 'flex'

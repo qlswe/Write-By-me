@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  ShieldCheck, Search, Filter, ShieldAlert, UserX, UserCheck, 
-  Trash2, FileText, Video, MessageSquare, Database, Ban, Shield, 
+import {
+  ShieldCheck, Search, Filter, ShieldAlert, UserX, UserCheck,
+  Trash2, FileText, Video, MessageSquare, Database, Ban, Shield,
   Clock, Download, RefreshCw, X, AlertCircle, ChevronLeft, ChevronRight, User, Printer, FileSpreadsheet
 } from 'lucide-react';
 import { collection, onSnapshot, query, orderBy, limit, deleteDoc, doc, writeBatch, getDocs } from 'firebase/firestore';
@@ -60,7 +60,6 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
     return () => unsubscribe();
   }, [user, role, authLoading]);
 
-  // Filter by time range
   const timeFilteredLogs = useMemo(() => {
     if (timeRange === 'all') return logs;
     const now = Date.now();
@@ -80,7 +79,6 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
     });
   }, [logs, timeRange]);
 
-  // Filter by search query and category
   const filteredLogs = useMemo(() => {
     return timeFilteredLogs.filter(log => {
       const term = searchQuery.toLowerCase();
@@ -99,7 +97,6 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
     });
   }, [timeFilteredLogs, searchQuery, categoryFilter]);
 
-  // Metrics summary
   const stats = useMemo(() => {
     const total = logs.length;
     const userActions = logs.filter(l => l.actionType === 'user_management').length;
@@ -110,7 +107,6 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
     return { total, userActions, contentActions, systemActions, uniqueAdmins };
   }, [logs]);
 
-  // Pagination
   const totalPages = Math.ceil(filteredLogs.length / logsPerPage) || 1;
   const paginatedLogs = useMemo(() => {
     const start = (currentPage - 1) * logsPerPage;
@@ -120,14 +116,14 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
   const exportToCSV = () => {
     if (filteredLogs.length === 0) return;
     const headers = [
-      'ID записи', 
-      'Дата и Время UTC', 
-      'Имя Администратора', 
-      'Email Администратора', 
-      'Код Действия', 
-      'Категория', 
-      'Целевой объект', 
-      'ID объекта', 
+      'ID записи',
+      'Дата и Время UTC',
+      'Имя Администратора',
+      'Email Администратора',
+      'Код Действия',
+      'Категория',
+      'Целевой объект',
+      'ID объекта',
       'Детали / Подробности'
     ];
 
@@ -298,8 +294,8 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
     <div className="space-y-6">
       {/* Top Overview Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-[#15101e] border border-[#3d2b4f]/40 rounded-2xl p-4 flex flex-col gap-1 shadow-lg relative overflow-hidden group hover:border-[#a855f7]/40 transition-all">
-          <div className="flex items-center justify-between text-gray-400 text-xs font-bold uppercase tracking-wider">
+        <div className="glass-island border border-white/20 rounded-3xl p-5 flex flex-col gap-1 shadow-2xl relative overflow-hidden group hover:border-[#a855f7]/60 transition-all">
+          <div className="flex items-center justify-between text-gray-300 text-xs font-bold uppercase tracking-wider">
             <span>{lang === 'ru' ? 'Всего Записей' : 'Total Audit Logs'}</span>
             <ShieldCheck size={18} className="text-[#a855f7]" />
           </div>
@@ -311,8 +307,8 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
           </div>
         </div>
 
-        <div className="bg-[#15101e] border border-[#3d2b4f]/40 rounded-2xl p-4 flex flex-col gap-1 shadow-lg relative overflow-hidden group hover:border-red-500/40 transition-all">
-          <div className="flex items-center justify-between text-gray-400 text-xs font-bold uppercase tracking-wider">
+        <div className="glass-island border border-white/20 rounded-3xl p-5 flex flex-col gap-1 shadow-2xl relative overflow-hidden group hover:border-red-500/60 transition-all">
+          <div className="flex items-center justify-between text-gray-300 text-xs font-bold uppercase tracking-wider">
             <span>{lang === 'ru' ? 'Юзер-Менеджмент' : 'User Mgmt'}</span>
             <UserX size={18} className="text-red-400" />
           </div>
@@ -324,8 +320,8 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
           </div>
         </div>
 
-        <div className="bg-[#15101e] border border-[#3d2b4f]/40 rounded-2xl p-4 flex flex-col gap-1 shadow-lg relative overflow-hidden group hover:border-amber-500/40 transition-all">
-          <div className="flex items-center justify-between text-gray-400 text-xs font-bold uppercase tracking-wider">
+        <div className="glass-island border border-white/20 rounded-3xl p-5 flex flex-col gap-1 shadow-2xl relative overflow-hidden group hover:border-amber-500/60 transition-all">
+          <div className="flex items-center justify-between text-gray-300 text-xs font-bold uppercase tracking-wider">
             <span>{lang === 'ru' ? 'Управление Контентом' : 'Content Mgmt'}</span>
             <FileText size={18} className="text-amber-400" />
           </div>
@@ -337,8 +333,8 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
           </div>
         </div>
 
-        <div className="bg-[#15101e] border border-[#3d2b4f]/40 rounded-2xl p-4 flex flex-col gap-1 shadow-lg relative overflow-hidden group hover:border-[#00f0ff]/40 transition-all">
-          <div className="flex items-center justify-between text-gray-400 text-xs font-bold uppercase tracking-wider">
+        <div className="glass-island border border-white/20 rounded-3xl p-5 flex flex-col gap-1 shadow-2xl relative overflow-hidden group hover:border-[#00f0ff]/60 transition-all">
+          <div className="flex items-center justify-between text-gray-300 text-xs font-bold uppercase tracking-wider">
             <span>{lang === 'ru' ? 'Администраторы' : 'Active Admins'}</span>
             <Shield size={18} className="text-[#00f0ff]" />
           </div>
@@ -352,20 +348,20 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-[#15101e] border border-[#3d2b4f]/50 rounded-2xl p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 shadow-xl">
+      <div className="glass-island border border-white/20 rounded-full p-3.5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 shadow-xl">
         <div className="flex-1 relative">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={lang === 'ru' ? 'Поиск по администратору, действию, цели или деталям...' : 'Search by admin, action, target or details...'}
-            className="w-full pl-10 pr-4 py-2.5 bg-[#0b0813] border border-[#3d2b4f]/60 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#a855f7] transition-colors"
+            className="w-full pl-11 pr-8 py-2.5 glass-island border border-white/15 rounded-full text-xs text-white placeholder-gray-400 focus:outline-none focus:border-[#a855f7] transition-all shadow-inner"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
             >
               <X size={14} />
             </button>
@@ -374,43 +370,43 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
 
         {/* Category Filters */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center bg-[#0b0813] p-1 rounded-xl border border-[#3d2b4f]/60">
+          <div className="flex items-center glass-island p-1 rounded-full border border-white/15 shadow-inner">
             <button
               onClick={() => setCategoryFilter('all')}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all ${
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all ${
                 categoryFilter === 'all'
-                  ? 'bg-[#a855f7] text-white'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-md font-black'
+                  : 'text-gray-300 hover:text-white hover:bg-white/10'
               }`}
             >
               {lang === 'ru' ? 'Все' : 'All'}
             </button>
             <button
               onClick={() => setCategoryFilter('user_management')}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all ${
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all ${
                 categoryFilter === 'user_management'
-                  ? 'bg-red-500 text-white'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-red-500 text-white shadow-md font-black'
+                  : 'text-gray-300 hover:text-white hover:bg-white/10'
               }`}
             >
               {lang === 'ru' ? '👥 Юзеры' : 'Users'}
             </button>
             <button
               onClick={() => setCategoryFilter('content_management')}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all ${
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all ${
                 categoryFilter === 'content_management'
-                  ? 'bg-amber-500 text-white'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-amber-500 text-white shadow-md font-black'
+                  : 'text-gray-300 hover:text-white hover:bg-white/10'
               }`}
             >
               {lang === 'ru' ? '📝 Контент' : 'Content'}
             </button>
             <button
               onClick={() => setCategoryFilter('system')}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all ${
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all ${
                 categoryFilter === 'system'
-                  ? 'bg-fuchsia-500 text-white'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-fuchsia-500 text-white shadow-md font-black'
+                  : 'text-gray-300 hover:text-white hover:bg-white/10'
               }`}
             >
               {lang === 'ru' ? '⚙️ Система' : 'System'}
@@ -422,7 +418,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
             <CustomSelect
               value={timeRange}
               onChange={(val: any) => setTimeRange(val)}
-              className="!bg-[#0b0813] !border-[#3d2b4f]/60 !rounded-xl !px-3 !py-2 !text-xs !font-bold !text-gray-300"
+              className="!glass-island !border-white/20 !rounded-full !px-3.5 !py-2 !text-xs !font-bold !text-gray-200"
               options={[
                 { value: 'all', label: lang === 'ru' ? 'За все время' : 'All time' },
                 { value: '24h', label: lang === 'ru' ? 'За 24 часа' : 'Last 24 hours' },
@@ -436,7 +432,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
           <button
             onClick={exportToCSV}
             disabled={filteredLogs.length === 0}
-            className="flex items-center gap-1.5 bg-[#251c35] hover:bg-[#3d2b4f] disabled:opacity-40 text-white text-xs font-bold px-3 py-2 rounded-xl border border-[#3d2b4f] transition-all cursor-pointer"
+            className="flex items-center gap-1.5 rounded-full glass-island hover:bg-white/10 disabled:opacity-40 text-white text-xs font-bold px-4 py-2 border border-white/20 transition-all cursor-pointer shadow-md"
             title={lang === 'ru' ? 'Экспорт истории действий в CSV' : 'Export audit log to CSV'}
           >
             <FileSpreadsheet size={14} className="text-[#00f0ff]" />
@@ -447,7 +443,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
           <button
             onClick={triggerPrintAuditLogs}
             disabled={filteredLogs.length === 0}
-            className="flex items-center gap-1.5 bg-[#251c35] hover:bg-[#a855f7] disabled:opacity-40 text-white text-xs font-bold px-3 py-2 rounded-xl border border-[#3d2b4f] transition-all cursor-pointer"
+            className="flex items-center gap-1.5 rounded-full glass-island hover:bg-[#a855f7] disabled:opacity-40 text-white text-xs font-bold px-4 py-2 border border-white/20 transition-all cursor-pointer shadow-md"
             title={lang === 'ru' ? 'Печать журнала' : 'Print audit logs'}
           >
             <Printer size={14} className="text-[#a855f7]" />
@@ -457,14 +453,14 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
       </div>
 
       {/* Audit Log Table / List */}
-      <div className="bg-[#15101e] border border-[#3d2b4f]/40 rounded-3xl overflow-hidden shadow-2xl">
-        <div className="p-4 border-b border-[#3d2b4f]/40 bg-[#0d0b14]/50 flex items-center justify-between">
+      <div className="glass-island border border-white/20 rounded-3xl overflow-hidden shadow-2xl">
+        <div className="p-4 border-b border-white/10 bg-white/5 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldAlert size={18} className="text-[#a855f7]" />
             <h3 className="text-white font-black text-sm uppercase tracking-wider">
               {lang === 'ru' ? 'История Критических Действий' : 'Critical Action Audit History'}
             </h3>
-            <span className="bg-[#3d2b4f]/50 text-gray-400 text-xs px-2.5 py-0.5 rounded-full font-bold">
+            <span className="glass-island border border-white/15 text-gray-300 text-xs px-2.5 py-0.5 rounded-full font-bold">
               {filteredLogs.length}
             </span>
           </div>
@@ -472,41 +468,41 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
 
         {paginatedLogs.length === 0 ? (
           <div className="py-20 flex flex-col items-center justify-center text-center px-4">
-            <ShieldCheck size={48} className="text-gray-600 mb-3" />
+            <ShieldCheck size={48} className="text-gray-500 mb-3" />
             <p className="text-white font-bold text-base">
               {lang === 'ru' ? 'Записи действий не найдены' : 'No admin audit logs found'}
             </p>
             <p className="text-gray-400 text-xs mt-1 max-w-sm">
-              {searchQuery || categoryFilter !== 'all' 
+              {searchQuery || categoryFilter !== 'all'
                 ? (lang === 'ru' ? 'Попробуйте изменить параметры поиска или фильтры.' : 'Try adjusting your search criteria or category filters.')
                 : (lang === 'ru' ? 'Все действия администраторов будут отображаться здесь в реальном времени.' : 'All administrator actions will be logged here in real-time.')}
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#3d2b4f]/30 overflow-x-auto">
+          <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-gray-300">
-              <thead className="bg-[#0e0b16] text-[10px] uppercase tracking-wider font-black text-gray-400 border-b border-[#3d2b4f]/30">
+              <thead className="bg-white/5 text-[10px] uppercase tracking-wider font-black text-gray-300 border-b border-white/10">
                 <tr>
-                  <th className="py-3 px-4">{lang === 'ru' ? 'Время' : 'Timestamp'}</th>
-                  <th className="py-3 px-4">{lang === 'ru' ? 'Администратор' : 'Admin'}</th>
-                  <th className="py-3 px-4">{lang === 'ru' ? 'Тип Действия' : 'Action'}</th>
-                  <th className="py-3 px-4">{lang === 'ru' ? 'Цель / Объект' : 'Target'}</th>
-                  <th className="py-3 px-4">{lang === 'ru' ? 'Подробности' : 'Details'}</th>
+                  <th className="py-3.5 px-4">{lang === 'ru' ? 'Время' : 'Timestamp'}</th>
+                  <th className="py-3.5 px-4">{lang === 'ru' ? 'Администратор' : 'Admin'}</th>
+                  <th className="py-3.5 px-4">{lang === 'ru' ? 'Тип Действия' : 'Action'}</th>
+                  <th className="py-3.5 px-4">{lang === 'ru' ? 'Цель / Объект' : 'Target'}</th>
+                  <th className="py-3.5 px-4">{lang === 'ru' ? 'Подробности' : 'Details'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#3d2b4f]/20 font-medium">
+              <tbody className="divide-y divide-white/5 font-medium">
                 {paginatedLogs.map((log) => {
                   const badge = getActionBadge(log.action);
                   const BadgeIcon = badge.icon;
 
                   return (
-                    <tr 
-                      key={log.id} 
+                    <tr
+                      key={log.id}
                       onClick={() => setSelectedLog(log)}
-                      className="hover:bg-[#251c35]/50 transition-colors cursor-pointer group"
+                      className="hover:bg-white/10 transition-colors cursor-pointer group"
                     >
                       {/* Timestamp */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-gray-400 font-mono text-[11px]">
+                      <td className="py-3.5 px-4 whitespace-nowrap text-gray-300 font-mono text-[11px]">
                         <div className="flex items-center gap-1.5">
                           <Clock size={13} className="text-[#a855f7] shrink-0" />
                           <span>{formatTimestamp(log.timestamp)}</span>
@@ -516,7 +512,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
                       {/* Admin Info */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full bg-[#3d2b4f] flex items-center justify-center text-[10px] font-black text-white shrink-0 uppercase">
+                          <div className="w-6 h-6 rounded-full glass-island border border-white/20 flex items-center justify-center text-[10px] font-black text-white shrink-0 uppercase">
                             {log.adminName ? log.adminName.charAt(0) : 'A'}
                           </div>
                           <div className="flex flex-col">
@@ -532,7 +528,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
 
                       {/* Action Badge */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider ${badge.bg}`}>
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-black uppercase tracking-wider ${badge.bg}`}>
                           <BadgeIcon size={12} />
                           {badge.label}
                         </span>
@@ -546,7 +542,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
                               {log.targetName || log.targetId}
                             </span>
                             {log.targetId && log.targetName && (
-                              <span className="text-[9px] text-gray-500 font-mono truncate">
+                              <span className="text-[9px] text-gray-400 font-mono truncate">
                                 ID: {log.targetId}
                               </span>
                             )}
@@ -572,7 +568,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
 
         {/* Pagination Footer */}
         {totalPages > 1 && (
-          <div className="p-4 border-t border-[#3d2b4f]/30 bg-[#0d0b14]/50 flex items-center justify-between text-xs text-gray-400">
+          <div className="p-4 border-t border-white/10 bg-white/5 flex items-center justify-between text-xs text-gray-300">
             <div>
               {lang === 'ru' ? 'Страница' : 'Page'} <span className="font-bold text-white">{currentPage}</span> {lang === 'ru' ? 'из' : 'of'} <span className="font-bold text-white">{totalPages}</span>
             </div>
@@ -580,14 +576,14 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
               <button
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                className="p-1.5 rounded-lg bg-[#251c35] hover:bg-[#3d2b4f] disabled:opacity-30 text-white transition-all cursor-pointer"
+                className="p-2 rounded-full glass-island border border-white/20 hover:border-[#a855f7] disabled:opacity-30 text-white transition-all cursor-pointer"
               >
                 <ChevronLeft size={16} />
               </button>
               <button
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                className="p-1.5 rounded-lg bg-[#251c35] hover:bg-[#3d2b4f] disabled:opacity-30 text-white transition-all cursor-pointer"
+                className="p-2 rounded-full glass-island border border-white/20 hover:border-[#a855f7] disabled:opacity-30 text-white transition-all cursor-pointer"
               >
                 <ChevronRight size={16} />
               </button>
@@ -599,7 +595,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
       {/* Selected Log Detail Modal */}
       <AnimatePresence>
         {selectedLog && (
-          <div 
+          <div
             className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
             onClick={() => setSelectedLog(null)}
           >
@@ -607,18 +603,18 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="bg-[#15101e] border border-[#3d2b4f] rounded-3xl p-6 w-full max-w-lg shadow-[0_0_50px_rgba(0,0,0,0.8)] relative space-y-5"
+              className="glass-island border border-white/25 rounded-3xl p-6 w-full max-w-lg shadow-[0_0_50px_rgba(0,0,0,0.8)] relative space-y-5 bg-[#160f22]/95"
               onClick={(e) => e.stopPropagation()}
             >
               <button
                 onClick={() => setSelectedLog(null)}
-                className="absolute right-4 top-4 text-gray-400 hover:text-white p-2 rounded-full hover:bg-[#251c35] transition-colors"
+                className="absolute right-4 top-4 text-gray-400 hover:text-white p-2 rounded-full glass-island border border-white/20 hover:bg-[#ff4d4d] hover:border-[#ff4d4d] transition-colors"
               >
                 <X size={18} />
               </button>
 
-              <div className="flex items-center gap-3 border-b border-[#3d2b4f]/50 pb-4">
-                <div className="p-3 rounded-2xl bg-[#a855f7]/20 border border-[#a855f7]/30 text-[#a855f7]">
+              <div className="flex items-center gap-3 border-b border-white/10 pb-4">
+                <div className="w-12 h-12 rounded-full glass-island border border-[#a855f7]/40 text-[#a855f7] flex items-center justify-center shadow-[0_0_15px_rgba(168,85,247,0.3)]">
                   <ShieldCheck size={24} />
                 </div>
                 <div>
@@ -632,12 +628,12 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
               </div>
 
               <div className="space-y-3 text-xs">
-                <div className="bg-[#0b0813] p-3 rounded-xl border border-[#3d2b4f]/40 flex justify-between items-center">
+                <div className="glass-island p-3.5 rounded-2xl border border-white/15 flex justify-between items-center">
                   <span className="text-gray-400 font-bold uppercase">{lang === 'ru' ? 'Время:' : 'Time:'}</span>
                   <span className="text-white font-mono font-bold">{formatTimestamp(selectedLog.timestamp)}</span>
                 </div>
 
-                <div className="bg-[#0b0813] p-3 rounded-xl border border-[#3d2b4f]/40 flex justify-between items-center">
+                <div className="glass-island p-3.5 rounded-2xl border border-white/15 flex justify-between items-center">
                   <span className="text-gray-400 font-bold uppercase">{lang === 'ru' ? 'Администратор:' : 'Admin:'}</span>
                   <div className="text-right">
                     <span className="text-white font-bold block">{selectedLog.adminName}</span>
@@ -645,20 +641,20 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
                   </div>
                 </div>
 
-                <div className="bg-[#0b0813] p-3 rounded-xl border border-[#3d2b4f]/40 flex justify-between items-center">
+                <div className="glass-island p-3.5 rounded-2xl border border-white/15 flex justify-between items-center">
                   <span className="text-gray-400 font-bold uppercase">{lang === 'ru' ? 'Действие:' : 'Action:'}</span>
                   <span className="text-[#a855f7] font-black uppercase tracking-wider">{selectedLog.action}</span>
                 </div>
 
                 {selectedLog.targetName && (
-                  <div className="bg-[#0b0813] p-3 rounded-xl border border-[#3d2b4f]/40 flex justify-between items-center">
+                  <div className="glass-island p-3.5 rounded-2xl border border-white/15 flex justify-between items-center">
                     <span className="text-gray-400 font-bold uppercase">{lang === 'ru' ? 'Цель:' : 'Target:'}</span>
                     <span className="text-white font-semibold">{selectedLog.targetName}</span>
                   </div>
                 )}
 
                 {selectedLog.details && (
-                  <div className="bg-[#0b0813] p-3 rounded-xl border border-[#3d2b4f]/40 space-y-1">
+                  <div className="glass-island p-3.5 rounded-2xl border border-white/15 space-y-1">
                     <span className="text-gray-400 font-bold uppercase block">{lang === 'ru' ? 'Подробное описание:' : 'Details:'}</span>
                     <p className="text-gray-200 leading-relaxed">{selectedLog.details}</p>
                   </div>
@@ -668,7 +664,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
               <div className="pt-2">
                 <button
                   onClick={() => setSelectedLog(null)}
-                  className="w-full py-3 bg-[#a855f7] hover:bg-[#9333ea] text-white font-black text-xs uppercase tracking-widest rounded-xl transition-colors cursor-pointer"
+                  className="w-full py-3 rounded-full bg-gradient-to-r from-purple-600 to-pink-500 hover:opacity-90 text-white font-black text-xs uppercase tracking-widest transition-all cursor-pointer shadow-lg active:scale-95"
                 >
                   {lang === 'ru' ? 'Закрыть' : 'Close'}
                 </button>

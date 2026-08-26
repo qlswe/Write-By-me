@@ -42,7 +42,6 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
   const [versionUpdatedToast, setVersionUpdatedToast] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Sync initial modal content on open
   useEffect(() => {
     setLiveContent(modalContent);
     setVersionUpdatedToast(false);
@@ -51,7 +50,6 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
   const docId = liveContent?.id;
   const docType = liveContent?.type || 'theory';
 
-  // Extract localized strings safely
   const localizedTitle = useMemo(() => {
     if (!liveContent) return '';
     if (typeof liveContent.title === 'string') return liveContent.title;
@@ -82,8 +80,6 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
     return calculateReadTime(localizedContent, localizedSummary, lang);
   }, [localizedContent, localizedSummary, lang]);
 
-  // 1. Reactive Store Synchronization:
-  // If the item in `theories` or `blogPosts` updates while modal is open, auto-update modal content
   useEffect(() => {
     if (!docId) return;
 
@@ -117,7 +113,6 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
     }
   }, [theories, blogPosts, events, docId, docType, liveContent]);
 
-  // 2. Automated Server Cache-Busting Verification on Modal Mount
   const performCacheBustCheck = useCallback(async (isManual = false) => {
     if (!docId) return;
 
@@ -184,7 +179,7 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
     <ModalPortal>
       <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
         {/* Backdrop */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -193,7 +188,7 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
         />
 
         {/* Modal Window */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -234,7 +229,7 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
               {/* Actions & Close Buttons */}
               <div className="flex items-center gap-2 shrink-0">
                 {/* Force Cache-Busting Refresh Button */}
-                <button 
+                <button
                   onClick={() => performCacheBustCheck(true)}
                   disabled={isCheckingFreshness}
                   title={lang === 'ru' ? 'Проверить обновления статьи (Сброс кэша)' : 'Check article updates (Bust Cache)'}
@@ -246,7 +241,7 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
                   </span>
                 </button>
 
-                <button 
+                <button
                   onClick={handleShare}
                   className="p-2.5 hover:bg-[#251c35] text-white/60 hover:text-white rounded-xl transition-all border border-white/5 hover:border-white/20 active:scale-95 cursor-pointer"
                   title="Share"
@@ -254,7 +249,7 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
                   {copied ? <Check size={18} className="text-emerald-400" /> : <Share2 size={18} />}
                 </button>
 
-                <button 
+                <button
                   onClick={() => setModalContent(null)}
                   className="p-2.5 hover:bg-[#ff4d4d]/20 text-white/60 hover:text-[#ff4d4d] rounded-xl transition-colors shrink-0 cursor-pointer"
                   title="Close"
@@ -276,7 +271,7 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
                   <div className="flex items-center gap-2">
                     <Sparkles size={14} className="text-emerald-400 animate-spin" />
                     <span>
-                      {lang === 'ru' 
+                      {lang === 'ru'
                         ? `Контент обновлён до актуальной версии v${currentVersion} без перезагрузки!`
                         : `Content auto-synced to latest version v${currentVersion} without refresh!`}
                     </span>
@@ -298,7 +293,7 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
             )}
 
             <div className="prose prose-invert prose-p:text-white/80 prose-headings:text-white prose-a:text-[#ff4d4d] max-w-none text-sm sm:text-base leading-relaxed">
-              <SafeHtml 
+              <SafeHtml
                 html={localizedContent}
                 className="content-modal-body article-mobile-scrollbar"
               />

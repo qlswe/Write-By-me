@@ -113,7 +113,6 @@ export const ConnectionHealthCheck: React.FC = () => {
 
     logger.info('Starting comprehensive connection health check...', null, 'HealthCheck');
 
-    // 1. Check Applet Backend Server
     const checkServer = async () => {
       updateService('server', { status: 'checking', details: 'Отправка пинга к /api/diagnostics/health...' });
       const t0 = performance.now();
@@ -156,7 +155,7 @@ export const ConnectionHealthCheck: React.FC = () => {
         const docRef = doc(db, 'chats', 'group_ahi_radio_room');
         const snapshot = await getDoc(docRef);
         const duration = Math.round(performance.now() - t0);
-        
+
         const isFromCache = snapshot.metadata?.fromCache ?? false;
         const hasPendingWrites = snapshot.metadata?.hasPendingWrites ?? false;
 
@@ -175,7 +174,7 @@ export const ConnectionHealthCheck: React.FC = () => {
       } catch (err: any) {
         const duration = Math.round(performance.now() - t0);
         const isPermDenied = err?.message?.includes('permission-denied') || err?.code === 'permission-denied';
-        
+
         // Permission denied still proves the connection reached Firestore servers
         if (isPermDenied) {
           updateService('firestore', {
@@ -578,14 +577,14 @@ export const ConnectionHealthCheck: React.FC = () => {
 
   return (
     <div className="flex-1 overflow-y-auto p-4 space-y-4">
-      {/* Header Summary Dashboard */}
+
       <div className="bg-[#150d26] border border-[#3d2b4f] rounded-2xl p-4 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#3d2b4f] pb-4">
           <div className="flex items-center gap-3">
             <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border shadow-inner ${
-              healthScore >= 90 
-                ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400 shadow-emerald-500/20' 
-                : healthScore >= 60 
+              healthScore >= 90
+                ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400 shadow-emerald-500/20'
+                : healthScore >= 60
                   ? 'bg-amber-500/10 border-amber-500/40 text-amber-400 shadow-amber-500/20'
                   : 'bg-red-500/10 border-red-500/40 text-red-400 shadow-red-500/20'
             }`}>

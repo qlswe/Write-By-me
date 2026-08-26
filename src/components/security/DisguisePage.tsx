@@ -14,7 +14,7 @@ export function DisguisePage({ onDeactivate }: DisguisePageProps) {
       const char = e.key.toLowerCase();
       const newChars = (typedChars + char).slice(-10);
       setTypedChars(newChars);
-      
+
       if (newChars.includes('aha')) {
         onDeactivate();
       }
@@ -34,7 +34,7 @@ export function DisguisePage({ onDeactivate }: DisguisePageProps) {
 
   return (
     <div className="min-h-screen bg-[#f3f4f6] text-[#333333] font-sans antialiased text-sm">
-      {/* State / Federation Banner */}
+
       <div className="bg-[#1e293b] text-white py-2 px-6 border-b border-gray-300 text-xs flex justify-between items-center font-mono">
         <div className="flex items-center gap-2">
           <Shield size={14} className="text-blue-400" />
@@ -43,14 +43,13 @@ export function DisguisePage({ onDeactivate }: DisguisePageProps) {
         <div className="text-gray-400">Версия базы данных: 4.8.19 (Обновлено: вчера)</div>
       </div>
 
-      {/* Main Header */}
       <header className="bg-white border-b border-gray-300 shadow-sm py-4 px-6 md:px-12 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-[#2563eb] text-white flex items-center justify-center font-black rounded-lg text-lg shadow-inner">
             Г
           </div>
           <div>
-            <h1 
+            <h1
               onClick={handleTitleClick}
               className="text-lg font-bold text-gray-800 cursor-default select-none hover:text-blue-600 transition-colors"
               title="Нажмите 3 раза для деактивации маскировки"
@@ -61,9 +60,9 @@ export function DisguisePage({ onDeactivate }: DisguisePageProps) {
           </div>
         </div>
         <div className="relative max-w-md w-full md:w-80">
-          <input 
-            type="text" 
-            placeholder="Поиск стандартов по номеру или названию..." 
+          <input
+            type="text"
+            placeholder="Поиск стандартов по номеру или названию..."
             className="w-full pl-9 pr-4 py-1.5 bg-gray-50 border border-gray-300 rounded-md text-xs focus:outline-none focus:border-blue-500 transition-all text-black"
             disabled
           />
@@ -71,10 +70,8 @@ export function DisguisePage({ onDeactivate }: DisguisePageProps) {
         </div>
       </header>
 
-      {/* Main Container */}
       <main className="max-w-7xl mx-auto px-6 md:px-12 py-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
-        
-        {/* Left Sidebar */}
+
         <div className="lg:col-span-1 space-y-6">
           <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
             <h3 className="font-bold text-gray-700 border-b border-gray-100 pb-2 mb-3 uppercase text-xs tracking-wider flex items-center gap-1.5">
@@ -135,10 +132,9 @@ export function DisguisePage({ onDeactivate }: DisguisePageProps) {
           </div>
         </div>
 
-        {/* Document Content View */}
         <div className="lg:col-span-3 space-y-6">
           <div className="bg-white border border-gray-200 rounded-lg p-6 md:p-8 shadow-sm space-y-6">
-            
+
             <div className="border-b border-gray-200 pb-6 text-center space-y-2">
               <p className="text-xs font-mono text-gray-500 uppercase tracking-widest">МЕЖГОСУДАРСТВЕННЫЙ СТАНДАРТ</p>
               <h2 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight leading-snug">
@@ -197,7 +193,6 @@ export function DisguisePage({ onDeactivate }: DisguisePageProps) {
               </div>
             </div>
 
-            {/* Pagination Controls */}
             <div className="border-t border-gray-200 pt-6 flex justify-between text-xs text-gray-500">
               <button disabled className="px-3 py-1.5 border border-gray-200 rounded bg-gray-50 cursor-not-allowed">Предыдущая страница</button>
               <span className="py-1.5">Страница 1 из 42</span>
@@ -208,13 +203,11 @@ export function DisguisePage({ onDeactivate }: DisguisePageProps) {
 
       </main>
 
-      {/* Footer */}
       <footer className="bg-white border-t border-gray-300 py-8 px-6 md:px-12 mt-12 text-center text-xs text-gray-500 relative">
         <p>© 2026 Федеральная база документов национальных стандартов. Все права защищены.</p>
         <p className="mt-1">Для поддержки пользователей: support@gost-standard-docs.ru</p>
-        
-        {/* Secret Hidden Unlock Icon */}
-        <button 
+
+        <button
           onClick={onDeactivate}
           className="mx-auto mt-6 block p-1 text-gray-200 hover:text-blue-500 transition-colors"
           title="Секретный деактиватор"

@@ -1,21 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  ShieldCheck, Smartphone, KeyRound, Copy, Check, QrCode, 
+import {
+  ShieldCheck, Smartphone, KeyRound, Copy, Check, QrCode,
   Download, ArrowRight, ArrowLeft, AlertTriangle, X, RefreshCw, Lock, Trash2, Sparkles
 } from 'lucide-react';
 import { ModalPortal } from '../ui/ModalPortal';
 import { Language } from '../../data/translations';
-import { 
-  generateTotpSecret, 
-  generateBackupCodes, 
-  getOtpAuthUri, 
-  generateQrCodeDataUrl, 
-  verifyTotpCode, 
-  saveUserTotpConfig, 
-  fetchUserTotpConfig, 
+import {
+  generateTotpSecret,
+  generateBackupCodes,
+  getOtpAuthUri,
+  generateQrCodeDataUrl,
+  verifyTotpCode,
+  saveUserTotpConfig,
+  fetchUserTotpConfig,
   disableUserTotp,
-  TotpConfig 
+  TotpConfig
 } from '../../utils/totp';
 
 interface TotpSetupModalProps {
@@ -39,7 +39,6 @@ export const TotpSetupModal: React.FC<TotpSetupModalProps> = ({
   const [loading, setLoading] = useState(true);
   const [currentConfig, setCurrentConfig] = useState<TotpConfig | null>(null);
 
-  // Setup Draft State
   const [draftSecret, setDraftSecret] = useState('');
   const [draftQrUrl, setDraftQrUrl] = useState('');
   const [draftBackupCodes, setDraftBackupCodes] = useState<string[]>([]);
@@ -50,7 +49,6 @@ export const TotpSetupModal: React.FC<TotpSetupModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(30);
 
-  // 30-second TOTP clock ticker
   useEffect(() => {
     const updateCountdown = () => {
       const sec = 30 - (Math.floor(Date.now() / 1000) % 30);
@@ -61,7 +59,6 @@ export const TotpSetupModal: React.FC<TotpSetupModalProps> = ({
     return () => clearInterval(interval);
   }, []);
 
-  // Load existing TOTP config on open
   useEffect(() => {
     if (!isOpen || !userId) return;
 
@@ -151,8 +148,8 @@ export const TotpSetupModal: React.FC<TotpSetupModalProps> = ({
     if (!isValid) {
       setIsSubmitting(false);
       setVerifyError(
-        lang === 'ru' 
-          ? 'Неверный код. Проверьте время на устройстве и попробуйте следующий 6-значный код.' 
+        lang === 'ru'
+          ? 'Неверный код. Проверьте время на устройстве и попробуйте следующий 6-значный код.'
           : 'Invalid code. Verify device time sync and try the next code.'
       );
       return;
@@ -232,8 +229,8 @@ export const TotpSetupModal: React.FC<TotpSetupModalProps> = ({
                   </span>
                 </div>
                 <p className="text-xs text-white/50">
-                  {lang === 'ru' 
-                    ? 'Google Authenticator, Apple Passwords, Authy, Microsoft Authenticator' 
+                  {lang === 'ru'
+                    ? 'Google Authenticator, Apple Passwords, Authy, Microsoft Authenticator'
                     : 'Google Authenticator, Apple Passwords, Authy, Microsoft Authenticator'}
                 </p>
               </div>

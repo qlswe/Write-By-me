@@ -25,7 +25,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, setFeedbackOpen }) => {
       <footer className="w-full max-w-5xl mx-auto px-3 sm:px-4 mt-auto mb-8 relative z-10">
         <div className="glass-island border border-white/20 rounded-[2.5rem] p-6 sm:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.5),inset_0_1.5px_1px_rgba(255,255,255,0.35)]">
           <DailyFortune lang={lang} />
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-12">
             <div className="glass-panel p-6 rounded-3xl border border-white/10">
               <h4 className="text-[#e04343] font-black uppercase tracking-wider text-xs mb-4 flex items-center gap-2">
@@ -43,13 +43,13 @@ export const Footer: React.FC<FooterProps> = ({ lang, setFeedbackOpen }) => {
                 </li>
                 <li className="flex items-center gap-2.5">
                   <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] animate-pulse"></span>
-                  <span>{isInstalled 
+                  <span>{isInstalled
                     ? (lang === 'ru' ? 'Web-App: Активно (Standalone)' : 'Web-App: Standalone Active')
                     : (lang === 'ru' ? 'Web-App PWA: Готово к установке' : 'Web-App PWA: Ready to install')}</span>
                 </li>
               </ul>
             </div>
-            
+
             <div className="glass-panel p-6 rounded-3xl border border-white/10 text-xs text-gray-300 flex flex-col items-start md:items-end justify-between gap-4">
               <div className="md:text-right">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-pill border border-white/10 font-mono text-[11px] mb-3 text-gray-300">
@@ -68,8 +68,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, setFeedbackOpen }) => {
               </button>
             </div>
           </div>
-          
-          {/* Official Telegram Channel Promo Card */}
+
           <div className="mt-8">
             <TelegramButton lang={lang} variant="card" />
           </div>
@@ -90,7 +89,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, setFeedbackOpen }) => {
               <button onClick={() => logger.exportLogs()} className="hover:text-[#e04343] transition-colors text-xs opacity-60 hover:opacity-100 cursor-pointer">
                 Export Logs
               </button>
-              
+
               <TelegramButton lang={lang} variant="compact" />
 
               <a href="https://github.com/qlswe" target="_blank" rel="noreferrer" className="hover:text-[#e04343] transition-colors text-xs px-3 py-1.5 rounded-xl glass-pill border border-white/10 flex items-center gap-1.5 text-gray-300">
@@ -102,10 +101,10 @@ export const Footer: React.FC<FooterProps> = ({ lang, setFeedbackOpen }) => {
         </div>
       </footer>
 
-      <PwaInstallModal 
-        isOpen={pwaModalOpen} 
-        onClose={() => setPwaModalOpen(false)} 
-        lang={lang} 
+      <PwaInstallModal
+        isOpen={pwaModalOpen}
+        onClose={() => setPwaModalOpen(false)}
+        lang={lang}
       />
     </>
   );

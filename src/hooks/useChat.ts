@@ -36,7 +36,7 @@ export interface Message {
     senderId: string;
     type?: string;
   } | null;
-  reactions?: Record<string, string[]>; // emoji -> array of user UIDs
+  reactions?: Record<string, string[]>;
   isEdited?: boolean;
   isDeleted?: boolean;
   voiceDuration?: number;
@@ -86,13 +86,11 @@ export function useChat(otherUserId?: string) {
   const [chats, setChats] = useState<Chat[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Helper to determine deterministic 1-on-1 chat ID or group chat ID
   const getChatId = (otherId: string) => {
     if (!user) return '';
     return otherId.startsWith('group_') ? otherId : [user.uid, otherId].sort().join('_');
   };
 
-  // Subscribe to all chats for current user
   useEffect(() => {
     if (!user) return;
 
@@ -543,7 +541,7 @@ export function useChat(otherUserId?: string) {
       const groupData = {
         id: groupId,
         name: groupName.trim(),
-        avatar: avatarUrl || `https://api.dicebear.com/7.x/identicon/svg?seed=${groupId}`,
+        avatar: avatarUrl || `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(groupName)}`,
         isGroup: true,
         participants: allParticipants,
         admins: [user.uid],
@@ -560,7 +558,6 @@ export function useChat(otherUserId?: string) {
     }
   };
 
-  // Block/Unblock user
   const blockUser = async (targetUid: string) => {
     if (!user) return;
     try {

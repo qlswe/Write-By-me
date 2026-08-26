@@ -1,18 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  ShieldCheck, ShieldAlert, ShieldX, Clock, Laptop, Smartphone, 
-  Globe, Copy, Check, Filter, Search, Download, Trash2, RefreshCw, 
+import {
+  ShieldCheck, ShieldAlert, ShieldX, Clock, Laptop, Smartphone,
+  Globe, Copy, Check, Filter, Search, Download, Trash2, RefreshCw,
   CheckCircle2, AlertTriangle, ChevronDown, ChevronUp, Eye, Sparkles,
   Layers, HardDrive, Key, Lock, ExternalLink
 } from 'lucide-react';
 import { Language } from '../../data/translations';
-import { 
-  SecurityCheckpointAttempt, 
-  fetchSecurityCheckpointLogs, 
-  clearSecurityCheckpointLogs, 
+import {
+  SecurityCheckpointAttempt,
+  fetchSecurityCheckpointLogs,
+  clearSecurityCheckpointLogs,
   logSecurityCheckpointAttempt,
-  formatSecurityRelativeTime 
+  formatSecurityRelativeTime
 } from '../../utils/securityActivityLogger';
 import { openAccountSecurityCheckpoint } from '../../utils/accountSecurity';
 
@@ -55,7 +55,6 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
     loadLogs();
   }, [userId]);
 
-  // Listen to live broadcast events
   useEffect(() => {
     const handleLogRecorded = () => {
       loadLogs();
@@ -245,8 +244,8 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
 
         {/* Failed / Blocked Attempts */}
         <div className={`p-3 sm:p-4 rounded-2xl border flex items-center justify-between gap-2 min-w-0 ${
-          stats.failures > 0 
-            ? 'bg-red-500/10 border-red-500/30' 
+          stats.failures > 0
+            ? 'bg-red-500/10 border-red-500/30'
             : 'bg-[#1c152a] border-[#3d2b4f]'
         }`}>
           <div className="min-w-0 flex-1">
@@ -262,8 +261,8 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
             </span>
           </div>
           <div className={`p-2 sm:p-2.5 rounded-xl border shrink-0 ${
-            stats.failures > 0 
-              ? 'bg-red-500/20 text-red-400 border-red-500/30' 
+            stats.failures > 0
+              ? 'bg-red-500/20 text-red-400 border-red-500/30'
               : 'bg-white/5 text-white/40 border-white/10'
           }`}>
             <ShieldAlert size={18} className="sm:w-5 sm:h-5" />
@@ -283,8 +282,8 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
               </h4>
             </div>
             <p className="text-xs text-white/50 mt-1">
-              {lang === 'ru' 
-                ? 'История успешных и отклоненных попыток авторизации, 2FA подтверждений и доверенных устройств' 
+              {lang === 'ru'
+                ? 'История успешных и отклоненных попыток авторизации, 2FA подтверждений и доверенных устройств'
                 : 'Timeline of successful and blocked access attempts, 2FA verifications, and device telemetry'}
             </p>
           </div>
@@ -334,7 +333,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
           <div className="flex flex-wrap gap-1.5">
             <button
               onClick={() => setFilter('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
                 filter === 'all'
                   ? 'bg-purple-600 text-white shadow-md shadow-purple-600/20'
                   : 'bg-white/5 text-white/50 hover:text-white/80 hover:bg-white/10'
@@ -345,7 +344,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
 
             <button
               onClick={() => setFilter('success')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1 ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1 ${
                 filter === 'success'
                   ? 'bg-emerald-500 text-[#15101e] shadow-md shadow-emerald-500/20 font-black'
                   : 'bg-white/5 text-emerald-400/70 hover:text-emerald-300 hover:bg-emerald-500/10'
@@ -357,7 +356,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
 
             <button
               onClick={() => setFilter('failed')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1 ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1 ${
                 filter === 'failed'
                   ? 'bg-red-500 text-[#15101e] shadow-md shadow-red-500/20 font-black'
                   : 'bg-white/5 text-red-400/70 hover:text-red-300 hover:bg-red-500/10'
@@ -369,7 +368,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
 
             <button
               onClick={() => setFilter('totp')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
                 filter === 'totp'
                   ? 'bg-purple-500/30 text-purple-200 border border-purple-500/50'
                   : 'bg-white/5 text-white/50 hover:text-white/80 hover:bg-white/10'
@@ -381,7 +380,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
 
             <button
               onClick={() => setFilter('device')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
                 filter === 'device'
                   ? 'bg-purple-500/30 text-purple-200 border border-purple-500/50'
                   : 'bg-white/5 text-white/50 hover:text-white/80 hover:bg-white/10'
@@ -410,8 +409,8 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
           <div className="flex items-center gap-2 text-white/70">
             <Sparkles size={14} className="text-amber-400 shrink-0" />
             <span>
-              {lang === 'ru' 
-                ? 'Проверить работу логирования в реальном времени:' 
+              {lang === 'ru'
+                ? 'Проверить работу логирования в реальном времени:'
                 : 'Trigger real-time diagnostic checkpoint simulation:'}
             </span>
           </div>
@@ -452,8 +451,8 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
                 {lang === 'ru' ? 'Записей активности не найдено' : 'No checkpoint activity recorded'}
               </p>
               <p className="text-[11px] text-white/30 max-w-sm mx-auto">
-                {searchQuery 
-                  ? (lang === 'ru' ? 'Попробуйте изменить поисковый запрос или фильтр.' : 'Try changing your search keywords or filter tab.') 
+                {searchQuery
+                  ? (lang === 'ru' ? 'Попробуйте изменить поисковый запрос или фильтр.' : 'Try changing your search keywords or filter tab.')
                   : (lang === 'ru' ? 'Здесь будут появляться все попытки прохождения контрольной точки безопасности.' : 'All security checkpoint interactions and 2FA verifications will appear here.')}
               </p>
             </div>
@@ -497,14 +496,14 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
                           <span className="text-xs font-black text-white uppercase tracking-wider">
                             {log.actionName || 'Account Security Gate'}
                           </span>
-                          
+
                           <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full border tracking-widest ${
                             isSuccess
                               ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                               : 'bg-red-500/20 text-red-300 border-red-500/40'
                           }`}>
-                            {isSuccess 
-                              ? (lang === 'ru' ? 'УСПЕШНО' : 'PASSED') 
+                            {isSuccess
+                              ? (lang === 'ru' ? 'УСПЕШНО' : 'PASSED')
                               : (lang === 'ru' ? 'ОТКЛОНЕНО' : 'BLOCKED')}
                           </span>
 
@@ -565,8 +564,8 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
                         ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                         : 'bg-white/5 text-white/40 border border-white/10'
                     }`}>
-                      {log.deviceInfo.isTrustedDevice 
-                        ? (lang === 'ru' ? 'Доверенное' : 'Trusted') 
+                      {log.deviceInfo.isTrustedDevice
+                        ? (lang === 'ru' ? 'Доверенное' : 'Trusted')
                         : (lang === 'ru' ? 'Временное' : 'Transient')}
                     </span>
 

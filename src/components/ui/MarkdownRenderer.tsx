@@ -17,15 +17,12 @@ interface MarkdownRendererProps {
 
 const PreContext = createContext<boolean>(false);
 
-/**
- * Utility to extract clean plain text from Markdown or HTML content
- */
 export const extractPlainText = (raw: string): string => {
   if (!raw) return '';
   return raw
-    // Remove markdown code blocks
+
     .replace(/```[\s\S]*?```/g, ' ')
-    // Remove inline code
+
     .replace(/`([^`]+)`/g, '$1')
     // Remove images
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -173,8 +170,8 @@ const CodeBlockWrapper: React.FC<{
             type="button"
             onClick={() => setIsWordWrap(prev => !prev)}
             className={`flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-lg border transition-all cursor-pointer ${
-              isWordWrap 
-                ? 'bg-[#ff4d4d]/20 text-[#ff4d4d] border-[#ff4d4d]/40 shadow-sm' 
+              isWordWrap
+                ? 'bg-[#ff4d4d]/20 text-[#ff4d4d] border-[#ff4d4d]/40 shadow-sm'
                 : 'bg-[#3d2b4f]/40 hover:bg-[#3d2b4f]/70 text-white/70 border-transparent'
             }`}
             title={isWordWrap ? "Выключить перенос строк" : "Включить перенос строк"}
@@ -207,7 +204,7 @@ const CodeBlockWrapper: React.FC<{
 
       {/* Code Body */}
       <PreContext.Provider value={true}>
-        <pre 
+        <pre
           ref={preRef}
           onScroll={handlePreScroll}
           className={`p-4 sm:p-5 text-xs sm:text-sm font-mono leading-relaxed text-cyan-200 custom-scrollbar-code m-0 bg-transparent border-0 select-text ${
@@ -502,7 +499,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
                     containerClassName="w-full"
                     {...props}
                   />
-                  <div 
+                  <div
                     onClick={() => setFullscreenImg(src)}
                     className="absolute inset-0 z-30 bg-black/20 hover:bg-black/40 transition-colors duration-200 flex items-center justify-center p-3"
                   >

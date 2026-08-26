@@ -1,21 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  ShieldCheck, Smartphone, KeyRound, Copy, Check, QrCode, 
-  Download, ArrowRight, ArrowLeft, AlertTriangle, RefreshCw, 
+import {
+  ShieldCheck, Smartphone, KeyRound, Copy, Check, QrCode,
+  Download, ArrowRight, ArrowLeft, AlertTriangle, RefreshCw,
   Lock, Trash2, Sparkles, CheckCircle2, ShieldAlert, Key, Eye, HelpCircle
 } from 'lucide-react';
 import { Language } from '../../data/translations';
-import { 
-  generateTotpSecret, 
-  generateBackupCodes, 
-  getOtpAuthUri, 
-  generateQrCodeDataUrl, 
-  verifyTotpCode, 
-  saveUserTotpConfig, 
-  fetchUserTotpConfig, 
+import {
+  generateTotpSecret,
+  generateBackupCodes,
+  getOtpAuthUri,
+  generateQrCodeDataUrl,
+  verifyTotpCode,
+  saveUserTotpConfig,
+  fetchUserTotpConfig,
   disableUserTotp,
-  TotpConfig 
+  TotpConfig
 } from '../../utils/totp';
 import { logSecurityCheckpointAttempt } from '../../utils/securityActivityLogger';
 
@@ -39,7 +39,6 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
   const [isSettingUp, setIsSettingUp] = useState(false);
   const [setupStep, setSetupStep] = useState<'qr_and_secret' | 'backup_codes' | 'verify'>('qr_and_secret');
 
-  // Draft Setup State
   const [draftSecret, setDraftSecret] = useState('');
   const [draftQrUrl, setDraftQrUrl] = useState('');
   const [draftBackupCodes, setDraftBackupCodes] = useState<string[]>([]);
@@ -50,12 +49,10 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(30);
 
-  // Active Mode Helpers
   const [showBackupCodes, setShowBackupCodes] = useState(false);
   const [testCodeInput, setTestCodeInput] = useState('');
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
 
-  // 30-second TOTP clock ticker
   useEffect(() => {
     const updateCountdown = () => {
       const sec = 30 - (Math.floor(Date.now() / 1000) % 30);
@@ -150,8 +147,8 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
     if (!isValid) {
       setIsSubmitting(false);
       setVerifyError(
-        lang === 'ru' 
-          ? 'Неверный проверочный код. Проверьте правильность времени на телефоне и введите текущий код из приложения.' 
+        lang === 'ru'
+          ? 'Неверный проверочный код. Проверьте правильность времени на телефоне и введите текущий код из приложения.'
           : 'Invalid code. Check device time synchronization and enter current code from app.'
       );
       return;
@@ -273,15 +270,15 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
     <div className="space-y-6">
       {/* 2FA Status Card */}
       <div className={`p-5 sm:p-6 rounded-2xl border transition-all ${
-        currentConfig?.enabled 
-          ? 'bg-emerald-500/10 border-emerald-500/30' 
+        currentConfig?.enabled
+          ? 'bg-emerald-500/10 border-emerald-500/30'
           : 'bg-[#1c152a] border-[#3d2b4f]'
       }`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="flex items-start gap-3.5 min-w-0 flex-1">
             <div className={`p-3 rounded-2xl shrink-0 ${
-              currentConfig?.enabled 
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-lg shadow-emerald-500/10' 
+              currentConfig?.enabled
+                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-lg shadow-emerald-500/10'
                 : 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
             }`}>
               <Smartphone size={24} />
@@ -292,8 +289,8 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
                   {lang === 'ru' ? '2FA Защита (TOTP)' : '2FA Protection (TOTP)'}
                 </h4>
                 <span className={`text-[9px] font-black px-2.5 py-0.5 rounded-full border uppercase tracking-wider shrink-0 ${
-                  currentConfig?.enabled 
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' 
+                  currentConfig?.enabled
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                     : 'bg-white/10 text-white/50 border-white/20'
                 }`}>
                   {currentConfig?.enabled ? (lang === 'ru' ? 'АКТИВНА' : 'ACTIVE') : (lang === 'ru' ? 'ОТКЛЮЧЕНА' : 'OFF')}
@@ -301,8 +298,8 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
               </div>
               <p className="text-xs text-white/60 mt-1 leading-relaxed">
                 {currentConfig?.enabled
-                  ? (lang === 'ru' 
-                      ? 'Ваш аккаунт надежно защищен стандартом RFC 6238. При подтверждении критических операций в Центре Безопасности запрашивается 6-значный код.' 
+                  ? (lang === 'ru'
+                      ? 'Ваш аккаунт надежно защищен стандартом RFC 6238. При подтверждении критических операций в Центре Безопасности запрашивается 6-значный код.'
                       : 'Account is protected by RFC 6238 TOTP. 6-digit codes will be required for critical actions.')
                   : (lang === 'ru'
                       ? 'Подключите Google Authenticator, Apple Passwords или Authy для максимальной защиты аккаунта.'
@@ -362,15 +359,15 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
                 </div>
                 <div>
                   <h4 className="text-sm font-black text-white uppercase tracking-wider">
-                    {setupStep === 'qr_and_secret' 
+                    {setupStep === 'qr_and_secret'
                       ? (lang === 'ru' ? 'Шаг 1: Сканирование QR-кода и Ключа' : 'Step 1: Scan QR & Secret Key')
                       : setupStep === 'backup_codes'
                       ? (lang === 'ru' ? 'Шаг 2: Резервные Коды Восстановления' : 'Step 2: Backup Recovery Codes')
                       : (lang === 'ru' ? 'Шаг 3: Проверка и Активация 2FA' : 'Step 3: Verify & Activate 2FA')}
                   </h4>
                   <p className="text-[11px] text-white/50">
-                    {lang === 'ru' 
-                      ? 'Проверьте генерацию кода перед требованием 2FA в Центре Безопасности' 
+                    {lang === 'ru'
+                      ? 'Проверьте генерацию кода перед требованием 2FA в Центре Безопасности'
                       : 'Verify your code generation before requiring 2FA in Account Security Gate'}
                   </p>
                 </div>
@@ -391,9 +388,9 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
                   {/* QR Box */}
                   <div className="flex flex-col items-center justify-center p-5 bg-white rounded-2xl border-4 border-purple-500/30 shadow-xl max-w-[240px] mx-auto">
                     {draftQrUrl ? (
-                      <img 
-                        src={draftQrUrl} 
-                        alt="TOTP QR Code" 
+                      <img
+                        src={draftQrUrl}
+                        alt="TOTP QR Code"
                         className="w-44 h-44 block rounded-lg select-none"
                       />
                     ) : (
@@ -461,8 +458,8 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
                   <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-center gap-3">
                     <AlertTriangle size={20} className="text-amber-400 shrink-0" />
                     <p className="text-xs text-amber-200 leading-relaxed">
-                      {lang === 'ru' 
-                        ? 'Сохраните эти 8 одноразовых резервных кодов. Если вы потеряете телефон или доступ к приложению, вы сможете войти с помощью любого из этих кодов.' 
+                      {lang === 'ru'
+                        ? 'Сохраните эти 8 одноразовых резервных кодов. Если вы потеряете телефон или доступ к приложению, вы сможете войти с помощью любого из этих кодов.'
                         : 'Save these 8 single-use recovery codes. If you lose access to your phone or authenticator, any of these codes can be used to authenticate.'}
                     </p>
                   </div>
@@ -470,8 +467,8 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#0e0a16] p-4 rounded-2xl border border-[#3d2b4f]">
                   {draftBackupCodes.map((code, idx) => (
-                    <div 
-                      key={idx} 
+                    <div
+                      key={idx}
                       className="p-2.5 bg-[#1c152a] border border-[#3d2b4f]/70 rounded-xl font-mono text-center text-xs font-bold text-amber-300 select-all"
                     >
                       {code}
@@ -609,8 +606,8 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
             </div>
 
             <p className="text-xs text-white/50">
-              {lang === 'ru' 
-                ? 'Используйте при отсутствии доступа к телефону или приложению.' 
+              {lang === 'ru'
+                ? 'Используйте при отсутствии доступа к телефону или приложению.'
                 : 'Single-use codes if you lose access to your authenticator.'}
             </p>
 
@@ -668,8 +665,8 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
             </div>
 
             <p className="text-xs text-white/50">
-              {lang === 'ru' 
-                ? 'Проверьте, совпадает ли код из приложения прямо сейчас.' 
+              {lang === 'ru'
+                ? 'Проверьте, совпадает ли код из приложения прямо сейчас.'
                 : 'Verify if your phone is currently generating valid codes.'}
             </p>
 
@@ -698,8 +695,8 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
 
               {testResult && (
                 <div className={`p-2 rounded-xl text-xs font-bold flex items-center gap-1.5 ${
-                  testResult.success 
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' 
+                  testResult.success
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                     : 'bg-red-500/20 text-red-300 border border-red-500/30'
                 }`}>
                   {testResult.success ? <Check size={13} /> : <AlertTriangle size={13} />}

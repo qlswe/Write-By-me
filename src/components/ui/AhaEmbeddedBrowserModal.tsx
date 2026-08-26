@@ -1,24 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Globe, 
-  ArrowLeft, 
-  ArrowRight, 
-  RotateCw, 
-  Home, 
-  Search, 
-  ShieldCheck, 
-  Lock, 
+import {
+  Globe,
+  ArrowLeft,
+  ArrowRight,
+  RotateCw,
+  Home,
+  Search,
+  ShieldCheck,
+  Lock,
   Unlock,
-  Copy, 
-  Check, 
-  X, 
+  Copy,
+  Check,
+  X,
   Plus,
   Pin,
   Eye,
   EyeOff,
-  Terminal, 
-  Monitor, 
+  Terminal,
+  Monitor,
   ExternalLink,
   BookOpen,
   Bookmark,
@@ -40,11 +40,11 @@ import {
   Printer,
   Sparkles
 } from 'lucide-react';
-import { 
-  AHA_CUSTOM_USER_AGENTS, 
-  getActiveUserAgentProfile, 
-  setActiveUserAgentProfile, 
-  getAhaBrowserHeaders, 
+import {
+  AHA_CUSTOM_USER_AGENTS,
+  getActiveUserAgentProfile,
+  setActiveUserAgentProfile,
+  getAhaBrowserHeaders,
   getStoredBookmarks,
   saveBookmark,
   removeBookmark,
@@ -77,17 +77,16 @@ const SEARCH_ENGINES = [
   { id: 'aha', name: 'AHA Protocol Search', searchUrl: '/#theories?q=' }
 ];
 
-// Helper to safely prepare HTML for Iframe rendering with absolute Base URL and Security Sandbox
 function getIframeSrcDoc(html: string, baseUrl: string): string {
   if (!html) return '';
   const baseTag = baseUrl && (baseUrl.startsWith('http://') || baseUrl.startsWith('https://')) ? `<base href="${baseUrl}">` : '';
   const cspMeta = `<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https: data: blob:; object-src 'none';">`;
   const suppressCorsScript = `<script>
-    window.addEventListener('error', function(e) { 
-      if (e.message && (e.message.includes('CORS') || e.message.includes('XMLHttpRequest') || e.message.includes('Failed to fetch'))) { 
-        e.stopImmediatePropagation(); 
-        e.preventDefault(); 
-      } 
+    window.addEventListener('error', function(e) {
+      if (e.message && (e.message.includes('CORS') || e.message.includes('XMLHttpRequest') || e.message.includes('Failed to fetch'))) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
     }, true);
 
     // Prevent untrusted child scripts from attempting top-frame takeover
@@ -171,7 +170,7 @@ function getIframeSrcDoc(html: string, baseUrl: string): string {
       if (longPressTimer) clearTimeout(longPressTimer);
     }, true);
   </script>`;
-  
+
   if (html.toLowerCase().includes('<head>')) {
     return html.replace(/<head>/i, `<head>${cspMeta}${baseTag}${suppressCorsScript}`);
   } else if (html.toLowerCase().includes('<html')) {
@@ -412,7 +411,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
         if (parsed.pathname.includes('/wiki/')) {
           const rawTitle = parsed.pathname.split('/wiki/')[1];
           if (rawTitle && !rawTitle.includes('Special:Search')) {
-            const wikiRestUrl = `https://${wikiLang}.wikipedia.org/api/rest_v1/page/html/${rawTitle}`;
+            const wikiRestUrl = `https://${wikiLang}.wikipedia.org/api/rest_v1/page/html/${encodeURIComponent(rawTitle)}`;
             const wikiRes = await fetch(wikiRestUrl);
             if (wikiRes.ok) {
               finalHtml = await wikiRes.text();
@@ -531,7 +530,6 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
         } catch {}
       }
 
-      // 2. Try CodeTabs Proxy
       if (!fetchedSuccessfully) {
         try {
           const ctRes = await fetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`);
@@ -565,7 +563,6 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
         } catch {}
       }
 
-      // 4. Try Direct Fetch
       if (!fetchedSuccessfully) {
         try {
           const directRes = await fetch(targetUrl);
@@ -583,7 +580,6 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
       }
     }
 
-    // Auto-inject base tag so relative links and images in proxied HTML load properly
     if (finalHtml && typeof finalHtml === 'string') {
       if (finalHtml.includes('<head>')) {
         finalHtml = finalHtml.replace('<head>', `<head><base href="${targetUrl}" />`);
@@ -592,7 +588,6 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
       }
     }
 
-    // TIER 3: Fallback UI if target site restricts embedded proxies completely
     if (!fetchedSuccessfully) {
       finalStatusCode = 404;
       finalTitle = 'Resource Unavailable';
@@ -647,9 +642,9 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
       return;
     }
 
-    const isUrlPattern = /^https?:\/\//i.test(formatted) || 
+    const isUrlPattern = /^https?:\/\//i.test(formatted) ||
                          /^[a-zA-Z0-9\-_]+\.[a-zA-Z]{2,}(:\d+)?(\/.*)?$/i.test(formatted) ||
-                         formatted.startsWith('/') || 
+                         formatted.startsWith('/') ||
                          formatted === 'https://aha-browser.v6/home';
 
     if (!isUrlPattern) {
@@ -766,12 +761,12 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
   if (!isOpen) return null;
 
   const currentHeaders = getAhaBrowserHeaders(activeProfile.id);
-  const filteredBookmarks = bookmarks.filter(b => 
-    b.title.toLowerCase().includes(bookmarkSearch.toLowerCase()) || 
+  const filteredBookmarks = bookmarks.filter(b =>
+    b.title.toLowerCase().includes(bookmarkSearch.toLowerCase()) ||
     b.url.toLowerCase().includes(bookmarkSearch.toLowerCase())
   );
-  const filteredHistory = historyList.filter(h => 
-    h.title.toLowerCase().includes(historySearch.toLowerCase()) || 
+  const filteredHistory = historyList.filter(h =>
+    h.title.toLowerCase().includes(historySearch.toLowerCase()) ||
     h.url.toLowerCase().includes(historySearch.toLowerCase())
   );
 
@@ -784,8 +779,8 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             className={`relative flex flex-col overflow-hidden transition-all duration-300 ${
-              isFullscreen 
-                ? 'fixed inset-0 z-[200] w-screen h-screen max-w-none max-h-none rounded-none border-none p-0 my-0 glass-modal' 
+              isFullscreen
+                ? 'fixed inset-0 z-[200] w-screen h-screen max-w-none max-h-none rounded-none border-none p-0 my-0 glass-modal'
                 : 'w-full max-w-6xl h-[92vh] max-h-[880px] border border-white/20 rounded-3xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] my-auto glass-modal'
             }`}
           >
@@ -826,8 +821,8 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
               <button
                 onClick={toggleFullscreen}
                 className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 transition-all cursor-pointer glass-pill ${
-                  isFullscreen 
-                    ? 'bg-[#ff4d4d]/20 border border-[#ff4d4d]/40 text-[#ff4d4d]' 
+                  isFullscreen
+                    ? 'bg-[#ff4d4d]/20 border border-[#ff4d4d]/40 text-[#ff4d4d]'
                     : 'text-gray-200 hover:text-white border-white/10'
                 }`}
                 title={isFullscreen ? (isRu ? 'Выйти из полноэкранного режима' : 'Exit Fullscreen') : (isRu ? 'Полноэкранный режим' : 'Fullscreen Mode')}
@@ -1126,7 +1121,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
                         AHA Web Browser Engine v6.0
                       </h2>
                       <p className="text-xs text-gray-300 max-w-lg mx-auto leading-relaxed">
-                        {isRu 
+                        {isRu
                           ? 'Полноценный встроенный изоляционный браузер с выбором кастомного User-Agent, защитой от SSRF и уязвимостей, AdBlocker и поддержкой IPv6 Flow Labeling.'
                           : 'Full-featured embedded isolation browser with custom User-Agent manager, SSRF vulnerability protection, AdBlocker shield, and native IPv6 Flow Labeling.'}
                       </p>
@@ -1196,10 +1191,10 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
                         <ShieldCheck size={14} className="text-emerald-400 shrink-0" />
                         <span className="font-mono text-[11px] text-gray-200 truncate">{activeTab?.url}</span>
                         <span className={`px-2 py-0.5 rounded font-mono text-[10px] shrink-0 ${
-                          (activeTab?.statusCode || 200) < 300 
-                            ? 'bg-emerald-500/20 text-emerald-300' 
-                            : (activeTab?.statusCode || 200) < 400 
-                              ? 'bg-cyan-500/20 text-cyan-300' 
+                          (activeTab?.statusCode || 200) < 300
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : (activeTab?.statusCode || 200) < 400
+                              ? 'bg-cyan-500/20 text-cyan-300'
                               : 'bg-rose-500/20 text-rose-300'
                         }`}>
                           {activeTab?.statusCode || 200} {(activeTab?.statusCode || 200) < 300 ? 'OK' : (activeTab?.statusCode || 200) === 403 ? 'Forbidden' : (activeTab?.statusCode || 200) === 404 ? 'Not Found' : 'Error'} ({activeTab?.latencyMs || 12}ms)
@@ -1237,7 +1232,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
                               } else if (activeTab.url.includes('text=')) {
                                 query = activeTab.url.split('text=')[1].split('&')[0];
                               }
-                              handleNavigate(`https://html.duckduckgo.com/html/?q=${query}`);
+                              handleNavigate(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`);
                             }}
                             className="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded-lg text-[11px] font-bold border border-amber-500/40 cursor-pointer"
                           >
@@ -1255,7 +1250,6 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
                       </div>
                     )}
 
-                    {/* Web Content Rendered inside Iframe */}
                     {activeTab?.url.startsWith('/') || activeTab?.url.includes(window.location.host) ? (
                       <iframe
                         src={activeTab.url}
@@ -1277,7 +1271,6 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
                       </div>
                     )}
 
-                    {/* Bottom Status Indicator */}
                     <div className="px-3 py-1 bg-[#0a0710] border-t border-[#2a1d3b] flex items-center justify-between text-[10px] font-mono text-gray-400 shrink-0">
                       <span className="text-emerald-400">● {isRu ? 'Защита AHA Dual-Stack IPv6 Активна' : 'AHA Dual-Stack IPv6 Active'}</span>
                       <span className="text-purple-400">AdBlock Shield: {adBlock ? 'ACTIVE' : 'OFF'}</span>
@@ -1289,7 +1282,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
 
             {activeView === 'reader' && (
               <div className="w-full h-full overflow-y-auto p-2 max-w-3xl mx-auto space-y-3">
-                {/* Reader Controls Toolbar */}
+
                 <div className="p-3 bg-[#140e21] border border-[#3d2b4f] rounded-2xl flex flex-wrap items-center justify-between gap-3 shrink-0">
                   <div className="flex items-center gap-2">
                     <BookOpen size={18} className="text-amber-400" />
@@ -1297,7 +1290,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    {/* Font Size Controls */}
+
                     <div className="flex items-center bg-[#0a0710] border border-[#3d2b4f] rounded-xl p-1 gap-1">
                       <button
                         onClick={() => setReaderFontSize(prev => Math.max(80, prev - 10))}
@@ -1316,7 +1309,6 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
                       </button>
                     </div>
 
-                    {/* Theme Picker */}
                     <div className="flex items-center bg-[#0a0710] border border-[#3d2b4f] rounded-xl p-1 gap-1">
                       <button
                         onClick={() => setReaderTheme('dark')}
@@ -1362,7 +1354,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
                 </div>
 
                 {/* Article Content Sheet */}
-                <div 
+                <div
                   className={`p-6 sm:p-8 rounded-2xl border transition-all space-y-6 min-h-[400px] ${
                     readerTheme === 'sepia'
                       ? 'bg-[#221c11] text-[#e8d0a9] border-[#4a3a22]'
@@ -1694,7 +1686,7 @@ export const AhaEmbeddedBrowserModal: React.FC<AhaEmbeddedBrowserModalProps> = (
           {/* Long-Press Context Menu Popup Overlay */}
           <AnimatePresence>
             {contextMenu?.isOpen && (
-              <div 
+              <div
                 className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/70 backdrop-blur-md p-4"
                 onClick={() => setContextMenu(null)}
               >

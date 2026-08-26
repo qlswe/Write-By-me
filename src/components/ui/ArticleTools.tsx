@@ -16,11 +16,11 @@ interface ArticleToolsProps {
 
 export const ArticleReadingMeta: React.FC<{ htmlContent: string; lang: Language }> = ({ htmlContent, lang }) => {
   const stats = useMemo(() => {
-    // Extract clean plain text from either Markdown or HTML
+
     const text = extractPlainText(htmlContent);
     const charCount = text.length;
     const wordCount = text.split(/\s+/).filter(Boolean).length;
-    // Average reading speed: 180 words per minute for RU/EN
+
     const readingMinutes = Math.max(1, Math.ceil(wordCount / 180));
 
     return { charCount, wordCount, readingMinutes };
@@ -72,7 +72,7 @@ export const ArticleCitationModal: React.FC<ArticleToolsProps & { isOpen: boolea
   const author = authorName || (lang === 'ru' ? 'Исследовательский отдел AHA' : 'AHA Research Department');
 
   const citations = {
-    gost: `${author}. ${title} // Официальный архив «Министерство Ахахи» [Электронный ресурс]. — ${currentYear}. — URL: ${currentUrl} (дата обращения: ${new Date().toLocaleDateString('ru-RU')}).`,
+    gost: `${author}. ${title} [Электронный ресурс] // Ministry of AHA Platform. — ${currentYear}. — Режим доступа: ${currentUrl}`,
     apa: `${author}. (${currentYear}). ${title}. Ministry of AHA Platform. ${currentUrl}`,
     bibtex: `@article{aha_${articleId.replace(/[^a-zA-Z0-0]/g, '_')}_${currentYear},\n  author = {${author}},\n  title = {${title}},\n  journal = {Ministry of AHA Platform Archives},\n  year = {${currentYear}},\n  url = {${currentUrl}},\n  note = {Accessed: ${new Date().toISOString().slice(0, 10)}}\n}`,
     mla: `"${title}." AHA Platform, ${pubDate}, ${currentUrl}. Accessed ${new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
@@ -138,7 +138,7 @@ export const ArticleCitationModal: React.FC<ArticleToolsProps & { isOpen: boolea
             <pre className="text-xs sm:text-sm text-cyan-200 font-mono whitespace-pre-wrap break-all leading-relaxed">
               {citations[activeTab]}
             </pre>
-            
+
             <button
               onClick={() => copyCitation(activeTab)}
               className="mt-4 w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#ff4d4d]/10 hover:bg-[#ff4d4d] text-[#ff4d4d] hover:text-[#15101e] border border-[#ff4d4d]/30 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
@@ -174,7 +174,7 @@ export const ArticleCitationModal: React.FC<ArticleToolsProps & { isOpen: boolea
 export const ArticleTableOfContents: React.FC<{ htmlContent: string; lang: Language }> = ({ htmlContent, lang }) => {
   const headings = useMemo(() => {
     if (!htmlContent) return [];
-    
+
     const items: { level: number; text: string; id: string }[] = [];
 
     // 1. Extract HTML headers <h1-3>
@@ -245,4 +245,3 @@ export const ArticleTableOfContents: React.FC<{ htmlContent: string; lang: Langu
     </div>
   );
 };
-

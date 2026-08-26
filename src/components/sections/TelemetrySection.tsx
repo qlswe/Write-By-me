@@ -1,29 +1,29 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Activity, Search, ShieldCheck, Database, Trash2, 
+import {
+  Activity, Search, ShieldCheck, Database, Trash2,
   Monitor, Cpu, Globe, Key, Clock, LogIn, ExternalLink, Mail, Lock,
   TrendingUp, BarChart2, Layers, Users, Calendar, Download, RefreshCw,
   PieChart as PieIcon, Smartphone, Laptop, Eye, X, Filter, ChevronLeft, ChevronRight,
   Printer, FileSpreadsheet, FileText, CheckCircle2
 } from 'lucide-react';
-import { 
-  ResponsiveContainer, 
-  AreaChart, 
-  Area, 
-  BarChart, 
-  Bar, 
-  LineChart, 
-  Line, 
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  LineChart,
+  Line,
   ComposedChart,
   PieChart,
   Pie,
   Cell,
-  XAxis, 
-  YAxis, 
-  Tooltip, 
-  CartesianGrid, 
-  Legend 
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  Legend
 } from 'recharts';
 import { collection, onSnapshot, query, orderBy, limit, deleteDoc, doc, writeBatch, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -155,11 +155,10 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
     return () => unsubscribe();
   }, [user, role, authLoading]);
 
-  // Filter logs by timeRange first
   const timeFilteredLogs = useMemo(() => {
     if (timeRange === 'all') return logs;
     const now = Date.now();
-    let limitMs = 7 * 24 * 60 * 60 * 1000; // default 7d
+    let limitMs = 7 * 24 * 60 * 60 * 1000;
     if (timeRange === '24h') limitMs = 24 * 60 * 60 * 1000;
     if (timeRange === '30d') limitMs = 30 * 24 * 60 * 60 * 1000;
 
@@ -179,12 +178,11 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
     });
   }, [logs, timeRange]);
 
-  // Process activity over time, OS distribution, Browser distribution, Hourly peak & Engagement metrics
-  const { 
-    chartData, 
-    activeSections, 
-    totalVisits, 
-    topSection, 
+  const {
+    chartData,
+    activeSections,
+    totalVisits,
+    topSection,
     activeUsersCount,
     osDistribution,
     hourlyActivity,
@@ -207,7 +205,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
       const month = String(d.getMonth() + 1).padStart(2, '0');
       const dayStr = String(d.getDate()).padStart(2, '0');
       const key = `${year}-${month}-${dayStr}`;
-      
+
       const label = d.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
         day: 'numeric',
         month: 'short'
@@ -679,19 +677,21 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
 
   if (!user) {
     return (
-      <div className="bg-[#15101e]/80 border border-[#3d2b4f]/60 rounded-3xl p-6 sm:p-10 text-center max-w-xl mx-auto my-12 backdrop-blur-md shadow-2xl">
-        <Lock className="mx-auto text-[#ff4d4d]/70 mb-4" size={40} />
+      <div className="glass-island border border-white/20 rounded-3xl p-6 sm:p-10 text-center max-w-xl mx-auto my-12 shadow-2xl">
+        <div className="w-16 h-16 rounded-full glass-island border border-[#ff4d4d]/30 text-[#ff4d4d] flex items-center justify-center mx-auto mb-5 shadow-[0_0_20px_rgba(255,77,77,0.25)]">
+          <Lock size={32} />
+        </div>
         <h4 className="text-xl font-black text-white uppercase tracking-wider mb-2">
           {lang === 'ru' ? 'Авторизация' : 'Authorization'}
         </h4>
-        <p className="text-gray-300 mb-6 font-bold uppercase tracking-wider text-xs max-w-sm mx-auto leading-relaxed">
+        <p className="text-gray-300/80 mb-6 font-bold uppercase tracking-wider text-xs max-w-sm mx-auto leading-relaxed">
           {lang === 'ru' ? 'Войдите в систему, чтобы получить доступ к разделу телеметрии.' : 'Please log in to get access to telemetry section.'}
         </p>
         <div className="flex flex-col sm:flex-row gap-3 items-center justify-center w-full max-w-md mx-auto">
           <GoogleLoginButton lang={lang} className="w-full sm:w-auto" size="md" />
           <button
             onClick={() => window.dispatchEvent(new Event('openEmailLogin'))}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#3d2b4f]/50 border border-[#3d2b4f] text-white rounded-2xl font-black uppercase tracking-wider text-xs hover:bg-[#ff4d4d] hover:text-[#15101e] hover:border-[#ff4d4d] transition-all active:scale-95 shadow-xl cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full glass-pill border border-white/20 text-white font-black uppercase tracking-wider text-xs hover:bg-[#ff4d4d] hover:text-[#15101e] hover:border-[#ff4d4d] transition-all active:scale-95 shadow-xl cursor-pointer"
           >
             <Mail size={16} />
             {lang === 'ru' ? 'Зарегистрироваться через почту' : 'Register via email'}
@@ -706,15 +706,15 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-black text-[#ff4d4d] uppercase flex items-center gap-3 tracking-widest">
+          <h2 className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-[#ff4d4d] to-pink-500 uppercase flex items-center gap-3 tracking-widest">
             <Activity className="w-8 h-8 text-[#ff4d4d] animate-pulse shrink-0" />
             Telemetry & Analytics Center
           </h2>
-          <p className="text-sm text-gray-400 mt-1">
+          <p className="text-sm text-gray-300/80 mt-1">
             {lang === 'ru' ? 'Мониторинг пользовательской активности, устройств и посещаемости раздела.' : 'Real-time user monitoring, device audit, and section engagement analytics.'}
           </p>
         </div>
-        
+
         {/* Actions & Search */}
         <div className="flex items-center gap-3 flex-wrap">
           <div className="relative flex-1 sm:w-64">
@@ -727,14 +727,14 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full bg-[#15101e] border border-[#3d2b4f] focus:border-[#ff4d4d] text-white pl-10 pr-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium outline-none transition-all placeholder:text-gray-500"
+              className="w-full glass-island border border-white/20 focus:border-[#ff4d4d] text-white pl-10 pr-4 py-2.5 rounded-full text-xs sm:text-sm font-medium outline-none transition-all placeholder:text-gray-400 shadow-inner"
             />
           </div>
 
           <button
             onClick={exportToCSV}
             disabled={filteredLogs.length === 0}
-            className="px-4 py-2.5 bg-[#251c35] hover:bg-[#ff4d4d] text-gray-200 hover:text-[#15101e] border border-[#3d2b4f] hover:border-[#ff4d4d] rounded-2xl text-xs font-bold flex items-center gap-2 transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-lg"
+            className="px-4 py-2.5 rounded-full glass-island hover:bg-[#ff4d4d] text-gray-200 hover:text-[#15101e] border border-white/20 hover:border-[#ff4d4d] text-xs font-bold flex items-center gap-2 transition-all active:scale-95 disabled:opacity-40 cursor-pointer shadow-lg"
             title={lang === 'ru' ? 'Скачать данные в формате CSV' : 'Export data in CSV format'}
           >
             <FileSpreadsheet size={15} />
@@ -744,7 +744,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
           <button
             onClick={triggerPrintTelemetry}
             disabled={filteredLogs.length === 0}
-            className="px-4 py-2.5 bg-[#251c35] hover:bg-[#a855f7] text-gray-200 hover:text-white border border-[#3d2b4f] hover:border-[#a855f7] rounded-2xl text-xs font-bold flex items-center gap-2 transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-lg"
+            className="px-4 py-2.5 rounded-full glass-island hover:bg-[#a855f7] text-gray-200 hover:text-white border border-white/20 hover:border-[#a855f7] text-xs font-bold flex items-center gap-2 transition-all active:scale-95 disabled:opacity-40 cursor-pointer shadow-lg"
             title={lang === 'ru' ? 'Распечатать отчет на принтере или сохранить в PDF' : 'Print report or save to PDF'}
           >
             <Printer size={15} />
@@ -755,7 +755,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
             <button
               onClick={handleClearAllLogs}
               disabled={isDeletingAll || logs.length === 0}
-              className="px-3.5 py-2.5 bg-red-950/40 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 rounded-2xl text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-lg"
+              className="px-4 py-2.5 rounded-full glass-island hover:bg-red-600 text-red-400 hover:text-white border border-red-500/40 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40 cursor-pointer shadow-lg"
               title={lang === 'ru' ? 'Очистить все логи' : 'Purge All Logs'}
             >
               <Trash2 size={14} />
@@ -766,13 +766,13 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
       </div>
 
       {/* Sub Tab Switcher */}
-      <div className="flex items-center gap-2 bg-[#15101e] border border-[#3d2b4f]/60 p-1.5 rounded-2xl w-fit">
+      <div className="flex items-center gap-2 glass-island border border-white/20 p-1.5 rounded-full w-fit shadow-inner">
         <button
           onClick={() => setActiveTab('telemetry')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
             activeTab === 'telemetry'
-              ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg font-black'
-              : 'text-gray-400 hover:text-white hover:bg-[#251c35]'
+              ? 'bg-gradient-to-r from-red-600 to-[#ff4d4d] text-white shadow-[0_4px_15px_rgba(255,77,77,0.4)] font-black scale-105'
+              : 'text-gray-300 hover:text-white hover:bg-white/10'
           }`}
         >
           <BarChart2 size={16} />
@@ -780,10 +780,10 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
         </button>
         <button
           onClick={() => setActiveTab('audit_logs')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
             activeTab === 'audit_logs'
-              ? 'bg-[#a855f7] text-white shadow-lg font-black'
-              : 'text-gray-400 hover:text-white hover:bg-[#251c35]'
+              ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-[0_4px_15px_rgba(168,85,247,0.4)] font-black scale-105'
+              : 'text-gray-300 hover:text-white hover:bg-white/10'
           }`}
         >
           <ShieldCheck size={16} />
@@ -806,11 +806,11 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
           />
 
           {/* Table Quick Filters Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1e152d] border border-[#3d2b4f] p-3 rounded-2xl">
-            <div className="flex items-center gap-2">
-              <Filter size={15} className="text-[#ff4d4d] ml-1" />
+          <div className="flex flex-wrap items-center justify-between gap-3 glass-island border border-white/20 p-3.5 rounded-full shadow-lg">
+            <div className="flex items-center gap-2.5">
+              <Filter size={15} className="text-[#ff4d4d] ml-1.5" />
               <span className="text-xs font-bold text-gray-300 uppercase tracking-wider">{lang === 'ru' ? 'Фильтр таблицы:' : 'Table Filter:'}</span>
-              <div className="flex items-center bg-[#15101e] border border-[#3d2b4f] rounded-xl p-1">
+              <div className="flex items-center glass-island border border-white/15 rounded-full p-1 shadow-inner">
                 {(['24h', '7d', '30d', 'all'] as const).map(p => (
                   <button
                     key={p}
@@ -818,8 +818,8 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                       setTimeRange(p);
                       setCurrentPage(1);
                     }}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      timeRange === p ? 'bg-[#ff4d4d] text-white shadow-md' : 'text-gray-400 hover:text-white'
+                    className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                      timeRange === p ? 'bg-gradient-to-r from-red-600 to-[#ff4d4d] text-white shadow-md font-black' : 'text-gray-300 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     {p.toUpperCase()}
@@ -837,7 +837,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                     setSelectedSectionFilter(val);
                     setCurrentPage(1);
                   }}
-                  className="!bg-[#15101e] !border-[#3d2b4f] !text-gray-200 !text-xs !rounded-xl !px-3 !py-1.5"
+                  className="!glass-island !border-white/20 !text-gray-200 !text-xs !rounded-full !px-3.5 !py-1.5"
                   options={[
                     { value: 'ALL', label: lang === 'ru' ? 'Все разделы' : 'All Sections' },
                     ...activeSections.map((sec) => ({
@@ -851,7 +851,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
           </div>
 
       {/* Table Section */}
-      <div className="bg-[#251c35] border border-[#3d2b4f] rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+      <div className="glass-island border border-white/20 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <h3 className="text-lg font-black text-white uppercase tracking-wider flex items-center gap-2">
             <Database className="text-[#ff4d4d]" size={20} />
@@ -861,21 +861,21 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
 
           {/* Pagination status */}
           <div className="flex items-center gap-3">
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-gray-300">
               {lang === 'ru' ? `Страница ${currentPage} из ${totalPages}` : `Page ${currentPage} of ${totalPages}`}
             </span>
             <div className="flex items-center gap-1">
               <button
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                className="p-1.5 bg-[#15101e] border border-[#3d2b4f] hover:border-[#ff4d4d] text-gray-300 disabled:opacity-30 rounded-lg transition-all cursor-pointer"
+                className="p-2 rounded-full glass-island border border-white/20 hover:border-[#ff4d4d] text-gray-300 disabled:opacity-30 transition-all cursor-pointer shadow-sm"
               >
                 <ChevronLeft size={16} />
               </button>
               <button
                 disabled={currentPage >= totalPages}
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                className="p-1.5 bg-[#15101e] border border-[#3d2b4f] hover:border-[#ff4d4d] text-gray-300 disabled:opacity-30 rounded-lg transition-all cursor-pointer"
+                className="p-2 rounded-full glass-island border border-white/20 hover:border-[#ff4d4d] text-gray-300 disabled:opacity-30 transition-all cursor-pointer shadow-sm"
               >
                 <ChevronRight size={16} />
               </button>
@@ -885,20 +885,20 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
 
         {loading ? (
           <div className="flex items-center justify-center h-48">
-            <span className="text-gray-400 animate-pulse text-sm">
+            <span className="text-gray-300 animate-pulse text-sm">
               {lang === 'ru' ? 'Загрузка логов телеметрии...' : 'Loading telemetry records...'}
             </span>
           </div>
         ) : filteredLogs.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-48 text-center text-gray-400">
-            <Database className="w-12 h-12 text-gray-600 mb-2" />
+            <Database className="w-12 h-12 text-gray-500 mb-2" />
             <p className="text-sm">{lang === 'ru' ? 'Логи не найдены или список пуст.' : 'No logs found for selected query.'}</p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl">
+          <div className="overflow-x-auto rounded-2xl border border-white/10">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-[#15101e]/60 border-b border-[#3d2b4f]/70 text-gray-400 uppercase tracking-widest text-[10px]">
+                <tr className="bg-white/5 border-b border-white/10 text-gray-300 uppercase tracking-widest text-[10px]">
                   <th className="py-3.5 px-4 font-bold">{lang === 'ru' ? 'Пользователь' : 'User'}</th>
                   <th className="py-3.5 px-4 font-bold">{lang === 'ru' ? 'Раздел' : 'Section'}</th>
                   <th className="py-3.5 px-4 font-bold">{lang === 'ru' ? 'Платформа & ОС' : 'Platform & OS'}</th>
@@ -908,16 +908,16 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                   <th className="py-3.5 px-4 font-bold text-right">{lang === 'ru' ? 'Действия' : 'Actions'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#3d2b4f]/40">
+              <tbody className="divide-y divide-white/5">
                 <AnimatePresence initial={false}>
                   {paginatedLogs.map((log) => (
-                    <motion.tr 
+                    <motion.tr
                       key={log.id}
                       initial={{ opacity: 0, y: 5 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.95 }}
                       onClick={() => setSelectedLog(log)}
-                      className="hover:bg-[#15101e]/40 transition-colors cursor-pointer group"
+                      className="hover:bg-white/10 transition-colors cursor-pointer group"
                     >
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-white max-w-[150px] truncate group-hover:text-[#ff4d4d] transition-colors" title={log.displayName}>
@@ -934,11 +934,11 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                       </td>
                       <td className="py-3.5 px-4 font-mono font-bold">
                         <div className="flex flex-col gap-1 items-start">
-                          <span className="px-2 py-0.5 bg-[#15101e] text-[#ff4d4d] rounded-md uppercase tracking-wider text-[10px] border border-[#ff4d4d]/20">
+                          <span className="px-2.5 py-1 rounded-full glass-island text-[#ff4d4d] uppercase tracking-wider text-[10px] border border-[#ff4d4d]/30 font-black">
                             {getSectionLabel(log.currentSection || 'home', lang)}
                           </span>
                           {log.eventName && (
-                            <span className="px-1.5 py-0.5 bg-cyan-500/10 text-cyan-300 rounded text-[9px] border border-cyan-500/30 max-w-[130px] truncate" title={log.eventName}>
+                            <span className="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 text-[9px] border border-cyan-500/30 max-w-[130px] truncate" title={log.eventName}>
                               ⚡ {log.eventName}
                             </span>
                           )}
@@ -949,27 +949,27 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                           <Monitor size={12} className="text-[#ff4d4d]" />
                           <span className="font-semibold">{log.platform || 'unknown'}</span>
                         </div>
-                        <div className="text-[10px] text-gray-500 max-w-[180px] truncate mt-0.5" title={log.userAgent}>
+                        <div className="text-[10px] text-gray-400 max-w-[180px] truncate mt-0.5" title={log.userAgent}>
                           {log.userAgent}
                         </div>
                       </td>
                       <td className="py-3.5 px-4 font-mono text-gray-300">
                         <div>{log.screen || 'unknown'}</div>
-                        <div className="text-[10px] text-gray-500">{log.viewport || 'unknown'}</div>
+                        <div className="text-[10px] text-gray-400">{log.viewport || 'unknown'}</div>
                       </td>
                       <td className="py-3.5 px-4 text-gray-300">
                         <div className="flex items-center gap-1">
                           <Globe size={12} className="text-gray-400" />
                           <span>{log.language || 'unknown'}</span>
                         </div>
-                        <div className="text-[10px] text-gray-500 max-w-[120px] truncate mt-0.5" title={log.timezone}>
+                        <div className="text-[10px] text-gray-400 max-w-[120px] truncate mt-0.5" title={log.timezone}>
                           {log.timezone}
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-gray-300">
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] flex items-center gap-0.5 text-gray-400">
-                            <Cpu size={11} /> {log.cores || '?'} Cores
+                          <span className="text-[10px] flex items-center gap-0.5 text-gray-300">
+                            <Cpu size={11} className="text-cyan-400" /> {log.cores || '?'} Cores
                           </span>
                           <span className="text-[10px] text-gray-400">
                             {log.memory || '?'} GB RAM
@@ -979,12 +979,12 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                       <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-2">
                           <div className="text-right mr-1">
-                            <div className="text-gray-300 font-bold text-[11px]">{log.localTime?.split(', ')?.[1] || ''}</div>
-                            <div className="text-[9px] text-gray-500">{log.localTime?.split(', ')?.[0] || ''}</div>
+                            <div className="text-gray-200 font-bold text-[11px]">{log.localTime?.split(', ')?.[1] || ''}</div>
+                            <div className="text-[9px] text-gray-400">{log.localTime?.split(', ')?.[0] || ''}</div>
                           </div>
                           <button
                             onClick={() => setSelectedLog(log)}
-                            className="p-1.5 text-gray-400 hover:text-cyan-400 bg-[#15101e] border border-[#3d2b4f]/60 hover:border-cyan-500/40 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-gray-300 hover:text-cyan-400 rounded-full glass-island border border-white/20 hover:border-cyan-500/40 transition-colors cursor-pointer"
                             title="Inspect Log"
                           >
                             <Eye size={13} />
@@ -992,7 +992,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                           {(role === 'admin' || role === 'moderator') && (
                             <button
                               onClick={() => handleDeleteLog(log.id)}
-                              className="p-1.5 text-gray-500 hover:text-red-500 bg-[#15101e] border border-[#3d2b4f]/60 hover:border-red-500/40 rounded-lg transition-colors cursor-pointer"
+                              className="p-1.5 text-gray-400 hover:text-red-500 rounded-full glass-island border border-white/20 hover:border-red-500/40 transition-colors cursor-pointer"
                               title="Delete Record"
                             >
                               <Trash2 size={13} />
@@ -1017,33 +1017,33 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[#1c1429] border border-[#3d2b4f] rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl relative overflow-hidden space-y-6"
+              className="glass-island border border-white/25 rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl relative overflow-hidden space-y-6 bg-[#181124]/95"
             >
-              <div className="flex items-center justify-between border-b border-[#3d2b4f] pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-[#ff4d4d]/10 border border-[#ff4d4d]/30 text-[#ff4d4d] rounded-2xl">
-                    <Activity size={20} />
+              <div className="flex items-center justify-between border-b border-white/15 pb-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-full glass-island border border-[#ff4d4d]/40 text-[#ff4d4d] flex items-center justify-center shadow-[0_0_15px_rgba(255,77,77,0.25)]">
+                    <Activity size={22} />
                   </div>
                   <div>
                     <h3 className="text-lg font-black text-white uppercase tracking-wider">
                       {lang === 'ru' ? 'Детали лога телеметрии' : 'Telemetry Log Details'}
                     </h3>
-                    <p className="text-xs text-mono text-gray-400">ID: {selectedLog.id}</p>
+                    <p className="text-xs font-mono text-gray-400">ID: {selectedLog.id}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setSelectedLog(null)}
-                  className="p-2 text-gray-400 hover:text-white bg-[#15101e] border border-[#3d2b4f] rounded-xl hover:bg-[#ff4d4d] transition-colors cursor-pointer"
+                  className="p-2.5 text-gray-300 hover:text-white rounded-full glass-island border border-white/20 hover:bg-[#ff4d4d] hover:border-[#ff4d4d] transition-colors cursor-pointer"
                 >
                   <X size={18} />
                 </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
-                <div className="bg-[#15101e] border border-[#3d2b4f]/60 p-3.5 rounded-2xl space-y-1">
-                  <span className="text-gray-500 uppercase tracking-widest text-[10px] block font-sans font-bold">User Information</span>
+                <div className="glass-island border border-white/15 p-4 rounded-2xl space-y-1">
+                  <span className="text-gray-400 uppercase tracking-widest text-[10px] block font-sans font-bold">User Information</span>
                   <div className="text-white font-bold">{selectedLog.displayName || 'Guest'}</div>
-                  <div className="text-gray-400">{selectedLog.userEmail || 'N/A'}</div>
+                  <div className="text-gray-300">{selectedLog.userEmail || 'N/A'}</div>
                   <div className="text-[#ff4d4d] text-[10px]">UID: {selectedLog.userId || 'anonymous'}</div>
                   {selectedLog.deviceId && (
                     <div className="text-purple-400 text-[10px] break-all">Device ID: {selectedLog.deviceId}</div>
@@ -1058,15 +1058,15 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                   )}
                 </div>
 
-                <div className="bg-[#15101e] border border-[#3d2b4f]/60 p-3.5 rounded-2xl space-y-1">
-                  <span className="text-gray-500 uppercase tracking-widest text-[10px] block font-sans font-bold">Session & Environment</span>
+                <div className="glass-island border border-white/15 p-4 rounded-2xl space-y-1">
+                  <span className="text-gray-400 uppercase tracking-widest text-[10px] block font-sans font-bold">Session & Environment</span>
                   <div className="text-cyan-400 font-bold">Section: {selectedLog.currentSection}</div>
-                  <div className="text-gray-400">Time: {selectedLog.localTime}</div>
+                  <div className="text-gray-300">Time: {selectedLog.localTime}</div>
                   <div className="text-purple-400 text-[10px]">Session ID: {selectedLog.sessionId || 'N/A'}</div>
                 </div>
 
                 {(selectedLog.eventName || selectedLog.eventDetails) && (
-                  <div className="bg-[#15101e] border border-cyan-500/40 p-3.5 rounded-2xl col-span-1 sm:col-span-2 space-y-1">
+                  <div className="glass-island border border-cyan-500/40 p-4 rounded-2xl col-span-1 sm:col-span-2 space-y-1">
                     <span className="text-cyan-400 uppercase tracking-widest text-[10px] block font-sans font-bold flex items-center gap-1">
                       ⚡ Recorded Event Data
                     </span>
@@ -1074,49 +1074,49 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                       <div className="text-white font-bold text-xs">Event Name: <span className="text-cyan-300 font-mono">{selectedLog.eventName}</span></div>
                     )}
                     {selectedLog.eventDetails && (
-                      <pre className="text-cyan-200 text-[11px] bg-[#0d0b14] p-2.5 rounded-xl border border-cyan-500/20 whitespace-pre-wrap font-mono overflow-x-auto mt-1 max-h-40">
+                      <pre className="text-cyan-200 text-[11px] bg-black/40 p-3 rounded-xl border border-cyan-500/20 whitespace-pre-wrap font-mono overflow-x-auto mt-1 max-h-40">
                         {selectedLog.eventDetails}
                       </pre>
                     )}
                   </div>
                 )}
 
-                <div className="bg-[#15101e] border border-[#3d2b4f]/60 p-3.5 rounded-2xl space-y-1">
-                  <span className="text-gray-500 uppercase tracking-widest text-[10px] block font-sans font-bold">Display & Touch</span>
+                <div className="glass-island border border-white/15 p-4 rounded-2xl space-y-1">
+                  <span className="text-gray-400 uppercase tracking-widest text-[10px] block font-sans font-bold">Display & Touch</span>
                   <div className="text-gray-200">Screen: {selectedLog.screen} ({selectedLog.colorDepth || '24-bit'})</div>
-                  <div className="text-gray-400">Viewport: {selectedLog.viewport}</div>
-                  <div className="text-gray-400">Orientation: {selectedLog.orientation || 'N/A'}</div>
+                  <div className="text-gray-300">Viewport: {selectedLog.viewport}</div>
+                  <div className="text-gray-300">Orientation: {selectedLog.orientation || 'N/A'}</div>
                   <div className="text-cyan-400 text-[10px]">Touch Points: {selectedLog.touchPoints ?? '0'}</div>
-                  <div className="text-gray-400 text-[10px]">Timezone: {selectedLog.timezone} (Offset: {selectedLog.timezoneOffset ?? '0'}m)</div>
+                  <div className="text-gray-300 text-[10px]">Timezone: {selectedLog.timezone} (Offset: {selectedLog.timezoneOffset ?? '0'}m)</div>
                 </div>
 
-                <div className="bg-[#15101e] border border-[#3d2b4f]/60 p-3.5 rounded-2xl space-y-1">
-                  <span className="text-gray-500 uppercase tracking-widest text-[10px] block font-sans font-bold">Hardware & GPU Acceleration</span>
+                <div className="glass-island border border-white/15 p-4 rounded-2xl space-y-1">
+                  <span className="text-gray-400 uppercase tracking-widest text-[10px] block font-sans font-bold">Hardware & GPU Acceleration</span>
                   <div className="text-emerald-400">CPU Cores: {selectedLog.cores} | RAM: {selectedLog.memory} GB</div>
                   <div className="text-cyan-300 text-[10px] break-all">GPU Vendor: {selectedLog.gpuVendor || 'N/A'}</div>
                   <div className="text-cyan-300 text-[10px] break-all">GPU Renderer: {selectedLog.gpuRenderer || 'N/A'}</div>
                   <div className="text-purple-300 text-[10px]">Audio Context: {selectedLog.audioSampleRate || 'N/A'}</div>
                 </div>
 
-                <div className="bg-[#15101e] border border-[#3d2b4f]/60 p-3.5 rounded-2xl space-y-1">
-                  <span className="text-gray-500 uppercase tracking-widest text-[10px] block font-sans font-bold">Network & Battery Capabilities</span>
+                <div className="glass-island border border-white/15 p-4 rounded-2xl space-y-1">
+                  <span className="text-gray-400 uppercase tracking-widest text-[10px] block font-sans font-bold">Network & Battery Capabilities</span>
                   <div className="text-amber-300">Type: {selectedLog.connectionType || 'Unknown'} ({selectedLog.downlinkMbps || '?'} Mbps)</div>
                   <div className="text-amber-300/80 text-[10px]">RTT Latency: {selectedLog.rttMs || '?'} ms | SaveData: {selectedLog.saveData ? 'Active' : 'Off'}</div>
                   <div className="text-emerald-400 text-[10px]">Battery: {selectedLog.batteryLevel || 'N/A'} ({selectedLog.batteryCharging || 'N/A'})</div>
-                  <div className="text-gray-400 text-[10px]">Standalone PWA: {selectedLog.pwaStandalone ? 'Yes' : 'No'} | PDF: {selectedLog.pdfViewerEnabled ? 'Yes' : 'No'}</div>
-                  <div className="text-gray-400 text-[10px]">DNT Header: {selectedLog.doNotTrack || 'Unspecified'} | Cookies: {selectedLog.cookieEnabled ? 'Enabled' : 'Disabled'}</div>
+                  <div className="text-gray-300 text-[10px]">Standalone PWA: {selectedLog.pwaStandalone ? 'Yes' : 'No'} | PDF: {selectedLog.pdfViewerEnabled ? 'Yes' : 'No'}</div>
+                  <div className="text-gray-300 text-[10px]">DNT Header: {selectedLog.doNotTrack || 'Unspecified'} | Cookies: {selectedLog.cookieEnabled ? 'Enabled' : 'Disabled'}</div>
                 </div>
               </div>
 
-              <div className="bg-[#15101e] border border-[#3d2b4f]/60 p-3.5 rounded-2xl">
-                <span className="text-gray-500 uppercase tracking-widest text-[10px] block font-sans font-bold mb-1">User Agent</span>
+              <div className="glass-island border border-white/15 p-4 rounded-2xl">
+                <span className="text-gray-400 uppercase tracking-widest text-[10px] block font-sans font-bold mb-1">User Agent</span>
                 <p className="text-gray-300 font-mono text-[11px] break-all leading-relaxed">{selectedLog.userAgent}</p>
               </div>
 
               <div className="flex justify-end pt-2">
                 <button
                   onClick={() => setSelectedLog(null)}
-                  className="px-6 py-2.5 bg-[#ff4d4d] hover:bg-white text-[#15101e] font-black uppercase text-xs rounded-2xl transition-all cursor-pointer shadow-lg"
+                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-red-600 to-[#ff4d4d] hover:opacity-90 text-white font-black uppercase text-xs transition-all cursor-pointer shadow-lg active:scale-95"
                 >
                   {lang === 'ru' ? 'Закрыть' : 'Close'}
                 </button>
@@ -1167,12 +1167,14 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="bg-[#1a1326] border border-[#3d2b4f] rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto text-gray-200"
+              className="glass-island border border-white/20 rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto text-gray-200 bg-[#160f22]/95"
             >
               {/* Modal Control Bar (Hidden on print) */}
-              <div className="flex items-center justify-between p-4 bg-[#15101e] border-b border-[#3d2b4f] shrink-0 no-print">
-                <div className="flex items-center gap-2.5">
-                  <Printer className="text-[#a855f7]" size={20} />
+              <div className="flex items-center justify-between p-4 bg-white/5 border-b border-white/10 shrink-0 no-print">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full glass-island border border-purple-400/40 text-purple-300 flex items-center justify-center shadow-[0_0_15px_rgba(168,85,247,0.3)]">
+                    <Printer size={18} />
+                  </div>
                   <div>
                     <h3 className="text-sm font-black text-white uppercase tracking-wider">
                       {lang === 'ru' ? 'Печать аналитического отчета' : 'Printable Analytics Report'}
@@ -1187,7 +1189,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                   <button
                     type="button"
                     onClick={triggerPrintTelemetry}
-                    className="px-4 py-2 bg-[#ff4d4d] hover:bg-white text-[#15101e] rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer shadow-lg active:scale-95"
+                    className="px-4 py-2 rounded-full bg-gradient-to-r from-red-600 to-[#ff4d4d] hover:opacity-90 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer shadow-lg active:scale-95"
                   >
                     <Printer size={16} />
                     {lang === 'ru' ? 'Печать / PDF' : 'Print / PDF'}
@@ -1196,7 +1198,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                   <button
                     type="button"
                     onClick={exportToCSV}
-                    className="px-3.5 py-2 bg-[#251c35] hover:bg-[#a855f7] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="px-4 py-2 rounded-full glass-island hover:bg-[#a855f7] hover:border-[#a855f7] text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
                   >
                     <FileSpreadsheet size={15} />
                     CSV
@@ -1205,7 +1207,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                   <button
                     type="button"
                     onClick={() => setShowPrintModal(false)}
-                    className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-xl transition-all cursor-pointer ml-1"
+                    className="p-2 text-gray-300 hover:text-white rounded-full glass-island border border-white/20 hover:bg-[#ff4d4d] hover:border-[#ff4d4d] transition-all cursor-pointer ml-1"
                   >
                     <X size={18} />
                   </button>
@@ -1225,7 +1227,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                       {lang === 'ru' ? 'ОФИЦИАЛЬНЫЙ СТАТИСТИЧЕСКИЙ ОТЧЕТ' : 'OFFICIAL STATISTICAL REPORT'}
                     </h1>
                     <p className="text-xs text-gray-400 print:text-gray-700 mt-0.5">
-                      {lang === 'ru' 
+                      {lang === 'ru'
                         ? `Дата формирования: ${new Date().toLocaleString('ru-RU')} | Составитель: ${user?.email || 'Администратор'}`
                         : `Generated: ${new Date().toLocaleString()} | Operator: ${user?.email || 'Admin'}`}
                     </p>
@@ -1379,5 +1381,3 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
     </div>
   );
 };
-
-

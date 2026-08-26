@@ -58,13 +58,11 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
   const [customHexInput, setCustomHexInput] = useState<string>('#ff4d4d');
   const [isSavingColor, setIsSavingColor] = useState<boolean>(false);
 
-  // New SDK v3.0.0 Pro features state
   const [diagResults, setDiagResults] = useState<{ test: string; status: 'ok' | 'warn' | 'error'; value: string }[] | null>(null);
   const [isRunningDiag, setIsRunningDiag] = useState(false);
   const [sdkLogs, setSdkLogs] = useState<{ level: string; message: string; data?: any; time: string }[]>([]);
   const [logFilter, setLogFilter] = useState<string>('all');
 
-  // Automated SDK Reference & Registry Explorer state
   const [refTab, setRefTab] = useState<'registry' | 'deps' | 'modules' | 'json'>('registry');
   const [selectedModuleId, setSelectedModuleId] = useState<string>('platform');
   const [registrySearch, setRegistrySearch] = useState<string>('');
@@ -308,7 +306,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
   };
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="w-full"
@@ -335,8 +333,8 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
               <Cpu size={16} />
               {t.sdkPerformance}
             </h3>
-            
-            <button 
+
+            <button
               onClick={toggleProductionMode}
               className="w-full flex items-center justify-between p-5 bg-[#15101e] hover:bg-[#15101e]/80 rounded-2xl border border-[#3d2b4f] transition-all hover:border-[#ff4d4d]/50 text-left group"
             >
@@ -353,7 +351,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
               </div>
             </button>
 
-            <button 
+            <button
               onClick={toggleLowPerfMode}
               className="w-full flex items-center justify-between p-5 bg-[#15101e] hover:bg-[#15101e]/80 rounded-2xl border border-[#3d2b4f] transition-all hover:border-[#ff4d4d]/50 text-left group"
             >
@@ -370,7 +368,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
               </div>
             </button>
 
-            <button 
+            <button
               onClick={toggleLoadWidget}
               className="w-full flex items-center justify-between p-5 bg-[#15101e] hover:bg-[#15101e]/80 rounded-2xl border border-[#3d2b4f] transition-all hover:border-[#ff4d4d]/50 text-left group"
             >
@@ -387,7 +385,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
               </div>
             </button>
 
-            <button 
+            <button
               onClick={toggleAhaSecurity}
               className="w-full flex items-center justify-between p-5 bg-[#15101e] hover:bg-[#15101e]/80 rounded-2xl border border-[#3d2b4f] transition-all hover:border-[#ff4d4d]/50 text-left group"
             >
@@ -682,8 +680,8 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
               <div className="p-5 bg-purple-500/10 border border-purple-500/20 rounded-2xl mb-4 space-y-3">
                 <p className="text-xs text-purple-400 uppercase tracking-widest font-bold">{t.adminPremiumTitle || (lang === 'ru' ? "Управление Premium" : "Premium Management")}</p>
                 <div className="flex gap-2">
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     id="premium_uid_input"
                     placeholder={t.adminPremiumInput || (lang === 'ru' ? "UID пользователя" : "User UID")}
                     className="flex-1 bg-[#15101e] border border-[#3d2b4f] rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-purple-500"
@@ -712,7 +710,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                <h3 className="text-sm font-black uppercase tracking-widest text-indigo-400 mt-6 pt-4 border-t border-[#3d2b4f]/30">
                 {t.sdkDatabaseRoutingAdmin || (lang === 'ru' ? "Маршрутизация базы данных" : "Database Routing")}
               </h3>
-              <button 
+              <button
                 onClick={toggleGlobalFallback}
                 className="w-full flex items-center justify-between p-5 bg-[#15101e] hover:bg-[#15101e]/80 rounded-2xl border border-[#3d2b4f] transition-all hover:border-indigo-500/50 text-left group gap-4"
               >
@@ -736,19 +734,19 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
               <div className="p-5 bg-yellow-500/10 border border-yellow-500/20 rounded-2xl mb-4 space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold text-yellow-400">{t.adSettingsEnable || (lang === 'ru' ? "Включить рекламу" : "Enable ads")}</span>
-                  <button 
+                  <button
                     onClick={() => setAdSettings({ ...adSettings, enabled: !adSettings.enabled })}
                     className={`w-12 h-6 rounded-full transition-colors relative shrink-0 ${adSettings.enabled ? 'bg-yellow-500' : 'bg-[#3d2b4f]'}`}
                   >
                     <div className={`absolute top-[2px] left-[2px] w-5 h-5 rounded-full bg-white transition-transform ${adSettings.enabled ? 'translate-x-6' : 'translate-x-0'}`} />
                   </button>
                 </div>
-                
+
                 {adSettings.enabled && (
                   <>
                     <div className="space-y-2">
                       <label className="text-xs text-gray-400 font-bold uppercase tracking-widest">{t.adSettingsProvider || (lang === 'ru' ? "Провайдер" : "Provider")}</label>
-                      <CustomSelect 
+                      <CustomSelect
                         value={adSettings.provider}
                         onChange={val => setAdSettings({ ...adSettings, provider: val })}
                         className="w-full !bg-[#15101e] !border-[#3d2b4f] !rounded-xl !px-4 !py-2 !text-sm !text-white"
@@ -773,8 +771,8 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                     {adSettings.provider === 'a-ads' ? (
                       <div className="space-y-2">
                         <label className="text-xs text-gray-400 font-bold uppercase tracking-widest">{t.adSettingsBlockId || (lang === 'ru' ? "ID рекламного блока" : "Ad Unit ID")}</label>
-                        <input 
-                          type="text" 
+                        <input
+                          type="text"
                           placeholder="2200000"
                           value={adSettings.blockId}
                           onChange={e => setAdSettings({ ...adSettings, blockId: e.target.value })}
@@ -785,8 +783,8 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                       <>
                         <div className="space-y-2">
                           <label className="text-xs text-gray-400 font-bold uppercase tracking-widest">{t.adSettingsClient || (lang === 'ru' ? "ID клиента (ca-pub-...)" : "Client ID (ca-pub-...)")}</label>
-                          <input 
-                            type="text" 
+                          <input
+                            type="text"
                             placeholder="ca-pub-1234567890123456"
                             value={adSettings.clientId}
                             onChange={e => setAdSettings({ ...adSettings, clientId: e.target.value })}
@@ -795,8 +793,8 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                         </div>
                         <div className="space-y-2">
                           <label className="text-xs text-gray-400 font-bold uppercase tracking-widest">{t.adSettingsSlot || (lang === 'ru' ? "ID слота" : "Slot ID")}</label>
-                          <input 
-                            type="text" 
+                          <input
+                            type="text"
                             placeholder="1234567890"
                             value={adSettings.slotId}
                             onChange={e => setAdSettings({ ...adSettings, slotId: e.target.value })}
@@ -807,7 +805,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                     )}
                   </>
                 )}
-                
+
                 <button
                   onClick={saveAdSettings}
                   disabled={isSavingAds}
@@ -901,7 +899,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                       {lang === 'ru' ? "Портал Разработчика и Отдельный Сайт SDK" : "SDK Standalone Site & Developer Portal"}
                     </h3>
                     <p className="text-[11px] sm:text-xs text-gray-400 mt-1 leading-snug">
-                      {lang === 'ru' 
+                      {lang === 'ru'
                         ? "Руководство по созданию отдельного домена/сайта, CDN встраиванию и экспорту библиотеки"
                         : "Guide for creating a standalone domain/site, CDN embedding, and publishing as an NPM library"}
                     </p>
@@ -920,7 +918,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                     {lang === 'ru' ? "Создание репозитория" : "Repository Setup"}
                   </div>
                   <p className="text-[11px] text-gray-300 leading-snug">
-                    {lang === 'ru' 
+                    {lang === 'ru'
                       ? "Выделите папку src/sdk/ в отдельный GitHub репозиторий (например aha-sdk-js)."
                       : "Separate src/sdk/ into its own GitHub repo (e.g. aha-sdk-js)."}
                   </p>
@@ -935,7 +933,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                     {lang === 'ru' ? "Публикация в NPM & CDN" : "NPM & CDN Publishing"}
                   </div>
                   <p className="text-[11px] text-gray-300 leading-snug">
-                    {lang === 'ru' 
+                    {lang === 'ru'
                       ? "Соберите бандл через Vite/esbuild в формате UMD/ESM и опубликуйте в npm."
                       : "Bundle via Vite/esbuild to UMD/ESM format and publish to npm."}
                   </p>
@@ -950,7 +948,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                     {lang === 'ru' ? "Хостинг Документации" : "Documentation Hosting"}
                   </div>
                   <p className="text-[11px] text-gray-300 leading-snug">
-                    {lang === 'ru' 
+                    {lang === 'ru'
                       ? "Разверните отдельный сайт на Vercel, Netlify, Cloudflare Pages или GitHub Pages."
                       : "Deploy a separate portal site on Vercel, Netlify, Cloudflare Pages, or GitHub Pages."}
                   </p>
@@ -1075,8 +1073,8 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                         setLocalTime(new Date().toLocaleTimeString());
                       }}
                       className={`p-2 rounded-xl text-[10px] font-bold text-left border transition-all cursor-pointer ${
-                        enabled 
-                          ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' 
+                        enabled
+                          ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
                           : 'bg-red-500/10 border-red-500/30 text-red-400'
                       }`}
                     >
@@ -1100,8 +1098,8 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                       </span>
                     </div>
                     <p className="text-[11px] text-gray-400 mt-1">
-                      {lang === 'ru' 
-                        ? "Динамический генератор метаданных кодовой базы и структуры платформных модулей" 
+                      {lang === 'ru'
+                        ? "Динамический генератор метаданных кодовой базы и структуры платформных модулей"
                         : "Dynamic metadata generator for codebase architecture and SDK module specifications"}
                     </p>
                   </div>
@@ -1190,8 +1188,8 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                       const audit = sdk.registry.auditRegistry(simulateConflict);
                       return (
                         <div className={`p-3.5 rounded-xl border transition-all flex flex-wrap items-center justify-between gap-3 ${
-                          health.healthy 
-                            ? 'bg-[#161024] border-[#3d2b4f]' 
+                          health.healthy
+                            ? 'bg-[#161024] border-[#3d2b4f]'
                             : 'bg-red-950/30 border-red-500/60 shadow-lg shadow-red-950/50'
                         }`}>
                           <div className="flex items-center gap-3">
@@ -1256,7 +1254,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                                   setShowAutoFixPanel(true);
                                 }
                                 sdk.notify(
-                                  nextState 
+                                  nextState
                                     ? (lang === 'ru' ? 'Конфликт сгенерирован' : 'Conflict Simulated')
                                     : (lang === 'ru' ? 'Конфликт сброшен' : 'Conflict Resolved'),
                                   nextState
@@ -1273,8 +1271,8 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                             >
                               <AlertCircle size={13} />
                               <span>
-                                {simulateConflict 
-                                  ? (lang === 'ru' ? "Сбросить Симуляцию" : "Clear Conflict Simulation") 
+                                {simulateConflict
+                                  ? (lang === 'ru' ? "Сбросить Симуляцию" : "Clear Conflict Simulation")
                                   : (lang === 'ru' ? "Симулировать Конфликт" : "Simulate Version Conflict")
                                 }
                               </span>
@@ -1286,7 +1284,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                                 const res = sdk.registry.checkDependencyHealth(simulateConflict);
                                 sdk.notify(
                                   lang === 'ru' ? 'Проверка здоровья выполнена' : 'Dependency Health Check Complete',
-                                  res.healthy 
+                                  res.healthy
                                     ? (lang === 'ru' ? 'Все пакеты соответствуют минимальным версиям' : '100% dependencies meet minimum requirements')
                                     : (lang === 'ru' ? `Найдено ${res.conflictCount} несоответствий версий` : `Found ${res.conflictCount} package version conflicts`),
                                   res.healthy ? 'success' : 'error'
@@ -1305,7 +1303,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                     {/* Auto-Fix Shell Command Generator Console */}
                     {showAutoFixPanel && (() => {
                       const fixScript = sdk.registry.generateAutoFixScript(simulateConflict);
-                      const currentCommand = 
+                      const currentCommand =
                         activeFixTool === 'npm' ? fixScript.npmCommand :
                         activeFixTool === 'yarn' ? fixScript.yarnCommand :
                         activeFixTool === 'pnpm' ? fixScript.pnpmCommand :
@@ -1332,8 +1330,8 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                                   )}
                                 </h4>
                                 <p className="text-[10px] text-gray-400 font-mono">
-                                  {lang === 'ru' 
-                                    ? 'Сгенерированные консольные команды для устранения конфликтов минимальных версий' 
+                                  {lang === 'ru'
+                                    ? 'Сгенерированные консольные команды для устранения конфликтов минимальных версий'
                                     : 'Auto-generated shell commands to resolve package version conflicts via package manager'
                                   }
                                 </p>
@@ -1422,14 +1420,14 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                     {/* Registry Cards Grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       {sdk.registry.getRegistryEntries(simulateConflict)
-                        .filter(item => 
+                        .filter(item =>
                           item.package.toLowerCase().includes(registrySearch.toLowerCase()) ||
                           item.runtime.toLowerCase().includes(registrySearch.toLowerCase()) ||
                           item.desc.toLowerCase().includes(registrySearch.toLowerCase())
                         )
                         .map((entry, idx) => (
-                          <div 
-                            key={idx} 
+                          <div
+                            key={idx}
                             className={`p-3.5 rounded-xl border transition-all space-y-2.5 flex flex-col justify-between ${
                               entry.hasConflict || entry.healthStatus === 'conflict'
                                 ? 'bg-red-950/20 border-red-500/80 shadow-lg shadow-red-950/40 hover:border-red-400'
@@ -1492,7 +1490,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
                                 </span>
                               </div>
                               <div className="w-full bg-[#1e162d] h-1.5 rounded-full overflow-hidden">
-                                <div 
+                                <div
                                   className={`h-full rounded-full transition-all ${
                                     entry.hasConflict ? 'bg-red-500' : 'bg-emerald-500'
                                   }`}
@@ -1682,7 +1680,7 @@ export const SdkSettingsSection: React.FC<SdkSettingsSectionProps> = ({
             <h3 className="text-sm font-black uppercase tracking-widest text-[#ff4d4d]">
               {t.sdkSystem}
             </h3>
-            
+
             <div className="p-6 bg-[#15101e] rounded-2xl border border-[#3d2b4f] font-mono text-sm text-gray-300 space-y-4 shadow-inner">
               <div className="flex justify-between items-center py-2 border-b border-[#3d2b4f]/50">
                 <span className="text-gray-500">{t.sdkVersion}</span>

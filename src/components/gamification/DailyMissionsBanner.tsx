@@ -26,8 +26,7 @@ export const DailyMissionsBanner: React.FC<DailyMissionsBannerProps> = ({
     claimAll
   } = useDailyMissions();
 
-  // Find relevant mission for this section if applicable
-  const relevantMission = filterSection 
+  const relevantMission = filterSection
     ? missions.find(m => m.targetSection === filterSection && !m.claimed) || missions.find(m => !m.claimed)
     : missions.find(m => !m.claimed);
 
@@ -43,7 +42,7 @@ export const DailyMissionsBanner: React.FC<DailyMissionsBannerProps> = ({
       animate={{ opacity: 1, y: 0 }}
       className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-[#1b102e]/90 via-[#23143c]/80 to-[#1b102e]/90 border border-[#ff4d4d]/30 hover:border-[#ff4d4d]/60 shadow-[0_8px_30px_rgba(255,77,77,0.12)] transition-all relative overflow-hidden backdrop-blur-xl group mb-6"
     >
-      {/* Decorative neon accents */}
+
       <div className="absolute top-0 right-0 w-48 h-48 bg-[#ff4d4d]/10 rounded-full blur-3xl pointer-events-none group-hover:bg-[#ff4d4d]/20 transition-all" />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
@@ -78,7 +77,6 @@ export const DailyMissionsBanner: React.FC<DailyMissionsBannerProps> = ({
           </div>
         </div>
 
-        {/* Right side actions & progress */}
         <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 border-t sm:border-t-0 border-[#3d2b4f]/40 pt-3 sm:pt-0">
           <div className="flex items-center gap-2 text-xs font-bold text-gray-300">
             <span>{completedCount}/{totalCount}</span>

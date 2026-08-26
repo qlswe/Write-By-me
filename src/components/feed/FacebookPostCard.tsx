@@ -1,22 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  ThumbsUp, 
-  MessageSquare, 
-  Share2, 
-  Bookmark, 
-  MoreHorizontal, 
-  Clock, 
-  Globe, 
-  FileDown, 
-  Pencil, 
-  Trash2, 
-  Send, 
-  Check, 
-  ShieldCheck, 
-  Sparkles, 
-  ChevronDown, 
-  ChevronUp, 
+import {
+  ThumbsUp,
+  MessageSquare,
+  Share2,
+  Bookmark,
+  MoreHorizontal,
+  Clock,
+  Globe,
+  FileDown,
+  Pencil,
+  Trash2,
+  Send,
+  Check,
+  ShieldCheck,
+  Sparkles,
+  ChevronDown,
+  ChevronUp,
   Smile,
   Flame,
   Laugh,
@@ -37,7 +37,7 @@ import { safeStorage } from '../../utils/securityStorage';
 import { getLocalizedCategory } from '../../utils/categories';
 
 export interface PostReactionMap {
-  [emoji: string]: string[]; // emoji -> array of user uids
+  [emoji: string]: string[];
 }
 
 export interface PostData {
@@ -146,7 +146,6 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editCommentText, setEditCommentText] = useState('');
 
-  // Close 3-dots menu on click outside or escape key
   useEffect(() => {
     if (!menuOpen) return;
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
@@ -183,7 +182,6 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
   };
   const [isHighlighted, setIsHighlighted] = useState(false);
 
-  // Listen for scroll & highlight post event from notifications
   useEffect(() => {
     const handleHighlight = (e: any) => {
       if (e.detail?.postId === post.id) {
@@ -198,7 +196,6 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
   const isAuthor = user?.uid === post.authorId;
   const canModerate = role === 'admin' || role === 'moderator';
 
-  // Calculate current user's reaction on this post
   const userReaction = React.useMemo(() => {
     if (!user || !post.reactions) return null;
     for (const [emoji, users] of Object.entries(post.reactions)) {
@@ -206,18 +203,17 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
         return REACTION_TYPES.find(r => r.emoji === emoji) || { emoji, name: 'custom', labelRu: emoji, labelEn: emoji, color: 'text-[#ff4d4d]', bg: 'bg-[#ff4d4d]/10' };
       }
     }
-    // Check upvotes / downvotes fallback
+
     if (post.upvotes?.includes(user.uid)) {
-      return REACTION_TYPES[0]; // 👍
+      return REACTION_TYPES[0];
     }
     return null;
   }, [post.reactions, post.upvotes, user]);
 
-  // Aggregate top reactions and total reaction count
   const { totalReactions, topReactions } = React.useMemo(() => {
     let total = 0;
     const counts: { emoji: string; count: number }[] = [];
-    
+
     if (post.reactions) {
       for (const [emoji, users] of Object.entries(post.reactions)) {
         const count = Array.isArray(users) ? users.length : 0;
@@ -227,8 +223,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
         }
       }
     }
-    
-    // Add legacy upvotes if no modern reactions recorded
+
     if (total === 0 && (post.upvotes?.length || 0) > 0) {
       total = post.upvotes?.length || 0;
       counts.push({ emoji: '👍', count: total });
@@ -241,7 +236,6 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
     };
   }, [post.reactions, post.upvotes]);
 
-  // Handle reaction click
   const handleReactionClick = async (emoji: string) => {
     setShowReactionPicker(false);
     if (!user) {
@@ -251,7 +245,6 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
     await onReact(post.id, emoji);
   };
 
-  // Handle Share button click
   const handleShare = () => {
     const shareUrl = `${window.location.origin}/#post_${post.id}`;
     if (navigator.clipboard) {
@@ -310,14 +303,14 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
   }
 
   const isContentLong = displayContent.length > 340;
-  const renderedContent = isContentLong && !isExpandedText 
-    ? displayContent.slice(0, 340) + '...' 
+  const renderedContent = isContentLong && !isExpandedText
+    ? displayContent.slice(0, 340) + '...'
     : displayContent;
 
   const relevantComments = comments.filter(c => c.threadId === post.id);
 
   return (
-    <div 
+    <div
       id={`post-${post.id}`}
       className={`glass-card border transition-all duration-500 p-5 sm:p-6 mb-5 relative group ${
         isHighlighted
@@ -325,7 +318,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
           : 'border-white/10 hover:border-[#e04343]/40'
       }`}
     >
-      
+
       {/* Pinned Post Badge */}
       {post.pinned && (
         <div className="flex items-center gap-1.5 text-xs font-black text-amber-400 uppercase tracking-widest mb-3 bg-amber-400/10 border border-amber-400/20 px-3 py-1 rounded-full w-fit">
@@ -339,7 +332,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
         <div className="flex items-center gap-3 min-w-0">
           <div className="relative shrink-0">
             <img
-              src={post.authorPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(post.authorName || 'User')}&background=1c1528&color=fff`}
+              src={post.authorPhoto || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(post.authorName || 'User')}`}
               alt={post.authorName}
               onClick={() => onOpenProfile?.(post.authorId, post.authorName)}
               className="w-11 sm:w-12 h-11 sm:h-12 shrink-0 aspect-square rounded-full border-2 border-white/15 hover:border-[#e04343] cursor-pointer object-cover transition-colors"
@@ -348,17 +341,15 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span 
+              <span
                 onClick={() => onOpenProfile?.(post.authorId, post.authorName)}
                 className="font-black text-white text-sm sm:text-base hover:text-[#e04343] cursor-pointer transition-colors truncate max-w-[200px] sm:max-w-none"
               >
                 {post.authorName}
               </span>
 
-              {/* Verified badge */}
               <ShieldCheck size={15} className="text-[#e04343] shrink-0" />
 
-              {/* Feeling Tag */}
               {post.feeling && (
                 <span className="text-xs text-white/60 font-medium">
                   {lang === 'ru' ? '—' : '—'} {post.feeling}
@@ -393,7 +384,6 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
           </div>
         </div>
 
-        {/* Top Header Actions (Expand Fullscreen & 3-Dots Dropdown Menu) */}
         <div className="flex items-center gap-1.5 shrink-0">
           {onOpenFullPost && (
             <motion.button
@@ -409,7 +399,6 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
             </motion.button>
           )}
 
-          {/* 3-Dots Dropdown Menu */}
           <div className="relative" ref={menuRef}>
             <motion.button
               type="button"
@@ -426,7 +415,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
 
             <AnimatePresence>
               {menuOpen && (
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, scale: 0.9, y: -6 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.9, y: -6 }}
@@ -474,8 +463,8 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
                     className="w-full text-left px-3 py-2 text-xs font-bold text-white/90 hover:text-white hover:bg-white/15 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
                   >
                     <Bookmark size={14} className={isSaved ? 'text-amber-400 fill-amber-400' : 'text-amber-400'} />
-                    {isSaved 
-                      ? (lang === 'ru' ? 'Удалить из закладок' : 'Remove from saved') 
+                    {isSaved
+                      ? (lang === 'ru' ? 'Удалить из закладок' : 'Remove from saved')
                       : (lang === 'ru' ? 'Сохранить в закладки' : 'Save to bookmarks')}
                   </motion.button>
 
@@ -541,7 +530,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
 
       {/* Post Title (if present and distinct from short text) */}
       {displayTitle && displayTitle !== displayContent && (
-        <h3 
+        <h3
           onClick={() => onOpenFullPost?.(post)}
           className={`text-lg sm:text-xl font-black text-white tracking-tight mb-2 ${onOpenFullPost ? 'cursor-pointer hover:text-[#ff4d4d] transition-colors' : ''}`}
         >
@@ -564,7 +553,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
 
       {/* Post Media Attachments (Images, YouTube, Videos) */}
       {post.imageUrl && (
-        <div 
+        <div
           onClick={() => onOpenFullPost?.(post)}
           className={`mb-4 rounded-2xl overflow-hidden bg-[#0d0b14] border border-[#3d2b4f]/40 relative group/media ${onOpenFullPost ? 'cursor-pointer' : ''}`}
         >
@@ -620,9 +609,9 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
 
       {/* Main Interaction Action Buttons (Facebook Bar: Like, Comment, Bot, Share, Bookmark) */}
       <div className="relative flex items-center justify-between gap-1 sm:gap-2 pt-1 pb-1">
-        
+
         {/* Like / Reaction Button with Floating Reaction Picker */}
-        <div 
+        <div
           className="relative flex-1 min-w-0"
           onMouseEnter={() => setShowReactionPicker(true)}
           onMouseLeave={() => setShowReactionPicker(false)}
@@ -634,8 +623,8 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
             transition={{ type: 'spring', stiffness: 450, damping: 22 }}
             onClick={() => handleReactionClick(userReaction?.emoji || '👍')}
             className={`w-full flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-2.5 rounded-2xl text-xs sm:text-sm font-black transition-colors cursor-pointer ${
-              userReaction 
-                ? `${userReaction.bg} ${userReaction.color} border border-white/15 shadow-sm` 
+              userReaction
+                ? `${userReaction.bg} ${userReaction.color} border border-white/15 shadow-sm`
                 : 'text-white/70 hover:text-white glass-pill hover:bg-white/15 border border-white/10'
             }`}
           >
@@ -643,7 +632,6 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
             <span className="truncate">{userReaction ? (lang === 'ru' ? userReaction.labelRu : userReaction.labelEn) : (lang === 'ru' ? 'Нравится' : 'Like')}</span>
           </motion.button>
 
-          {/* Floating Animated Reaction Picker (Facebook popover) */}
           <AnimatePresence>
             {showReactionPicker && (
               <motion.div
@@ -674,7 +662,6 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
           </AnimatePresence>
         </div>
 
-        {/* Comment Button */}
         <motion.button
           type="button"
           whileHover={{ scale: 1.04 }}
@@ -734,12 +721,12 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
       {/* Inline Comments Section (Facebook style) */}
       {showComments && (
         <div className="border-t border-white/10 mt-3 pt-4 space-y-4">
-          
+
           {/* New Comment Input Box */}
           {user ? (
             <div className="flex items-start gap-3">
               <img
-                src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`}
+                src={user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(user.displayName || 'User')}`}
                 alt={user.displayName || 'User'}
                 className="w-8 h-8 shrink-0 aspect-square rounded-full border border-white/15 mt-1 object-cover"
               />
@@ -791,7 +778,6 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = ({
             </div>
           )}
 
-          {/* Comments List */}
           <div className="space-y-3 pt-1">
             {relevantComments.length === 0 ? (
               <p className="text-xs text-white/40 text-center py-3 italic glass-pill rounded-2xl">

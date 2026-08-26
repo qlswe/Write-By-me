@@ -19,11 +19,10 @@ interface MediaViewerProps {
 export const resolveMediaUrl = (rawUrl: string): string => {
   if (!rawUrl) return '';
   let url = (rawUrl.startsWith('enc:') || rawUrl.startsWith('IMG_AES:')) ? decryptImage(rawUrl) : rawUrl;
-  
-  // Resolve ipfs:// protocol to local IPFS node / public gateway fallback
+
   if (url.startsWith('ipfs://')) {
     const cid = url.replace('ipfs://', '');
-    // Uses public IPFS gateway or user's local IPFS node
+
     return `https://ipfs.io/ipfs/${cid}`;
   }
   return url;
@@ -45,14 +44,13 @@ export const isVideoMedia = (rawUrl: string): boolean => {
 export const getEmbedVideoUrl = (rawUrl: string): { type: string; url: string } | null => {
   if (!rawUrl) return null;
   const url = resolveMediaUrl(rawUrl);
-  
+
   // YouTube
   const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
   if (ytMatch) {
-    return { type: 'YouTube', url: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=0&rel=0&modestbranding=1` };
+    return { type: 'YouTube', url: `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?autoplay=1&enablejsapi=1` };
   }
-  
-  // Vimeo
+
   const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?([0-9]+)/i);
   if (vimeoMatch) {
     return { type: 'Vimeo', url: `https://player.vimeo.com/video/${vimeoMatch[1]}` };
@@ -120,12 +118,12 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
   }
 
   return (
-    <div 
+    <div
       onClick={onOpenFull}
       className={`relative w-full rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-black/50 backdrop-blur-xl flex items-center justify-center group/mediaviewer ${onOpenFull ? 'cursor-pointer' : ''} ${className}`}
     >
       {/* Forced Ambient Blurred Backdrop behind image */}
-      <div 
+      <div
         className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-125 opacity-40 pointer-events-none -z-0"
         style={{ backgroundImage: `url(${resolved})` }}
       />
@@ -138,7 +136,7 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
         onContextMenu={isProtected ? (e: React.MouseEvent) => e.preventDefault() : undefined}
         onDragStart={isProtected ? (e: React.DragEvent) => e.preventDefault() : undefined}
       />
-      
+
       {/* Centered button overlay - ALWAYS OVER PHOTO */}
       {(onOpenFull || showExpandOverlay) && (
         <div className="absolute inset-0 z-30 bg-black/20 hover:bg-black/35 transition-colors duration-200 flex items-center justify-center p-3 pointer-events-none">

@@ -11,7 +11,8 @@ import {
   Disc,
   FastForward,
   Rewind,
-  AlertCircle
+  AlertCircle,
+  Check
 } from 'lucide-react';
 import { getPrimaryAccentColor, hexToRgb } from '../../utils/theme';
 
@@ -51,6 +52,7 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
+  const speedMenuRef = useRef<HTMLDivElement>(null);
 
   const [activeSrc, setActiveSrc] = useState(src);
   const [isProxied, setIsProxied] = useState(false);
@@ -68,6 +70,20 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
   const [hoverTime, setHoverTime] = useState<number | null>(null);
   const [hoverPos, setHoverPos] = useState<number>(0);
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (speedMenuRef.current && !speedMenuRef.current.contains(event.target as Node)) {
+        setShowSpeedMenu(false);
+      }
+    };
+    if (showSpeedMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showSpeedMenu]);
 
   // Synchronize player colors with site-wide accent color from admin panel
   const [accentColor, setAccentColor] = useState<string>(() => getPrimaryAccentColor());
@@ -369,7 +385,6 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
         onError={handleVideoError}
       />
 
-      {/* Top Kuru Video Disc Badge */}
       {(!isCompact || isFullscreen) && (
         <div className={`absolute top-2 left-2 sm:top-3 sm:left-3 pointer-events-none transition-opacity duration-300 z-30 ${showControls || !isPlaying ? 'opacity-100' : 'opacity-0'}`}>
           <div className="glass-pill px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl border border-white/20 text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center gap-1.5 sm:gap-2 shadow-lg backdrop-blur-xl text-white">
@@ -390,9 +405,9 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
       {/* Buffering Indicator */}
       {isBuffering && (
         <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex flex-col items-center justify-center gap-2 pointer-events-none z-20">
-          <RotateCw 
-            size={32} 
-            className="animate-[spin_1s_linear_infinite] sm:w-9 sm:h-9 text-white" 
+          <RotateCw
+            size={32}
+            className="animate-[spin_1s_linear_infinite] sm:w-9 sm:h-9 text-white"
           />
           <span className="text-[10px] sm:text-[11px] font-bold tracking-widest uppercase px-3 py-1 rounded-full border border-white/20 bg-black/80 text-white backdrop-blur-md">
             Загрузка...
@@ -405,13 +420,13 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
           <button
             onClick={togglePlay}
-            className="pointer-events-auto w-14 h-14 sm:w-16 sm:h-16 rounded-full glass-pill border border-white/30 text-white shadow-[0_10px_30px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.4)] hover:bg-white/25 hover:scale-105 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+            className="pointer-events-auto w-12 h-12 sm:w-16 sm:h-16 rounded-full glass-island border border-white/30 text-white shadow-[0_10px_30px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.4)] hover:bg-white/25 hover:scale-105 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
             title={isPlaying ? 'Пауза' : 'Воспроизвести'}
           >
             {isPlaying ? (
-              <Pause size={24} className="sm:w-7 sm:h-7 fill-white" />
+              <Pause size={22} className="sm:w-7 sm:h-7 fill-white" />
             ) : (
-              <Play size={24} className="ml-1 sm:w-7 sm:h-7 fill-white" />
+              <Play size={22} className="ml-1 sm:w-7 sm:h-7 fill-white" />
             )}
           </button>
         </div>
@@ -430,7 +445,7 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
               e.stopPropagation();
               toggleMute();
             }}
-            className="pointer-events-auto p-2 rounded-xl glass-pill border border-white/20 text-white shadow-lg backdrop-blur-xl hover:scale-105 active:scale-95 transition-all"
+            className="pointer-events-auto p-2 rounded-full glass-pill border border-white/20 text-white shadow-lg backdrop-blur-xl hover:scale-105 active:scale-95 transition-all"
             title={isMuted ? 'Включить звук' : 'Выключить звук'}
           >
             {isMuted || volume === 0 ? (
@@ -446,7 +461,7 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
               e.stopPropagation();
               toggleFullscreen();
             }}
-            className="pointer-events-auto p-2 rounded-xl glass-pill border border-white/20 text-white shadow-lg backdrop-blur-xl hover:scale-105 active:scale-95 transition-all"
+            className="pointer-events-auto p-2 rounded-full glass-pill border border-white/20 text-white shadow-lg backdrop-blur-xl hover:scale-105 active:scale-95 transition-all"
             title="На весь экран"
           >
             <Maximize size={16} className="text-white" />
@@ -457,7 +472,7 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
       {/* FULL KURU VIDEO CONTROLS BAR (Shown when !isCompact or in Fullscreen Mode) */}
       {(!isCompact || isFullscreen) && (
         <div
-          className={`absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-3 sm:p-4 pt-8 sm:pt-10 transition-all duration-300 z-30 backdrop-blur-xs ${
+          className={`absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-3 py-2.5 sm:px-4 sm:py-3 pt-6 sm:pt-8 transition-all duration-300 z-30 backdrop-blur-xs ${
             showControls || !isPlaying ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-4 pointer-events-none'
           }`}
         >
@@ -467,12 +482,12 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
             onClick={handleProgressClick}
             onMouseMove={handleProgressMouseMove}
             onMouseLeave={handleProgressMouseLeave}
-            className="relative w-full h-2 hover:h-3 bg-white/20 hover:bg-white/30 rounded-full cursor-pointer transition-all mb-2.5 sm:mb-3 group/progress"
+            className="relative w-full h-1.5 hover:h-2.5 bg-white/20 hover:bg-white/30 rounded-full cursor-pointer transition-all mb-2.5 group/progress"
           >
             {hoverTime !== null && (
               <div
                 style={{ left: `${hoverPos}px` }}
-                className="absolute bottom-6 -translate-x-1/2 glass-pill text-white text-[10px] sm:text-[11px] font-mono px-2 py-0.5 rounded-lg border border-white/20 pointer-events-none shadow-md z-40"
+                className="absolute bottom-5 -translate-x-1/2 glass-pill text-white text-[10px] font-mono px-2 py-0.5 rounded-full border border-white/20 pointer-events-none shadow-md z-40 backdrop-blur-md"
               >
                 {formatTime(hoverTime)}
               </div>
@@ -490,16 +505,16 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
 
             <div
               style={{ left: `${progressPct}%` }}
-              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-white border border-white/40 rounded-full opacity-0 group-hover/progress:opacity-100 shadow-md transition-opacity duration-200"
+              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 bg-white border border-white/40 rounded-full opacity-0 group-hover/progress:opacity-100 shadow-md transition-opacity duration-200"
             />
           </div>
 
           {/* Full Controls Row */}
-          <div className="flex items-center justify-between text-white text-xs gap-1 sm:gap-3">
-            <div className="flex items-center gap-1 sm:gap-2.5 min-w-0">
+          <div className="flex items-center justify-between text-white text-xs gap-1.5 sm:gap-3 flex-nowrap">
+            <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-1">
               <button
                 onClick={togglePlay}
-                className="p-1.5 sm:p-2 hover:bg-white/10 rounded-xl text-white transition-colors shrink-0"
+                className="p-1.5 sm:p-2 hover:bg-white/10 rounded-full text-white transition-colors shrink-0 cursor-pointer"
                 title={isPlaying ? 'Пауза' : 'Воспроизвести'}
               >
                 {isPlaying ? <Pause size={18} className="sm:w-5 sm:h-5" /> : <Play size={18} className="sm:w-5 sm:h-5" />}
@@ -507,7 +522,7 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
 
               <button
                 onClick={() => seek(currentTime - 5)}
-                className="p-1.5 sm:p-2 hover:bg-white/10 rounded-xl text-gray-300 hover:text-white transition-colors shrink-0"
+                className="hidden xs:inline-flex p-1.5 sm:p-2 hover:bg-white/10 rounded-full text-gray-300 hover:text-white transition-colors shrink-0 cursor-pointer"
                 title="-5 секунд"
               >
                 <Rewind size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -515,7 +530,7 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
 
               <button
                 onClick={() => seek(currentTime + 5)}
-                className="p-1.5 sm:p-2 hover:bg-white/10 rounded-xl text-gray-300 hover:text-white transition-colors shrink-0"
+                className="hidden xs:inline-flex p-1.5 sm:p-2 hover:bg-white/10 rounded-full text-gray-300 hover:text-white transition-colors shrink-0 cursor-pointer"
                 title="+5 секунд"
               >
                 <FastForward size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -524,7 +539,7 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   onClick={toggleMute}
-                  className="p-1.5 sm:p-2 hover:bg-white/10 rounded-xl text-gray-300 hover:text-white transition-colors"
+                  className="p-1.5 sm:p-2 hover:bg-white/10 rounded-full text-gray-300 hover:text-white transition-colors shrink-0 cursor-pointer"
                   title={isMuted ? 'Включить звук' : 'Выключить звук'}
                 >
                   {isMuted || volume === 0 ? (
@@ -533,52 +548,63 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
                     <Volume2 size={18} className="sm:w-5 sm:h-5" />
                   )}
                 </button>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  value={isMuted ? 0 : volume}
-                  onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-                  className="w-12 xs:w-16 sm:w-20 md:w-24 h-1.5 bg-white/20 rounded-lg cursor-pointer shrink-0 accent-[#ff4d4d]"
-                />
+                <div className="hidden sm:flex items-center w-12 sm:w-16 md:w-20 shrink-0">
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={isMuted ? 0 : volume}
+                    onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
+                    className="w-full h-1.5 bg-white/20 rounded-lg cursor-pointer accent-[#ff4d4d]"
+                  />
+                </div>
               </div>
 
-              <span className="font-mono text-[10px] sm:text-xs text-gray-300 tracking-tight sm:tracking-wide whitespace-nowrap overflow-hidden text-ellipsis">
+              <span className="font-mono text-[10px] sm:text-xs text-gray-300 tracking-tight whitespace-nowrap overflow-hidden text-ellipsis ml-1">
                 {formatTime(currentTime)} / {formatTime(duration)}
               </span>
             </div>
 
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-              <div className="relative">
+              <div className="relative" ref={speedMenuRef}>
                 <button
                   onClick={() => setShowSpeedMenu(!showSpeedMenu)}
-                  className="px-2 py-1 hover:bg-white/10 rounded-xl text-[10px] sm:text-xs font-bold text-gray-200 hover:text-white glass-pill border border-white/20 transition-colors"
-                  title="Скорость"
+                  className="px-2.5 py-1 hover:bg-white/20 rounded-full text-[11px] sm:text-xs font-black text-white glass-pill border border-white/30 transition-all cursor-pointer shadow-sm active:scale-95"
+                  aria-label="Скорость воспроизведения"
                 >
                   {playbackSpeed}x
                 </button>
 
                 {showSpeedMenu && (
-                  <div className="absolute bottom-10 right-0 glass-modal border border-white/20 rounded-2xl p-1 shadow-2xl flex flex-col gap-0.5 z-50 text-xs w-28">
-                    {[0.5, 0.75, 1, 1.25, 1.5, 2].map((spd) => (
-                      <button
-                        key={spd}
-                        onClick={() => changeSpeed(spd)}
-                        className={`px-3 py-1.5 text-left rounded-xl transition-colors ${
-                          playbackSpeed === spd ? 'font-bold bg-white/20 text-white' : 'hover:bg-white/10 text-gray-300'
-                        }`}
-                      >
-                        {spd === 1 ? '1x Обычная' : `${spd}x`}
-                      </button>
-                    ))}
+                  <div className="absolute bottom-12 right-0 bg-[#120d1c]/98 backdrop-blur-2xl border border-white/25 rounded-2xl p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.85)] flex flex-col gap-1 z-[60] text-xs min-w-[130px] animate-in fade-in zoom-in-95 duration-150">
+                    <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white/50 border-b border-white/10">
+                      Скорость
+                    </div>
+                    {[0.5, 0.75, 1, 1.25, 1.5, 2].map((spd) => {
+                      const isCur = playbackSpeed === spd;
+                      return (
+                        <button
+                          key={spd}
+                          onClick={() => changeSpeed(spd)}
+                          className={`flex items-center justify-between px-3 py-1.5 text-left rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                            isCur
+                              ? 'bg-[#e04343] text-white shadow-md'
+                              : 'hover:bg-white/10 text-gray-200 hover:text-white'
+                          }`}
+                        >
+                          <span>{spd === 1 ? '1x Обычная' : `${spd}x`}</span>
+                          {isCur && <Check size={14} className="shrink-0 text-white stroke-[3]" />}
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
 
               <button
                 onClick={togglePiP}
-                className="p-1.5 sm:p-2 hover:bg-white/10 rounded-xl text-gray-300 hover:text-white transition-colors"
+                className="p-1.5 sm:p-2 hover:bg-white/10 rounded-full text-gray-300 hover:text-white transition-colors shrink-0 cursor-pointer"
                 title="Картинка в картинке"
               >
                 <PictureInPicture2 size={18} className="sm:w-5 sm:h-5" />
@@ -586,7 +612,7 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
 
               <button
                 onClick={toggleFullscreen}
-                className="p-1.5 sm:p-2 hover:bg-white/10 rounded-xl text-gray-300 hover:text-white transition-colors"
+                className="p-1.5 sm:p-2 hover:bg-white/10 rounded-full text-gray-300 hover:text-white transition-colors shrink-0 cursor-pointer"
                 title={isFullscreen ? 'Свернуть' : 'На весь экран'}
               >
                 {isFullscreen ? <Minimize size={18} className="sm:w-5 sm:h-5" /> : <Maximize size={18} className="sm:w-5 sm:h-5" />}
@@ -598,5 +624,3 @@ export const KuruVideoPlayer: React.FC<KuruVideoPlayerProps> = ({
     </div>
   );
 };
-
-

@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Globe, ShieldCheck, Zap, Gauge, Check, X, RefreshCw, Cpu, Wifi, ArrowRight, Layers, ExternalLink, Server, Copy, CheckCircle, Terminal, Radio } from 'lucide-react';
-import { 
-  checkIPv6Status, 
-  isIPv6PriorityForced, 
-  setIPv6PriorityForced, 
-  IPV6_POPULARIZATION_DATA, 
-  IPv6NetworkStatus 
+import {
+  checkIPv6Status,
+  isIPv6PriorityForced,
+  setIPv6PriorityForced,
+  IPV6_POPULARIZATION_DATA,
+  IPv6NetworkStatus
 } from '../../utils/ipv6Manager';
 import { Language } from '../../data/translations';
 import { ModalPortal } from './ModalPortal';
@@ -24,7 +24,6 @@ export const IPv6Modal: React.FC<IPv6ModalProps> = ({ isOpen, onClose, lang }) =
   const [isForcedIPv6, setIsForcedIPv6] = useState<boolean>(isIPv6PriorityForced());
   const [activeTab, setActiveTab] = useState<'status' | 'benefits' | 'setup' | 'vercel'>('status');
 
-  // Vercel config options
   const [customDomain, setCustomDomain] = useState('aha-raio.vercel.app');
   const [enableSecurityHeaders, setEnableSecurityHeaders] = useState(true);
   const [enableAhaProtocol, setEnableAhaProtocol] = useState(true);
@@ -70,7 +69,7 @@ export const IPv6Modal: React.FC<IPv6ModalProps> = ({ isOpen, onClose, lang }) =
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             className="relative w-full max-w-2xl glass-modal border border-white/15 rounded-3xl shadow-[0_0_60px_rgba(0,0,0,0.75)] overflow-hidden my-auto"
           >
-          {/* Header Banner */}
+
           <div className="relative p-5 sm:p-6 bg-gradient-to-r from-purple-900/40 via-[#1f1532] to-emerald-900/30 border-b border-[#3d2b4f]/60">
             <button
               onClick={onClose}
@@ -98,13 +97,12 @@ export const IPv6Modal: React.FC<IPv6ModalProps> = ({ isOpen, onClose, lang }) =
               </div>
             </div>
 
-            {/* Sub-tabs */}
             <div className="flex items-center gap-2 mt-5 border-b border-white/10 pb-1">
               <button
                 onClick={() => setActiveTab('status')}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'status' 
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' 
+                  activeTab === 'status'
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                     : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -114,8 +112,8 @@ export const IPv6Modal: React.FC<IPv6ModalProps> = ({ isOpen, onClose, lang }) =
               <button
                 onClick={() => setActiveTab('benefits')}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'benefits' 
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' 
+                  activeTab === 'benefits'
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                     : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -125,8 +123,8 @@ export const IPv6Modal: React.FC<IPv6ModalProps> = ({ isOpen, onClose, lang }) =
               <button
                 onClick={() => setActiveTab('setup')}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'setup' 
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' 
+                  activeTab === 'setup'
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                     : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -136,8 +134,8 @@ export const IPv6Modal: React.FC<IPv6ModalProps> = ({ isOpen, onClose, lang }) =
               <button
                 onClick={() => setActiveTab('vercel')}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'vercel' 
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' 
+                  activeTab === 'vercel'
+                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
                     : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -161,8 +159,8 @@ export const IPv6Modal: React.FC<IPv6ModalProps> = ({ isOpen, onClose, lang }) =
                       </span>
                     </div>
                     <p className="text-xs text-gray-400">
-                      {isRu 
-                        ? 'Отправляет приоритетные дуальные заголовки IPv6 в серверные запросы AHA API.' 
+                      {isRu
+                        ? 'Отправляет приоритетные дуальные заголовки IPv6 в серверные запросы AHA API.'
                         : 'Sends priority IPv6 dual-stack headers to AHA server endpoints.'}
                     </p>
                   </div>
@@ -197,18 +195,18 @@ export const IPv6Modal: React.FC<IPv6ModalProps> = ({ isOpen, onClose, lang }) =
 
                   {/* Active Protocol Banner */}
                   <div className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
-                    status?.isNativeIPv6 
-                      ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' 
-                      : status?.hasLocalIPv6 
-                        ? 'bg-amber-500/10 border-amber-500/40 text-amber-300' 
+                    status?.isNativeIPv6
+                      ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
+                      : status?.hasLocalIPv6
+                        ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
                         : 'bg-red-500/10 border-red-500/40 text-red-300'
                   }`}>
                     <div className="flex items-center gap-3">
                       <div className={`p-2.5 rounded-xl border shrink-0 ${
-                        status?.isNativeIPv6 
-                          ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400' 
-                          : status?.hasLocalIPv6 
-                            ? 'bg-amber-500/20 border-amber-500/40 text-amber-400' 
+                        status?.isNativeIPv6
+                          ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
+                          : status?.hasLocalIPv6
+                            ? 'bg-amber-500/20 border-amber-500/40 text-amber-400'
                             : 'bg-red-500/20 border-red-500/40 text-red-400'
                       }`}>
                         <Globe size={24} />
@@ -216,28 +214,28 @@ export const IPv6Modal: React.FC<IPv6ModalProps> = ({ isOpen, onClose, lang }) =
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="text-base font-black uppercase tracking-tight">
-                            {status?.isNativeIPv6 
-                              ? (isRu ? 'IPv6 Доступен и Активен' : 'IPv6 Active & Native') 
-                              : status?.hasLocalIPv6 
-                                ? (isRu ? 'IPv4 (IPv6 Адаптер локально)' : 'IPv4 (IPv6 Local Ready)') 
+                            {status?.isNativeIPv6
+                              ? (isRu ? 'IPv6 Доступен и Активен' : 'IPv6 Active & Native')
+                              : status?.hasLocalIPv6
+                                ? (isRu ? 'IPv4 (IPv6 Адаптер локально)' : 'IPv4 (IPv6 Local Ready)')
                                 : (isRu ? 'Только IPv4 (IPv6 Отсутствует)' : 'IPv4 Only (No IPv6)')}
                           </span>
                         </div>
                         <p className="text-xs opacity-80 mt-0.5">
-                          {status?.isNativeIPv6 
-                            ? (isRu ? 'Ваше интернет-подключение полностью поддерживает протокол IPv6.' : 'Your internet connection natively supports IPv6.') 
-                            : status?.hasLocalIPv6 
-                              ? (isRu ? 'Локальное устройство поддерживает IPv6, но провайдер не предоставляет глобальный адрес.' : 'Local interface supports IPv6, but your ISP lacks global IPv6 routing.') 
+                          {status?.isNativeIPv6
+                            ? (isRu ? 'Ваше интернет-подключение полностью поддерживает протокол IPv6.' : 'Your internet connection natively supports IPv6.')
+                            : status?.hasLocalIPv6
+                              ? (isRu ? 'Локальное устройство поддерживает IPv6, но провайдер не предоставляет глобальный адрес.' : 'Local interface supports IPv6, but your ISP lacks global IPv6 routing.')
                               : (isRu ? 'Провайдер или Wi-Fi роутер не предоставляют соединение по IPv6.' : 'Your ISP or router is not supplying IPv6 connectivity.')}
                         </p>
                       </div>
                     </div>
 
                     <span className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shrink-0 border ${
-                      status?.isNativeIPv6 
-                        ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300' 
-                        : status?.hasLocalIPv6 
-                          ? 'bg-amber-500/20 border-amber-500/40 text-amber-300' 
+                      status?.isNativeIPv6
+                        ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                        : status?.hasLocalIPv6
+                          ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
                           : 'bg-red-500/20 border-red-500/40 text-red-300'
                     }`}>
                       {status?.protocol || 'IPv4'}
@@ -367,23 +365,23 @@ export const IPv6Modal: React.FC<IPv6ModalProps> = ({ isOpen, onClose, lang }) =
                     <span>{isRu ? 'Официальные Vercel Домены (IPv4 + IPv6)' : 'Official Vercel Domains (IPv4 + IPv6)'}</span>
                   </div>
                   <p className="text-xs text-gray-400 leading-relaxed">
-                    {isRu 
+                    {isRu
                       ? 'Официальные зеркала и развертывания системы доступны по основным адресам:'
                       : 'Official Vercel deployments and mirrors are accessible at:'}
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <a 
-                      href="https://aha-raio.vercel.app" 
-                      target="_blank" 
+                    <a
+                      href="https://aha-raio.vercel.app"
+                      target="_blank"
                       rel="noopener noreferrer"
                       className="px-3 py-1.5 bg-[#120e1e] hover:bg-cyan-500/20 border border-cyan-500/40 rounded-xl text-cyan-300 font-mono text-[11px] font-bold flex items-center gap-1.5 transition-all"
                     >
                       <span>aha-raio.vercel.app</span>
                       <ExternalLink size={12} />
                     </a>
-                    <a 
-                      href="https://ministry-ahahi.vercel.app" 
-                      target="_blank" 
+                    <a
+                      href="https://ministry-ahahi.vercel.app"
+                      target="_blank"
                       rel="noopener noreferrer"
                       className="px-3 py-1.5 bg-[#120e1e] hover:bg-cyan-500/20 border border-cyan-500/40 rounded-xl text-cyan-300 font-mono text-[11px] font-bold flex items-center gap-1.5 transition-all"
                     >
@@ -512,7 +510,6 @@ export const IPv6Modal: React.FC<IPv6ModalProps> = ({ isOpen, onClose, lang }) =
             )}
           </div>
 
-          {/* Modal Footer */}
           <div className="p-4 sm:p-5 bg-[#100b18] border-t border-[#3d2b4f]/60 flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs text-gray-400">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />

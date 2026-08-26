@@ -114,24 +114,26 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
 
       {/* Main Trigger FAB Button */}
       <motion.button
+        id="quick-actions-fab-btn"
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative group flex items-center gap-2.5 px-4 py-3 bg-gradient-to-r from-[#ff4d4d] to-[#ff2b55] hover:from-[#ff6666] hover:to-[#ff3d63] text-[#15101e] font-black text-xs uppercase tracking-wider rounded-2xl shadow-[0_8px_25px_rgba(255,77,77,0.4)] transition-all cursor-pointer active:scale-95 border border-white/20"
+        className="relative group flex items-center gap-2.5 px-4 py-2.5 glass-island hover:bg-white/15 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-[0_10px_25px_rgba(0,0,0,0.5)] transition-all cursor-pointer active:scale-95 border border-white/20 hover:border-white/40"
       >
         <span className="absolute -top-1 -right-1 flex h-3 w-3">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#ff4d4d] opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-3 w-3 bg-[#ff4d4d] border border-white/40 shadow-sm"></span>
         </span>
 
         <motion.div
           animate={{ rotate: isOpen ? 45 : 0 }}
           transition={{ duration: 0.2 }}
+          className="w-6 h-6 rounded-xl bg-[#ff4d4d]/20 border border-[#ff4d4d]/40 flex items-center justify-center text-[#ff4d4d] group-hover:bg-[#ff4d4d] group-hover:text-white transition-colors"
         >
-          {isOpen ? <X size={18} className="text-[#15101e]" /> : <Plus size={18} className="text-[#15101e]" />}
+          {isOpen ? <X size={15} /> : <Plus size={15} />}
         </motion.div>
 
-        <span className="font-extrabold tracking-wide hidden sm:inline">
+        <span className="font-extrabold tracking-wide hidden sm:inline text-white/90 group-hover:text-white">
           {lang === 'ru' ? 'Быстрые действия' : 'Quick Actions'}
         </span>
       </motion.button>

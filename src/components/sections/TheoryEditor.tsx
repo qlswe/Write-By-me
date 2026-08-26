@@ -33,7 +33,7 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<'edit' | 'preview' | 'split'>('edit');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  
+
   const [title, setTitle] = useState<Record<string, string>>(
     typeof theory?.title === 'object' ? theory.title : LANGUAGES.reduce((acc, l) => ({ ...acc, [l]: theory?.title || '' }), {})
   );
@@ -44,7 +44,6 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
     typeof theory?.content === 'object' ? theory.content : LANGUAGES.reduce((acc, l) => ({ ...acc, [l]: theory?.content || '' }), {})
   );
 
-  // Undo / Redo history stacks per language
   const [historyPast, setHistoryPast] = useState<Record<string, string[]>>({});
   const [historyFuture, setHistoryFuture] = useState<Record<string, string[]>>({});
 
@@ -97,7 +96,7 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
 
   const canUndo = (historyPast[currentLang] || []).length > 0;
   const canRedo = (historyFuture[currentLang] || []).length > 0;
-  
+
   const [isSaving, setIsSaving] = useState(false);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -218,7 +217,7 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -238,8 +237,8 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
                 <p className="text-[8px] sm:text-xs text-white/40 font-bold uppercase tracking-widest mt-1">{t.archiveProtocol}</p>
               </div>
             </div>
-            <button 
-              onClick={onClose} 
+            <button
+              onClick={onClose}
               className="sm:hidden w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/60 hover:text-white transition-all active:scale-90 shrink-0"
             >
               <X className="w-4.5 h-4.5" />
@@ -259,8 +258,8 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
                 </button>
               ))}
             </div>
-            <button 
-              onClick={onClose} 
+            <button
+              onClick={onClose}
               className="hidden sm:flex w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 items-center justify-center text-white/60 hover:text-white transition-all active:scale-90 shrink-0"
             >
               <X className="w-5 h-5" />
@@ -273,7 +272,7 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-2">
               <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">{t.categoryLabel}</label>
-              <CustomSelect 
+              <CustomSelect
                 value={category}
                 onChange={setCategory}
                 options={[
@@ -291,7 +290,7 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
               <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">
                 {t.titleLabel} <span className="text-[#ff4d4d]">[{currentLang.toUpperCase()}]</span>
               </label>
-              <input 
+              <input
                 type="text"
                 value={title[currentLang] || ''}
                 onChange={(e) => setTitle(prev => ({ ...prev, [currentLang]: e.target.value }))}
@@ -305,7 +304,7 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
             <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">
               {t.summaryLabel} <span className="text-[#ff4d4d]">[{currentLang.toUpperCase()}]</span>
             </label>
-            <textarea 
+            <textarea
               value={summary[currentLang] || ''}
               onChange={(e) => setSummary(prev => ({ ...prev, [currentLang]: e.target.value }))}
               className="w-full bg-[#1A1528]/50 border border-[#3d2b4f]/30 rounded-3xl px-6 py-4 text-white font-medium focus:outline-none focus:border-[#ff4d4d] transition-all min-h-[100px] resize-none placeholder:text-white/40"
@@ -320,7 +319,7 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
                 <Video className="text-[#ff4d4d]" size={16} />
                 {lang === 'ru' ? 'Медиа-файлы (Видео / Плеер Kuru / Фото)' : 'Media Attachment (Video / Kuru Player / Photo)'}
               </span>
-              
+
               <div className="flex flex-wrap gap-2">
                 <input
                   type="file"
@@ -421,7 +420,7 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
             {/* Content Editor / Preview / Split */}
             <div className="relative">
               {viewMode === 'edit' && (
-                <textarea 
+                <textarea
                   ref={textareaRef}
                   value={content[currentLang] || ''}
                   onChange={(e) => handleContentChange(e.target.value)}
@@ -444,7 +443,7 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
 
               {viewMode === 'split' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <textarea 
+                  <textarea
                     ref={textareaRef}
                     value={content[currentLang] || ''}
                     onChange={(e) => handleContentChange(e.target.value)}
@@ -468,13 +467,13 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
 
         {/* Footer */}
         <div className="p-4 sm:p-8 bg-[#251c35]/50 border-t border-[#3d2b4f]/30 flex flex-col sm:flex-row justify-end items-center gap-4 sm:gap-6 shrink-0">
-          <button 
+          <button
             onClick={onClose}
             className="w-full sm:w-auto text-[10px] sm:text-xs font-black text-white/60 hover:text-white uppercase tracking-[0.2em] transition-colors py-2"
           >
             {t.cancel}
           </button>
-          <button 
+          <button
             onClick={handleSave}
             disabled={isSaving}
             className="w-full sm:w-auto flex items-center justify-center gap-2 sm:gap-3 bg-[#ff4d4d] text-[#15101e] px-6 sm:px-10 py-3 sm:py-4 rounded-xl sm:rounded-2xl font-black uppercase tracking-widest text-[10px] sm:text-xs hover:bg-white hover:scale-105 active:scale-95 transition-all disabled:opacity-50 shadow-[0_0_30px_rgba(255,77,77,0.3)]"

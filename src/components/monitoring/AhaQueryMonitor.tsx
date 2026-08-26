@@ -28,7 +28,6 @@ export const AhaQueryMonitor: React.FC<{ compact?: boolean }> = ({ compact = fal
 
   const timestampsRef = useRef<number[]>([]);
 
-  // Run 10 parallel batched queries to test micro-batching & cache performance
   const handleRunStressTest = async () => {
     if (isStressTesting) return;
     setIsStressTesting(true);

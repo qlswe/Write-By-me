@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { 
-  Zap, Gauge, ArrowDown, ArrowUp, RefreshCw, CheckCircle2, 
+import {
+  Zap, Gauge, ArrowDown, ArrowUp, RefreshCw, CheckCircle2,
   Sparkles, Wifi, Activity, Award, ShieldCheck
 } from 'lucide-react';
 import { CdnNode, SpeedTestResult } from '../../types/cdn';
@@ -25,10 +25,9 @@ export const CdnSpeedTestMeter: React.FC<CdnSpeedTestMeterProps> = ({ activeNode
     setTestResult(null);
 
     const basePing = activeNode.pingMs ?? 25;
-    // Calculate realistic dynamic bandwidth based on node load and ping
+
     const maxTargetSpeed = Math.max(120, Math.round(980 - (basePing * 8) - (activeNode.loadPct * 3) + Math.random() * 40));
 
-    // Simulate smooth ramping speed test chunks
     const totalSteps = 20;
     for (let step = 1; step <= totalSteps; step++) {
       await new Promise(r => setTimeout(r, 120));
@@ -109,10 +108,10 @@ export const CdnSpeedTestMeter: React.FC<CdnSpeedTestMeterProps> = ({ activeNode
             </span>
             <span className="text-xs text-gray-400 font-bold block mt-1">Mbps (Мбит/с)</span>
             <span className="text-[11px] font-mono text-emerald-300/80">
-              {isTesting 
-                ? `${(currentSpeed / 8).toFixed(1)} MB/s` 
-                : testResult 
-                ? `${(testResult.downloadSpeedMbps / 8).toFixed(1)} MB/s` 
+              {isTesting
+                ? `${(currentSpeed / 8).toFixed(1)} MB/s`
+                : testResult
+                ? `${(testResult.downloadSpeedMbps / 8).toFixed(1)} MB/s`
                 : '0.0 MB/s'}
             </span>
           </div>
@@ -120,7 +119,7 @@ export const CdnSpeedTestMeter: React.FC<CdnSpeedTestMeterProps> = ({ activeNode
           {/* Progress bar */}
           {isTesting && (
             <div className="w-full h-1.5 bg-[#150d26] rounded-full overflow-hidden mt-1">
-              <motion.div 
+              <motion.div
                 className="h-full bg-emerald-400"
                 style={{ width: `${progress}%` }}
               />

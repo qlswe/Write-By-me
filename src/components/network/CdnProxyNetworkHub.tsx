@@ -4,7 +4,7 @@ import {
   Server, Globe, Activity, Zap, Shield, ShieldCheck, RefreshCw,
   Wifi, Cpu, ArrowUpRight, CheckCircle2, AlertTriangle, XCircle,
   Play, Plus, Trash2, Send, Terminal, Sparkles, Filter, Check, Copy,
-  Flame, Radio, Database, CloudRain, Layers, Shuffle, ToggleLeft, ToggleRight, 
+  Flame, Radio, Database, CloudRain, Layers, Shuffle, ToggleLeft, ToggleRight,
   Lock, Unlock, SlidersHorizontal, CheckCheck, Clock, ArrowRight, Bell, Gauge, X, Route
 } from 'lucide-react';
 import { cdnNetwork } from '../../utils/cdnNetwork';
@@ -31,8 +31,7 @@ export const CdnProxyNetworkHub: React.FC<CdnProxyNetworkHubProps> = ({ lang }) 
   const [metrics, setMetrics] = useState<NetworkStabilityMetrics>(stabilityEngine.getMetrics());
   const [isManualOverride, setIsManualOverride] = useState<boolean>(cdnNetwork.isManualOverrideActive());
   const [manualForcedNodeId, setManualForcedNodeId] = useState<string>(cdnNetwork.getActiveNode().id);
-  
-  // Automated background ping daemon state
+
   const [autoPingConfig, setAutoPingConfig] = useState<AutoPingConfig>(cdnNetwork.getAutoPingConfig());
   const [activeSuggestion, setActiveSuggestion] = useState<CdnNodeSuggestion | null>(cdnNetwork.getActiveSuggestion());
   const [timeSinceLastSweep, setTimeSinceLastSweep] = useState<string>('только что');
@@ -41,8 +40,6 @@ export const CdnProxyNetworkHub: React.FC<CdnProxyNetworkHubProps> = ({ lang }) 
   const [filterRegion, setFilterRegion] = useState<string>('all');
   const [showAddModal, setShowAddModal] = useState(false);
 
-
-  // Custom node input state
   const [customName, setCustomName] = useState('');
   const [customLocation, setCustomLocation] = useState('');
   const [customEndpoint, setCustomEndpoint] = useState('');
@@ -50,7 +47,6 @@ export const CdnProxyNetworkHub: React.FC<CdnProxyNetworkHubProps> = ({ lang }) 
   const [isTestingCustom, setIsTestingCustom] = useState(false);
   const [customTestResult, setCustomTestResult] = useState<string | null>(null);
 
-  // Interactive Sandbox state
   const [sandboxUrl, setSandboxUrl] = useState('https://api.github.com/zen');
   const [sandboxResponse, setSandboxResponse] = useState<any>(null);
   const [isSandboxTesting, setIsSandboxTesting] = useState(false);
@@ -69,7 +65,7 @@ export const CdnProxyNetworkHub: React.FC<CdnProxyNetworkHubProps> = ({ lang }) 
 
     const interval = setInterval(() => {
       setMetrics(stabilityEngine.getMetrics(cdnNetwork.getActiveNode().id, cdnNetwork.getRoutingMode()));
-      
+
       const config = cdnNetwork.getAutoPingConfig();
       if (config.lastRunTimestamp) {
         const diffSec = Math.round((Date.now() - config.lastRunTimestamp) / 1000);
@@ -115,7 +111,6 @@ export const CdnProxyNetworkHub: React.FC<CdnProxyNetworkHubProps> = ({ lang }) 
   const handleTriggerAutoPingSweepNow = async () => {
     await cdnNetwork.triggerManualAutoPingSweep();
   };
-
 
   const handleRunBenchmark = async () => {
     setIsBenchmarking(true);
@@ -266,7 +261,7 @@ export const CdnProxyNetworkHub: React.FC<CdnProxyNetworkHubProps> = ({ lang }) 
       {/* Header Banner & Stability Metrics */}
       <div className="bg-[#150d26] border border-[#3d2b4f] rounded-2xl p-5 shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-[#ff4d4d]/5 rounded-full blur-3xl pointer-events-none" />
-        
+
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#3d2b4f] pb-4">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-[#ff4d4d]/10 border border-[#ff4d4d]/30 text-[#ff4d4d] flex items-center justify-center shadow-inner">
@@ -449,7 +444,7 @@ export const CdnProxyNetworkHub: React.FC<CdnProxyNetworkHubProps> = ({ lang }) 
             className="bg-gradient-to-r from-[#1c1236] via-[#24133d] to-[#150d26] border-2 border-emerald-500/80 rounded-2xl p-5 shadow-2xl shadow-emerald-500/10 relative overflow-hidden"
           >
             <div className="absolute -right-8 -top-8 w-40 h-40 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
-            
+
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex items-center gap-2.5">
@@ -540,8 +535,8 @@ export const CdnProxyNetworkHub: React.FC<CdnProxyNetworkHubProps> = ({ lang }) 
                     ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
                     : 'bg-gray-800 text-gray-400 border-gray-700'
                 }`}>
-                  {autoPingConfig.enabled 
-                    ? (lang === 'ru' ? 'ДЕМОН АКТИВЕН' : 'DAEMON RUNNING') 
+                  {autoPingConfig.enabled
+                    ? (lang === 'ru' ? 'ДЕМОН АКТИВЕН' : 'DAEMON RUNNING')
                     : (lang === 'ru' ? 'НА ПАУЗЕ' : 'PAUSED')}
                 </span>
                 {autoPingConfig.isRunning && (
@@ -676,8 +671,8 @@ export const CdnProxyNetworkHub: React.FC<CdnProxyNetworkHubProps> = ({ lang }) 
       </div>
 
       <div className={`p-5 rounded-2xl border transition-all relative overflow-hidden ${
-        isManualOverride 
-          ? 'bg-[#1e1336] border-amber-500/50 shadow-xl shadow-amber-500/5' 
+        isManualOverride
+          ? 'bg-[#1e1336] border-amber-500/50 shadow-xl shadow-amber-500/5'
           : 'bg-[#150d26] border-[#3d2b4f]'
       }`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#3d2b4f]">
@@ -699,8 +694,8 @@ export const CdnProxyNetworkHub: React.FC<CdnProxyNetworkHubProps> = ({ lang }) 
                     ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                     : 'bg-gray-800 text-gray-400 border-gray-700'
                 }`}>
-                  {isManualOverride 
-                    ? (lang === 'ru' ? 'ПРИНУДИТЕЛЬНЫЙ РЕЖИМ' : 'FORCED OVERRIDE ACTIVE') 
+                  {isManualOverride
+                    ? (lang === 'ru' ? 'ПРИНУДИТЕЛЬНЫЙ РЕЖИМ' : 'FORCED OVERRIDE ACTIVE')
                     : (lang === 'ru' ? 'АВТОМАТИЧЕСКИЙ' : 'AUTO-DETECTION')}
                 </span>
               </div>
@@ -802,8 +797,8 @@ export const CdnProxyNetworkHub: React.FC<CdnProxyNetworkHubProps> = ({ lang }) 
           <div className="mt-3 flex items-center justify-between text-xs text-gray-400 bg-[#1c1130]/50 p-3 rounded-xl border border-[#3d2b4f]/40">
             <span className="flex items-center gap-1.5">
               <CheckCheck size={14} className="text-emerald-400" />
-              {lang === 'ru' 
-                ? 'Режим авто-определения активен: система динамически выбирает узел с наименьшим RTT (пинг).' 
+              {lang === 'ru'
+                ? 'Режим авто-определения активен: система динамически выбирает узел с наименьшим RTT (пинг).'
                 : 'Auto-detection active: system dynamically selects the lowest RTT edge.'}
             </span>
             <button
@@ -1049,8 +1044,8 @@ export const CdnProxyNetworkHub: React.FC<CdnProxyNetworkHubProps> = ({ lang }) 
                     <span className="text-2xl">{node.flag}</span>
                     <div>
                       <h5 className={`font-black text-xs tracking-wide transition-colors ${
-                        isSelected 
-                          ? isManualOverride ? 'text-amber-300' : 'text-[#ff4d4d]' 
+                        isSelected
+                          ? isManualOverride ? 'text-amber-300' : 'text-[#ff4d4d]'
                           : 'text-white group-hover:text-[#ff4d4d]'
                       }`}>
                         {node.name}

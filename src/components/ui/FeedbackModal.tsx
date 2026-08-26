@@ -42,14 +42,14 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
     <ModalPortal>
       <AnimatePresence>
         <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setFeedbackOpen(false)}
             className="absolute inset-0 bg-black/80 backdrop-blur-sm"
           />
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -62,14 +62,14 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               </div>
               <h3 className="text-xl font-black text-white tracking-tight">{t.feedbackTitle || "Feedback"}</h3>
             </div>
-            <button 
+            <button
               onClick={() => setFeedbackOpen(false)}
               className="p-2 hover:bg-[#3d2b4f] rounded-xl transition-colors text-white/60 hover:text-white"
             >
               <X size={20} />
             </button>
           </div>
-          
+
           <div className="p-6 flex flex-col gap-6">
             <div>
               <label className="block text-xs font-bold tracking-widest uppercase text-white/40 mb-3">{t.feedbackType || "Type"}</label>
@@ -78,8 +78,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                   type="button"
                   onClick={() => setFeedbackType('bug')}
                   className={`flex items-center gap-3 p-3 rounded-xl border transition-all flex-1 ${
-                    feedbackType === 'bug' 
-                      ? 'bg-[#ff4d4d]/10 border-[#ff4d4d] text-white shadow-[0_0_15px_rgba(255,77,77,0.15)]' 
+                    feedbackType === 'bug'
+                      ? 'bg-[#ff4d4d]/10 border-[#ff4d4d] text-white shadow-[0_0_15px_rgba(255,77,77,0.15)]'
                       : 'bg-[#15101e] border-[#3d2b4f] text-white/50 hover:border-[#ff4d4d]/50 hover:text-white'
                   }`}
                 >
@@ -91,13 +91,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                     {t.bug || "Bug"}
                   </span>
                 </button>
-                
+
                 <button
                   type="button"
                   onClick={() => setFeedbackType('suggestion')}
                   className={`flex items-center gap-3 p-3 rounded-xl border transition-all flex-1 ${
-                    feedbackType === 'suggestion' 
-                      ? 'bg-[#8b5cf6]/10 border-[#8b5cf6] text-white shadow-[0_0_15px_rgba(139,92,246,0.15)]' 
+                    feedbackType === 'suggestion'
+                      ? 'bg-[#8b5cf6]/10 border-[#8b5cf6] text-white shadow-[0_0_15px_rgba(139,92,246,0.15)]'
                       : 'bg-[#15101e] border-[#3d2b4f] text-white/50 hover:border-[#8b5cf6]/50 hover:text-white'
                   }`}
                 >
@@ -111,9 +111,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 </button>
               </div>
             </div>
-            
+
             <div>
-              <textarea 
+              <textarea
                 value={feedbackText}
                 onChange={(e) => setFeedbackText(e.target.value)}
                 placeholder={t.feedbackPlaceholder || "Describe..."}
@@ -122,20 +122,20 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 }`}
               />
             </div>
-            
+
             {/* Custom File Upload Input */}
             <div>
-              <input 
-                type="file" 
-                id="feedback-image" 
-                accept="image/*" 
-                className="hidden" 
+              <input
+                type="file"
+                id="feedback-image"
+                accept="image/*"
+                className="hidden"
                 onChange={handleImageUpload}
               />
-              <label 
+              <label
                 htmlFor="feedback-image"
                 className={`flex items-center justify-center gap-2 w-full p-4 border border-dashed rounded-xl text-white/60 transition-all cursor-pointer font-bold text-sm bg-[#15101e]/80 ${
-                  feedbackImage 
+                  feedbackImage
                     ? (feedbackType === 'bug' ? 'border-[#ff4d4d]/50 text-[#ff4d4d] bg-[#ff4d4d]/5' : 'border-[#8b5cf6]/50 text-[#8b5cf6] bg-[#8b5cf6]/5')
                     : 'border-[#3d2b4f] hover:text-white hover:border-gray-400'
                 }`}
@@ -145,11 +145,11 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                   {feedbackImage ? (t.imageAttached || "Image attached") : (t.attachImage || "Attach Screenshot/Image")}
                 </span>
               </label>
-              
+
               {feedbackImage && (
                 <div className="mt-3 relative rounded-xl overflow-hidden border border-[#3d2b4f] inline-block shadow-lg">
                   <img src={feedbackImage} alt="Attachment preview" className="h-24 w-auto object-cover" />
-                  <button 
+                  <button
                     onClick={(e) => {
                       e.preventDefault();
                       setFeedbackImage(null);
@@ -160,7 +160,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                   </button>
                 </div>
               )}
-              
+
               <div className="mt-4 p-3 bg-[#15101e] rounded-xl border border-[#3d2b4f] flex gap-2">
                 <Bug size={14} className="text-gray-500 shrink-0 mt-0.5" />
                 <p className="text-[10px] text-gray-400 font-medium leading-relaxed">
@@ -169,15 +169,15 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               </div>
             </div>
           </div>
-          
+
           <div className="p-4 border-t border-[#3d2b4f] bg-[#15101e] flex gap-3">
-            <button 
+            <button
               onClick={() => setFeedbackOpen(false)}
               className="flex-1 py-3 rounded-xl text-xs font-bold text-white/50 uppercase tracking-widest hover:bg-[#251c35] hover:text-white transition-colors"
             >
               {t.cancel || "Cancel"}
             </button>
-            <button 
+            <button
               onClick={handleFeedbackSubmit}
               disabled={!feedbackText.trim()}
               className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50 disabled:cursor-not-allowed ${

@@ -100,7 +100,7 @@ const quickPrompts = {
   ]
 };
 
-export const AhiAiSection: React.FC<{ 
+export const AhiAiSection: React.FC<{
   lang: Language;
   currentSection?: string;
   previousSection?: string;
@@ -114,14 +114,13 @@ export const AhiAiSection: React.FC<{
   const [activeView, setActiveView] = useState<'chat' | 'memory'>('chat');
   const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
   const [editTitleInput, setEditTitleInput] = useState('');
-  
+
   const [input, setInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [systemPromptInput, setSystemPromptInput] = useState('');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  // Voice Input (Web Speech API)
   const [isListening, setIsListening] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(false);
   const recognitionRef = useRef<any>(null);
@@ -159,7 +158,6 @@ export const AhiAiSection: React.FC<{
     }
   }, [lang]);
 
-  // Make sure we stop listening if the user switches chats or active view
   useEffect(() => {
     return () => {
       if (recognitionRef.current && isListening) {
@@ -191,7 +189,6 @@ export const AhiAiSection: React.FC<{
     }
   }, [activeChatId, activeChat]);
 
-  // Initial chat creation if no chats exist
   useEffect(() => {
     if (user && chats.length === 0 && !activeChatId) {
       if (checkLimit('chats_daily')) {
@@ -231,7 +228,6 @@ export const AhiAiSection: React.FC<{
       return;
     }
 
-    // Capture the messages array before sending to avoid stale closure references
     const currentMessages = activeChat ? [...activeChat.messages] : [];
 
     addMessage(activeChatId, { role: 'user', content: cmd });
@@ -239,7 +235,7 @@ export const AhiAiSection: React.FC<{
 
     try {
       if (cmd.startsWith('/')) {
-        // execute terminal command
+
         incrementUsage('terminal_daily');
         const response = await sdk.terminal.execute(cmd.substring(1), lang);
         if (response === 'CLEAR_TERMINAL') {
@@ -248,11 +244,11 @@ export const AhiAiSection: React.FC<{
           addMessage(activeChatId, { role: 'info', content: response });
         }
       } else {
-        // Ai execution
+
         const historyForGenAi = currentMessages
           .filter(m => m.role === 'user' || m.role === 'assistant')
           .map(m => ({ role: m.role, content: m.content }));
-        
+
         const tAny = t as any;
         const sectionInfoMap: Record<string, { title: string; description: string }> = {
           home: {
@@ -357,8 +353,8 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
 
     if (trimmedTitle.length > 24) {
       alert(
-        lang === 'ru' 
-          ? 'Название слишком длинное! Пожалуйста, укажите название не более 24 символов.' 
+        lang === 'ru'
+          ? 'Название слишком длинное! Пожалуйста, укажите название не более 24 символов.'
           : 'Title is too long! Please specify a title with at most 24 characters.'
       );
       return;
@@ -427,7 +423,7 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
   return (
     <div className="flex flex-col gap-4">
       <AdsBlock lang={lang} />
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="bg-[#251c35] rounded-3xl border border-[#3d2b4f] shadow-2xl flex overflow-hidden min-h-[600px] h-[calc(100vh-12rem)] w-full relative"
@@ -442,8 +438,8 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
               setIsMobileSidebarOpen(false);
             }}
             className={`py-2 px-3 rounded-xl text-xs font-bold transition-all text-center uppercase tracking-wider ${
-              activeView === 'chat' 
-                ? 'bg-[#ff4d4d] text-[#15101e] shadow-md' 
+              activeView === 'chat'
+                ? 'bg-[#ff4d4d] text-[#15101e] shadow-md'
                 : 'bg-transparent text-gray-400 hover:text-white hover:bg-[#3d2b4f]/30'
             }`}
           >
@@ -455,8 +451,8 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
               setIsMobileSidebarOpen(false);
             }}
             className={`py-2 px-3 rounded-xl text-xs font-bold transition-all text-center uppercase tracking-wider relative flex items-center justify-center gap-1 ${
-              activeView === 'memory' 
-                ? 'bg-[#ff4d4d] text-[#15101e] shadow-md' 
+              activeView === 'memory'
+                ? 'bg-[#ff4d4d] text-[#15101e] shadow-md'
                 : 'bg-transparent text-gray-400 hover:text-white hover:bg-[#3d2b4f]/30'
             }`}
           >
@@ -482,15 +478,15 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                 {lang === 'ru' ? 'Новый чат' : 'New Chat'}
               </button>
             </div>
-            
+
             <div className="flex-1 overflow-y-auto px-3 space-y-2 scrollbar-thin scrollbar-thumb-[#3d2b4f] scrollbar-track-transparent">
               {chats.map(chat => (
-                <div 
+                <div
                   key={chat.id}
                   onClick={() => setActiveChatId(chat.id)}
                   className={`flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all group ${
-                    activeChatId === chat.id 
-                      ? 'bg-[#3d2b4f] text-white shadow-md' 
+                    activeChatId === chat.id
+                      ? 'bg-[#3d2b4f] text-white shadow-md'
                       : 'text-gray-400 hover:bg-[#3d2b4f]/50 hover:text-white'
                   }`}
                 >
@@ -509,7 +505,7 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                     >
                       <Pencil size={12} />
                     </button>
-                    <button 
+                    <button
                       onClick={(e) => {
                         e.stopPropagation();
                         deleteChat(chat.id);
@@ -535,8 +531,8 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                 <span className="font-bold text-gray-200">IndexedDB AI Memory</span>
               </div>
               <p className="text-[11px] text-gray-400 leading-relaxed">
-                {lang === 'ru' 
-                  ? 'Сохраненные диалоги доступны офлайн и автоматически синхронизируются при восстановлении сети.' 
+                {lang === 'ru'
+                  ? 'Сохраненные диалоги доступны офлайн и автоматически синхронизируются при восстановлении сети.'
                   : 'Saved dialogues are accessible offline and auto-sync when network is restored.'}
               </p>
               <div className="pt-1.5 border-t border-[#3d2b4f]/40 flex items-center gap-1.5 text-[10px] text-[#ff4d4d]">
@@ -612,7 +608,7 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
         </div>
 
         {/* Messages */}
-        <div 
+        <div
           ref={scrollRef}
           className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 scrollbar-thin scrollbar-thumb-[#3d2b4f] scrollbar-track-transparent bg-[#15101e]/30"
         >
@@ -652,8 +648,8 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
             </div>
           ) : (
             activeChat?.messages.map((item, i) => (
-              <motion.div 
-                key={i} 
+              <motion.div
+                key={i}
                 initial={{ opacity: 0, y: 15, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ type: "spring", stiffness: 350, damping: 26 }}
@@ -668,7 +664,7 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                   const precedingMsg = activeChat?.messages[i - 1];
                   const promptText = precedingMsg && precedingMsg.role === 'user' ? precedingMsg.content : '';
                   const alreadySaved = memories.some(m => m.prompt === promptText && m.response === item.content);
-                  
+
                   return (
                     <div className="flex items-start gap-3 w-full max-w-[95%] sm:max-w-[85%] group/msg">
                       <div className="w-8 h-8 rounded-full bg-[#15101e] border border-[#ff4d4d]/30 flex items-center justify-center shrink-0 mt-1">
@@ -676,7 +672,7 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                       </div>
                       <div className="bg-[#15101e] border border-[#3d2b4f] text-gray-200 px-5 py-4 rounded-2xl rounded-tl-sm text-sm md:text-base break-words whitespace-pre-wrap shadow-xl relative flex-1">
                         {item.content}
-                        
+
                         {promptText && (
                           <button
                             type="button"
@@ -689,8 +685,8 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                               }
                             }}
                             className={`absolute right-3 top-3 p-1 rounded hover:bg-[#3d2b4f] transition-all ${
-                              alreadySaved 
-                                ? 'text-[#ff4d4d] opacity-100' 
+                              alreadySaved
+                                ? 'text-[#ff4d4d] opacity-100'
                                 : 'text-gray-500 hover:text-white opacity-0 group-hover/msg:opacity-100 focus:opacity-100 transition-opacity'
                             }`}
                             title={alreadySaved ? (lang === 'ru' ? 'Удалить из памяти' : 'Remove from memory') : (lang === 'ru' ? 'Сохранить в память' : 'Save to memory')}
@@ -776,8 +772,8 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                 onClick={toggleVoiceInput}
                 disabled={!activeChat}
                 className={`shrink-0 p-2.5 rounded-xl transition-all active:scale-95 flex items-center justify-center ${
-                  isListening 
-                    ? 'bg-[#ff4d4d] text-[#15101e] animate-pulse shadow-[0_0_15px_rgba(255,77,77,0.5)] border border-[#ff4d4d]' 
+                  isListening
+                    ? 'bg-[#ff4d4d] text-[#15101e] animate-pulse shadow-[0_0_15px_rgba(255,77,77,0.5)] border border-[#ff4d4d]'
                     : 'bg-[#251c35] text-[#ff4d4d] border border-[#3d2b4f] hover:border-[#ff4d4d] hover:bg-[#ff4d4d]/10 hover:text-white'
                 }`}
                 title={isListening ? (lang === 'ru' ? 'Остановить запись' : 'Stop voice input') : (lang === 'ru' ? 'Голосовой ввод' : 'Voice input')}
@@ -785,7 +781,7 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                 <Mic size={18} className={isListening ? "animate-bounce" : ""} />
               </button>
             )}
-            <button 
+            <button
               type="submit"
               disabled={!input.trim() || isProcessing || !activeChat || (!hasUnlimitedAccess && input.length > 250)}
               className="shrink-0 p-2.5 sm:p-3 bg-[#ff4d4d] text-[#15101e] rounded-xl disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white transition-all hover:scale-105 active:scale-95 shadow-[0_0_15px_rgba(255,77,77,0.3)] disabled:hover:scale-100 disabled:shadow-none"
@@ -806,7 +802,7 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                 {lang === 'ru' ? 'Память ИИ' : 'AI Memory'}
               </h2>
             </div>
-            
+
             {/* Sync Badge / Connection status */}
             <div className="flex items-center gap-2 text-xs">
               {isSyncing ? (
@@ -825,7 +821,7 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                   {lang === 'ru' ? 'В сети (Синхронизировано)' : 'Online (Synced)'}
                 </span>
               )}
-              
+
               <button
                 className="sm:hidden p-2 hover:bg-white/10 text-gray-400 rounded-lg transition-colors flex items-center justify-center relative"
                 onClick={() => setIsMobileSidebarOpen(true)}
@@ -845,8 +841,8 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                   {lang === 'ru' ? 'Память ИИ пока пуста' : 'AI Memory is empty'}
                 </p>
                 <p className="text-gray-400 text-sm">
-                  {lang === 'ru' 
-                    ? 'Сохраняйте важные сообщения ИИ во время общения в чате. Они будут доступны офлайн в любой момент!' 
+                  {lang === 'ru'
+                    ? 'Сохраняйте важные сообщения ИИ во время общения в чате. Они будут доступны офлайн в любой момент!'
                     : 'Save important responses during your chat sessions. They will be fully accessible offline!'}
                 </p>
                 <button
@@ -859,7 +855,7 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {memories.map((mem) => (
-                  <div 
+                  <div
                     key={mem.id}
                     className="bg-[#251c35] border border-[#3d2b4f] hover:border-[#ff4d4d]/50 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4 relative group transition-all animate-fadeIn"
                   >
@@ -949,7 +945,7 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                         <p className="text-xs text-gray-200 line-clamp-4 break-words font-medium leading-relaxed">
                           {mem.response}
                         </p>
-                        
+
                         {/* Copy memory content */}
                         <button
                           onClick={() => {
@@ -975,29 +971,29 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
       {/* Settings Modal */}
         <AnimatePresence>
           {isSettingsOpen && (
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="absolute inset-0 z-50 bg-[#0d0b14]/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
             >
-              <motion.div 
+              <motion.div
                 initial={{ scale: 0.95, opacity: 0, y: 10 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
                 exit={{ scale: 0.95, opacity: 0, y: 10 }}
                 className="bg-[#251c35] border border-[#3d2b4f] w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl relative"
               >
-                <button 
+                <button
                   onClick={() => setIsSettingsOpen(false)}
                   className="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors"
                 >
                   <X size={24} />
                 </button>
-                
+
                 <h3 className="text-2xl font-black text-white mb-6 pr-8">
                   {lang === 'ru' ? 'Настройки чата' : 'Chat Settings'}
                 </h3>
-                
+
                 <div className="space-y-6">
                   <div>
                     <label className="block text-sm font-bold text-gray-400 mb-2 uppercase tracking-wide">
@@ -1010,8 +1006,8 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                       className="w-full bg-[#15101e] border-2 border-[#3d2b4f] rounded-xl p-4 text-gray-200 placeholder-gray-600 focus:border-[#ff4d4d] outline-none min-h-[150px] resize-y"
                     />
                   </div>
-                  
-                  <button 
+
+                  <button
                     onClick={handleSaveSettings}
                     className="w-full bg-[#ff4d4d] text-[#15101e] font-black uppercase tracking-widest py-4 rounded-xl hover:bg-white transition-all shadow-[0_0_20px_rgba(255,77,77,0.3)] hover:scale-[1.02] active:scale-[0.98]"
                   >
@@ -1046,8 +1042,8 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                     <button
                       onClick={() => setActiveView('chat')}
                       className={`py-1.5 px-2 rounded-lg text-xs font-black transition-all text-center uppercase tracking-wider ${
-                        activeView === 'chat' 
-                          ? 'bg-[#ff4d4d] text-[#15101e]' 
+                        activeView === 'chat'
+                          ? 'bg-[#ff4d4d] text-[#15101e]'
                           : 'bg-transparent text-gray-400 hover:text-white'
                       }`}
                     >
@@ -1056,8 +1052,8 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                     <button
                       onClick={() => setActiveView('memory')}
                       className={`py-1.5 px-2 rounded-lg text-xs font-black transition-all text-center uppercase tracking-wider relative flex items-center justify-center gap-1 ${
-                        activeView === 'memory' 
-                          ? 'bg-[#ff4d4d] text-[#15101e]' 
+                        activeView === 'memory'
+                          ? 'bg-[#ff4d4d] text-[#15101e]'
                           : 'bg-transparent text-gray-400 hover:text-white'
                       }`}
                     >
@@ -1092,15 +1088,15 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
 
                     <div className="flex-1 overflow-y-auto space-y-2 pr-1 scrollbar-thin scrollbar-thumb-[#3d2b4f]">
                       {chats.map(chat => (
-                        <div 
+                        <div
                           key={chat.id}
                           onClick={() => {
                             setActiveChatId(chat.id);
                             setIsMobileSidebarOpen(false);
                           }}
                           className={`flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all ${
-                            activeChatId === chat.id 
-                              ? 'bg-[#3d2b4f] text-white shadow-md' 
+                            activeChatId === chat.id
+                              ? 'bg-[#3d2b4f] text-white shadow-md'
                               : 'text-gray-400 hover:bg-[#3d2b4f]/50 hover:text-white'
                           }`}
                         >
@@ -1119,7 +1115,7 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                             >
                               <Pencil size={12} />
                             </button>
-                            <button 
+                            <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 deleteChat(chat.id);
@@ -1145,8 +1141,8 @@ ${Object.entries(sectionInfoMap).map(([id, info]) => `- ${id}: "${info.title}" (
                         <span className="font-bold text-gray-200">IndexedDB AI Memory</span>
                       </div>
                       <p className="text-[11px] text-gray-400 leading-relaxed">
-                        {lang === 'ru' 
-                          ? 'Сохраненные диалоги доступны офлайн и автоматически синхронизируются при восстановлении сети.' 
+                        {lang === 'ru'
+                          ? 'Сохраненные диалоги доступны офлайн и автоматически синхронизируются при восстановлении сети.'
                           : 'Saved dialogues are accessible offline and auto-sync when network is restored.'}
                       </p>
                       <div className="pt-1.5 border-t border-[#3d2b4f]/40 flex items-center gap-1.5 text-[10px] text-[#ff4d4d]">

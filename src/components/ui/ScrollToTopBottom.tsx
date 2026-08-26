@@ -144,18 +144,6 @@ export const ScrollToTopBottom: React.FC<ScrollToTopBottomProps> = ({ lang }) =>
           </span>
         </motion.button>
       </div>
-
-      {/* Screen-bottom Scroll Reading Progress Bar with Dot (As seen in Image 2) */}
-      {hasScrollablePage && scrollProgress > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 h-1 bg-[#15101e]/60 z-50 pointer-events-none print:hidden">
-          <div
-            className="h-full bg-gradient-to-r from-[#ff4d4d]/80 to-[#ff4d4d] relative transition-all duration-100"
-            style={{ width: `${scrollProgress}%` }}
-          >
-            <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-2.5 h-2.5 bg-white rounded-full shadow-[0_0_8px_rgba(255,255,255,0.9),0_0_12px_rgba(255,77,77,0.8)] border border-[#ff4d4d]" />
-          </div>
-        </div>
-      )}
     </>
   );
 };

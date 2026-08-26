@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { 
-  Flame, ShieldAlert, CheckCircle2, AlertTriangle, RefreshCw, 
+import {
+  Flame, ShieldAlert, CheckCircle2, AlertTriangle, RefreshCw,
   Zap, Play, RotateCcw, Bug, Activity, Layers, Terminal
 } from 'lucide-react';
 import { ChaosScenario, ChaosScenarioType, ChaosSimulationLog, CdnNode } from '../../types/cdn';
@@ -25,8 +25,8 @@ export const CdnChaosFailoverSimulator: React.FC<CdnChaosFailoverSimulatorProps>
     {
       id: 'vercel_500_outage',
       title: lang === 'ru' ? 'Полное Падение Origin Vercel (HTTP 500/504)' : 'Complete Vercel Origin Outage (500/504)',
-      description: lang === 'ru' 
-        ? 'Имитирует сбой серверов Vercel. Проверяет мгновенное переключение на децентрализованный IPFS Web3 рой и Cloudflare Workers.' 
+      description: lang === 'ru'
+        ? 'Имитирует сбой серверов Vercel. Проверяет мгновенное переключение на децентрализованный IPFS Web3 рой и Cloudflare Workers.'
         : 'Simulates complete Vercel server failure. Verifies instant seamless fallback to IPFS swarm and Cloudflare Workers.',
       impactLevel: 'CRITICAL',
       resilienceMechanism: 'Zero-Vercel Originless Mirroring + IPFS Cache Swarm'
@@ -87,21 +87,20 @@ export const CdnChaosFailoverSimulator: React.FC<CdnChaosFailoverSimulatorProps>
     };
 
     try {
-      // Phase 1: Injection
+
       addLog('INIT', `[1/4] Инициализация сценария: "${activeScenario.title}"`, 'warning');
       await new Promise(r => setTimeout(r, 600));
 
       addLog('INJECT', `[2/4] Внедрение сбоя в узел "${activeNode.name}"...`, 'error', 'Error 502 / RTT Spike +400ms');
       await new Promise(r => setTimeout(r, 700));
 
-      // Phase 2: Detection & Circuit Breaker
       addLog('DETECT', `[3/4] Circuit Breaker переведен в состояние OPEN. Активирован защитный контур: ${activeScenario.resilienceMechanism}`, 'warning', 'SLA protected');
       await new Promise(r => setTimeout(r, 800));
 
       // Phase 3: Seamless Failover & Healing
       stabilityEngine.recordHealedRequest();
       addLog('RECOVERY', `[4/4] Запрос перенаправлен на резервный кластер без потери данных для клиента. Самовосстановление завершено успешно!`, 'success', 'RTT: 18ms (0ms downtime)');
-      
+
       setSimulationSuccess(true);
       logger.info(`Chaos Engineering simulation completed: ${activeScenario.id}`, { scenario: activeScenario }, 'ChaosSim');
     } catch (err: any) {
@@ -157,8 +156,8 @@ export const CdnChaosFailoverSimulator: React.FC<CdnChaosFailoverSimulatorProps>
                   {scenario.title}
                 </span>
                 <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase ${
-                  scenario.impactLevel === 'CRITICAL' 
-                    ? 'bg-red-500/20 text-red-400 border border-red-500/40' 
+                  scenario.impactLevel === 'CRITICAL'
+                    ? 'bg-red-500/20 text-red-400 border border-red-500/40'
                     : 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
                 }`}>
                   {scenario.impactLevel}

@@ -1,18 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  ShieldCheck, ShieldAlert, ShieldX, CheckCircle2, AlertTriangle, 
-  RefreshCw, Mail, Smartphone, Fingerprint, Lock, Bot, KeyRound, 
+import {
+  ShieldCheck, ShieldAlert, ShieldX, CheckCircle2, AlertTriangle,
+  RefreshCw, Mail, Smartphone, Fingerprint, Lock, Bot, KeyRound,
   Send, ExternalLink, X, ChevronRight, Sparkles, Check, Key
 } from 'lucide-react';
 import { ModalPortal } from '../ui/ModalPortal';
 import { Language } from '../../data/translations';
 import { useAuth } from '../../hooks/useAuth';
-import { 
-  evaluateAccountSecurity, 
-  trustCurrentDevice, 
-  isCurrentDeviceTrusted, 
-  AccountSecurityReport 
+import {
+  evaluateAccountSecurity,
+  trustCurrentDevice,
+  isCurrentDeviceTrusted,
+  AccountSecurityReport
 } from '../../utils/accountSecurity';
 import { getDeviceId } from '../../utils/deviceId';
 import { fetchUserTotpConfig, verifyAndConsumeTotpOrBackup, TotpConfig } from '../../utils/totp';
@@ -35,14 +35,13 @@ export const AccountSecurityCheckpoint: React.FC<AccountSecurityCheckpointProps>
   onVerificationSuccess
 }) => {
   const { user, isVerified, isAdmin, role, sendVerificationEmail, reloadUser } = useAuth();
-  
+
   const [report, setReport] = useState<AccountSecurityReport>(() => evaluateAccountSecurity(user));
   const [isVerifyingEmail, setIsVerifyingEmail] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const [isHumanVerified, setIsHumanVerified] = useState(false);
   const [isDeviceTrustedState, setIsDeviceTrustedState] = useState(false);
-  
-  // TOTP State
+
   const [totpConfig, setTotpConfig] = useState<TotpConfig | null>(null);
   const [isTotpSetupModalOpen, setIsTotpSetupModalOpen] = useState(false);
   const [totpInputCode, setTotpInputCode] = useState('');
@@ -152,8 +151,8 @@ export const AccountSecurityCheckpoint: React.FC<AccountSecurityCheckpointProps>
           status: 'success',
           actionType: result.isBackupCode ? 'backup_code_used' : 'totp_verified',
           actionName: requiredActionName || '2FA Authentication',
-          details: result.isBackupCode 
-            ? 'Emergency single-use backup recovery code successfully validated.' 
+          details: result.isBackupCode
+            ? 'Emergency single-use backup recovery code successfully validated.'
             : '6-digit RFC 6238 TOTP passcode confirmed.',
           detailsRu: result.isBackupCode
             ? 'Одноразовый резервный код восстановления успешно подтвержден.'
@@ -195,13 +194,13 @@ export const AccountSecurityCheckpoint: React.FC<AccountSecurityCheckpointProps>
 
   const isTotpRequiredAndUnverified = !!totpConfig?.enabled && !isTotpVerified;
 
-  const scoreColor = report.score >= 85 
-    ? 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10' 
-    : report.score >= 60 
-    ? 'text-amber-400 border-amber-500/40 bg-amber-500/10' 
+  const scoreColor = report.score >= 85
+    ? 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10'
+    : report.score >= 60
+    ? 'text-amber-400 border-amber-500/40 bg-amber-500/10'
     : 'text-red-400 border-red-500/40 bg-red-500/10';
 
-  const isAccessAllowed = 
+  const isAccessAllowed =
     (report.status === 'passed' || (report.status === 'warning' && (isVerified || isAdmin))) &&
     !isTotpRequiredAndUnverified;
 
@@ -210,7 +209,7 @@ export const AccountSecurityCheckpoint: React.FC<AccountSecurityCheckpointProps>
       <ModalPortal>
         <div className="fixed inset-0 z-[999999] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
           {/* Backdrop */}
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -219,7 +218,7 @@ export const AccountSecurityCheckpoint: React.FC<AccountSecurityCheckpointProps>
           />
 
           {/* Modal Card */}
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -242,14 +241,14 @@ export const AccountSecurityCheckpoint: React.FC<AccountSecurityCheckpointProps>
                     </span>
                   </div>
                   <p className="text-xs text-white/50">
-                    {requiredActionName 
+                    {requiredActionName
                       ? (lang === 'ru' ? `Проверка профиля перед действием: ${requiredActionName}` : `Profile verification for: ${requiredActionName}`)
                       : (lang === 'ru' ? 'Многоуровневая верификация и защита профиля' : 'Multi-layered profile verification & protection')}
                   </p>
                 </div>
               </div>
 
-              <button 
+              <button
                 onClick={onClose}
                 className="p-2 hover:bg-white/5 text-white/50 hover:text-white rounded-xl transition-colors cursor-pointer"
               >
@@ -284,7 +283,7 @@ export const AccountSecurityCheckpoint: React.FC<AccountSecurityCheckpointProps>
                       {isAccessAllowed ? (lang === 'ru' ? 'Доступ Разрешён' : 'Granted') : (lang === 'ru' ? 'Ограничено' : 'Restricted')}
                     </span>
                   </div>
-                  
+
                   <div className="text-xs text-white/60 mt-2 space-y-1">
                     <div>• {lang === 'ru' ? 'Пройдено проверок:' : 'Checks passed:'} <strong className="text-white">{report.checks.filter(c => c.passed).length} / {report.checks.length}</strong></div>
                     <div>• 2FA TOTP: <strong className={totpConfig?.enabled ? 'text-emerald-400' : 'text-amber-400'}>{totpConfig?.enabled ? (lang === 'ru' ? 'Подключена' : 'Linked') : (lang === 'ru' ? 'Отключена' : 'Not linked')}</strong></div>
@@ -306,8 +305,8 @@ export const AccountSecurityCheckpoint: React.FC<AccountSecurityCheckpointProps>
               {/* 2FA Verification Form for Sensitive Actions (Mandatory when TOTP is active) */}
               {totpConfig?.enabled && (
                 <div className={`p-4 sm:p-5 rounded-2xl border transition-all ${
-                  isTotpVerified 
-                    ? 'bg-emerald-500/10 border-emerald-500/30' 
+                  isTotpVerified
+                    ? 'bg-emerald-500/10 border-emerald-500/30'
                     : 'bg-purple-950/30 border-purple-500/40 shadow-lg'
                 }`}>
                   <div className="flex items-center justify-between">
@@ -320,7 +319,7 @@ export const AccountSecurityCheckpoint: React.FC<AccountSecurityCheckpointProps>
                           {lang === 'ru' ? 'Подтверждение через Authenticator (2FA)' : 'Authenticator 2FA Verification'}
                         </h4>
                         <p className="text-[11px] text-white/50 mt-0.5">
-                          {isTotpVerified 
+                          {isTotpVerified
                             ? (lang === 'ru' ? (usedBackupCode ? 'Подтверждено резервным кодом' : 'Код аутентификатора успешно подтвержден!') : '2FA verified!')
                             : (lang === 'ru' ? 'Введите 6-значный код из Google Authenticator или резервный код' : 'Enter 6-digit code from Google Authenticator or backup code')}
                         </p>
@@ -381,11 +380,11 @@ export const AccountSecurityCheckpoint: React.FC<AccountSecurityCheckpointProps>
 
                 <div className="space-y-2">
                   {report.checks.map(chk => (
-                    <div 
+                    <div
                       key={chk.id}
                       className={`p-3.5 rounded-2xl border transition-all flex items-start justify-between gap-3 ${
-                        chk.passed 
-                          ? 'bg-[#1c152a]/60 border-[#3d2b4f]/60 text-white/90' 
+                        chk.passed
+                          ? 'bg-[#1c152a]/60 border-[#3d2b4f]/60 text-white/90'
                           : chk.severity === 'critical'
                           ? 'bg-red-500/10 border-red-500/30 text-red-300'
                           : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
@@ -467,8 +466,8 @@ export const AccountSecurityCheckpoint: React.FC<AccountSecurityCheckpointProps>
                     </h4>
                   </div>
                   <p className="text-xs text-white/70">
-                    {lang === 'ru' 
-                      ? 'Нажмите на подтверждающий токен ниже, чтобы синхронизировать криптографический ключ сессии и подтвердить отсутствие ботов.' 
+                    {lang === 'ru'
+                      ? 'Нажмите на подтверждающий токен ниже, чтобы синхронизировать криптографический ключ сессии и подтвердить отсутствие ботов.'
                       : 'Click the verification token below to synchronize your session cryptographic key and confirm human interaction.'}
                   </p>
 

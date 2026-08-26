@@ -118,7 +118,6 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
   const [previewPixels, setPreviewPixels] = useState<Record<string, string>>({});
   const [startPoint, setStartPoint] = useState<{ x: number; y: number } | null>(null);
 
-  // Palette & Colors
   const [currentPaletteId, setCurrentPaletteId] = useState<string>('cyber');
   const activePalette = useMemo(() => {
     return CANVAS_PALETTES.find(p => p.id === currentPaletteId) || CANVAS_PALETTES[0];
@@ -1386,9 +1385,9 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
       {/* Main Canvas Workspace Container */}
       <div className="bg-[#15101e] rounded-3xl p-4 sm:p-6 shadow-2xl border border-[#3d2b4f] relative overflow-hidden">
         {user && !isVerified && (
-          <div className="absolute inset-x-0 top-0 bg-[#ff4d4d]/10 border-b border-[#ff4d4d]/30 text-[#ff4d4d] px-4 py-2.5 z-30 text-center flex items-center justify-center gap-2 backdrop-blur-md">
-            <ShieldAlert size={16} />
-            <span className="text-xs font-bold uppercase tracking-wider">
+          <div className="absolute inset-x-0 top-0 bg-[#ff4d4d]/15 border-b border-[#ff4d4d]/40 text-[#ff4d4d] px-4 py-2.5 z-30 text-center flex items-center justify-center gap-2.5 backdrop-blur-md">
+            <ShieldAlert size={22} className="shrink-0 drop-shadow-[0_0_8px_rgba(255,77,77,0.6)] stroke-[2.2]" />
+            <span className="text-xs font-black uppercase tracking-wider">
               {loc('Режим просмотра: Верифицируйте аккаунт для рисования', 'Read-only mode: Verification required to paint')}
             </span>
           </div>

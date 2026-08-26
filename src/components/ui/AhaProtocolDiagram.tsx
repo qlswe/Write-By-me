@@ -126,7 +126,6 @@ export const AhaProtocolDiagram: React.FC<AhaProtocolDiagramProps> = ({ lang }) 
     const isMobile = width < 500;
     const height = isMobile ? 320 : 400;
 
-    // Clear previous SVG contents
     d3.select(svgRef.current).selectAll('*').remove();
 
     const svg = d3.select(svgRef.current)

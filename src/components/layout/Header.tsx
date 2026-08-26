@@ -158,7 +158,7 @@ export const Header: React.FC<HeaderProps> = ({
     <>
       <header className="sticky top-2 sm:top-3 z-50 w-full max-w-7xl mx-auto px-2 sm:px-4 pointer-events-auto">
         <div className="glass-island px-3 sm:px-5 h-14 sm:h-16 rounded-2xl sm:rounded-full border border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.5),inset_0_1.5px_1px_rgba(255,255,255,0.35)] flex items-center justify-between gap-2 box-border transition-all">
-          <h1 
+          <h1
             onClick={() => setSection('home')}
             className="text-base sm:text-xl md:text-2xl font-black text-white tracking-tighter shrink flex items-center gap-1.5 sm:gap-2 cursor-pointer select-none group min-w-0"
           >
@@ -174,11 +174,11 @@ export const Header: React.FC<HeaderProps> = ({
               {t.siteName}
             </span>
           </h1>
-          
+
           {/* Desktop & Tablet Nav */}
-          <nav 
+          <nav
             ref={navRef}
-            className="hidden md:flex items-center gap-1 glass-pill p-1 rounded-2xl border border-white/10 overflow-x-auto no-scrollbar scroll-smooth"
+            className="hidden md:flex items-center gap-1.5 glass-island p-1.5 rounded-full border border-white/15 overflow-x-auto no-scrollbar scroll-smooth shadow-inner"
           >
             {navItems.map(item => {
               const isActive = section === item.id;
@@ -192,29 +192,31 @@ export const Header: React.FC<HeaderProps> = ({
                       setEmbeddedBrowserOpen(true);
                     }
                   }}
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  className={`relative flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-black tracking-wide transition-colors whitespace-nowrap cursor-pointer ${
-                    isActive ? 'text-[#15101e]' : 'text-gray-400 hover:text-gray-200'
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  className={`relative flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-black tracking-wide transition-all whitespace-nowrap cursor-pointer ${
+                    isActive
+                      ? 'text-[#15101e] shadow-md'
+                      : 'glass-pill text-white/90 hover:text-white hover:border-white/40 shadow-sm'
                   }`}
                 >
                   {isActive && (
                     <motion.div
                       layoutId="activeNavTab"
-                      className="absolute inset-0 bg-[#e04343] rounded-xl shadow-[0_0_20px_rgba(224,67,67,0.4)]"
+                      className="absolute inset-0 bg-[#e04343] rounded-full shadow-[0_0_20px_rgba(224,67,67,0.4)] border border-white/40"
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                     />
                   )}
                   <div className="relative z-10 flex items-center gap-1.5">
-                    <item.icon size={15} className="shrink-0" />
+                    <item.icon size={15} className={`shrink-0 ${isActive ? 'text-[#15101e]' : 'text-white/90'}`} />
                     <span>{item.label}</span>
                     {item.id === 'chats' && unreadCount > 0 && (
-                      <motion.span 
+                      <motion.span
                         animate={{ scale: [1, 1.2, 1] }}
                         transition={{ repeat: Infinity, duration: 2 }}
                         className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none transition-colors ${
-                          isActive 
-                            ? 'bg-[#15101e] text-[#e04343]' 
+                          isActive
+                            ? 'bg-[#15101e] text-[#e04343]'
                             : 'bg-[#e04343] text-white shadow-[0_0_8px_rgba(224,67,67,0.4)]'
                         }`}
                       >
@@ -230,7 +232,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 ml-auto">
             {/* Custom Language Selector */}
             <div className="relative shrink-0">
-              <button 
+              <button
                 type="button"
                 onClick={() => setLangOpen(!langOpen)}
                 className="flex items-center gap-1.5 glass-pill border border-white/10 hover:border-[#e04343] text-gray-200 px-2.5 py-1.5 rounded-xl text-xs font-extrabold transition-all uppercase tracking-wider group cursor-pointer shrink-0"
@@ -238,10 +240,10 @@ export const Header: React.FC<HeaderProps> = ({
                 <Globe size={14} className="text-[#e04343] transition-transform shrink-0" />
                 <span>{lang}</span>
               </button>
-              
+
               <AnimatePresence>
                 {langOpen && (
-                  <motion.div 
+                  <motion.div
                     initial={{ opacity: 0, scale: 0.95, y: 10 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -263,8 +265,8 @@ export const Header: React.FC<HeaderProps> = ({
                         type="button"
                         onClick={() => { setLang(l); setLangOpen(false); }}
                         className={`w-full text-left px-3 py-2 rounded-xl text-xs font-black tracking-wide transition-all cursor-pointer flex items-center justify-between ${
-                          isSelected 
-                            ? 'bg-[#e04343] text-white shadow-lg shadow-[#e04343]/30' 
+                          isSelected
+                            ? 'bg-[#e04343] text-white shadow-lg shadow-[#e04343]/30'
                             : 'text-gray-300 hover:bg-white/10 hover:text-white'
                         }`}
                       >
@@ -282,27 +284,13 @@ export const Header: React.FC<HeaderProps> = ({
               </AnimatePresence>
             </div>
 
-            <button 
+            <button
               onClick={() => sdk.reloadApp()}
               className="hidden md:flex items-center justify-center p-2 rounded-xl border bg-white/5 border-white/10 text-gray-300 hover:text-[#ff4d4d] hover:border-[#ff4d4d]/40 transition-all duration-300 active:scale-95 shadow-md"
               title={lang === 'ru' ? "Обновить сайт вручную (очистить кэш)" : "Force reload & clear cache"}
             >
               <RotateCw size={14} className="text-[#ff4d4d]" />
             </button>
-
-            {onToggleConsole && (
-              <button 
-                onClick={onToggleConsole}
-                className={`hidden md:flex items-center justify-center p-2 rounded-xl border transition-all duration-300 active:scale-95 shadow-md ${
-                  isConsoleOpen
-                    ? 'bg-[#ff4d4d] border-white/30 text-white shadow-[0_0_12px_rgba(255,77,77,0.5)]'
-                    : 'bg-[#15101e] border-[#3d2b4f]/60 text-gray-300 hover:text-[#ff4d4d] hover:border-[#ff4d4d]'
-                }`}
-                title={lang === 'ru' ? "Консоль сайта (Логи)" : "Site Console"}
-              >
-                <Terminal size={14} className={isConsoleOpen ? 'text-white' : 'text-[#ff4d4d]'} />
-              </button>
-            )}
 
             {/* Notification Shade Bell Button (Desktop) */}
             <button
@@ -325,20 +313,20 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="hidden lg:block relative">
               {user ? (
                 <div className="relative">
-                  <button 
+                  <button
                     onClick={() => setProfileOpen(!profileOpen)}
                     className="relative flex items-center gap-2.5 glass-pill border border-white/10 hover:border-[#e04343] text-gray-200 px-3 py-1.5 rounded-2xl text-xs font-bold transition-all group cursor-pointer"
                   >
                     <div className="relative">
-                      <img src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`} alt="Avatar" className="w-6 h-6 shrink-0 aspect-square rounded-full object-cover border border-white/15" />
-                      <GamificationAvatarBadge 
-                        lang={lang} 
-                        size="sm" 
-                        position="top-right" 
+                      <img src={user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(user.displayName || 'User')}`} alt="Avatar" className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 aspect-square rounded-full border border-white/20 object-cover" />
+                      <GamificationAvatarBadge
+                        lang={lang}
+                        size="sm"
+                        position="top-right"
                         onOpenChallenges={() => {
                           setSection('warp');
                           setProfileOpen(false);
-                        }} 
+                        }}
                       />
                     </div>
                     <span className="max-w-[100px] truncate font-bold text-white group-hover:text-[#e04343] transition-colors">{user.displayName}</span>
@@ -347,10 +335,10 @@ export const Header: React.FC<HeaderProps> = ({
                       <Sparkles size={10} className="text-yellow-400 shrink-0" />
                     </div>
                   </button>
-                  
+
                   <AnimatePresence>
                     {profileOpen && (
-                      <motion.div 
+                      <motion.div
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 10 }}
@@ -360,14 +348,14 @@ export const Header: React.FC<HeaderProps> = ({
                           <div className="flex items-center gap-3 mb-2">
                             <div className="relative">
                               <img src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`} alt="Avatar" className="w-12 h-12 shrink-0 aspect-square rounded-full border border-white/20 object-cover" />
-                              <GamificationAvatarBadge 
-                                lang={lang} 
-                                size="md" 
-                                position="top-right" 
+                              <GamificationAvatarBadge
+                                lang={lang}
+                                size="md"
+                                position="top-right"
                                 onOpenChallenges={() => {
                                   setSection('warp');
                                   setProfileOpen(false);
-                                }} 
+                                }}
                               />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -424,8 +412,8 @@ export const Header: React.FC<HeaderProps> = ({
                               </p>
                             </div>
                           </div>
-                          
-                          <button 
+
+                          <button
                             onClick={() => { setProfileModalOpen(true); setProfileOpen(false); }}
                             className="w-full flex items-center justify-center gap-2 glass-pill hover:bg-white/15 text-white border border-white/10 hover:border-[#e04343] px-3 py-2 rounded-xl text-xs font-bold transition-colors mb-2 cursor-pointer"
                           >
@@ -433,7 +421,7 @@ export const Header: React.FC<HeaderProps> = ({
                             {t.headerProfileSettings}
                           </button>
 
-                          <button 
+                          <button
                             onClick={() => { setSection('sdk'); setProfileOpen(false); }}
                             className="w-full flex items-center justify-center gap-2 bg-[#15101e] hover:bg-[#3d2b4f] text-white border border-[#3d2b4f] hover:border-[#ff4d4d] px-3 py-2 rounded-lg text-sm font-medium transition-colors mb-2"
                           >
@@ -441,7 +429,7 @@ export const Header: React.FC<HeaderProps> = ({
                             {t.sdkSettings || "Настройки SDK"}
                           </button>
 
-                          <button 
+                          <button
                             onClick={() => { setSection('ai'); setProfileOpen(false); }}
                             className="w-full flex items-center justify-center gap-2 bg-[#15101e] hover:bg-[#3d2b4f] text-[#ff4d4d] border border-[#3d2b4f] hover:border-[#ff4d4d] px-3 py-2 rounded-lg text-sm font-medium transition-colors mb-2"
                           >
@@ -449,7 +437,7 @@ export const Header: React.FC<HeaderProps> = ({
                             {t.sdkMinistryPanel || "ИИшка / Aha AI"}
                           </button>
 
-                          <button 
+                          <button
                             onClick={() => { setLogoutConfirmOpen(true); setProfileOpen(false); }}
                             className="w-full flex items-center justify-center gap-2 bg-[#15101e] hover:bg-red-500/20 text-red-400 hover:text-red-300 border border-[#3d2b4f] hover:border-red-500/50 px-3 py-2 rounded-lg text-sm font-medium transition-colors"
                           >
@@ -494,7 +482,7 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </button>
 
-            <button 
+            <button
               className="md:hidden p-2 text-gray-300 hover:text-[#ff4d4d] shrink-0"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
@@ -508,43 +496,46 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Mobile Menu Overlay */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: -10, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="md:hidden fixed top-20 inset-x-3 bottom-4 z-[200] glass-modal p-4 sm:p-5 flex flex-col overflow-y-auto overflow-x-hidden box-border border border-white/20 shadow-2xl rounded-3xl"
+            className="md:hidden fixed top-20 inset-x-3 bottom-3 z-[200] glass-modal p-4 sm:p-5 pb-8 flex flex-col overflow-y-auto overflow-x-hidden box-border border border-white/20 shadow-2xl rounded-3xl overscroll-contain scroll-smooth"
           >
             <div className="flex flex-col gap-2 flex-1 shrink-0">
-              {navItems.map(item => (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setSection(item.id);
-                    if (item.id === 'browser') {
-                      setEmbeddedBrowserOpen(true);
-                    }
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`flex items-center justify-between p-3.5 rounded-2xl text-base font-bold w-full transition-all cursor-pointer ${
-                    section === item.id 
-                      ? 'bg-[#e04343] text-white shadow-lg shadow-[#e04343]/30' 
-                      : 'text-gray-300 hover:bg-white/5 hover:text-white'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <item.icon size={20} />
-                    <span>{item.label}</span>
-                  </div>
-                  {item.id === 'chats' && unreadCount > 0 && (
-                    <span className="bg-[#e04343] text-white font-black text-xs px-2.5 py-0.5 rounded-full shadow-md">
-                      {unreadCount}
-                    </span>
-                  )}
-                </button>
-              ))}
+              {navItems.map(item => {
+                const isActive = section === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setSection(item.id);
+                      if (item.id === 'browser') {
+                        setEmbeddedBrowserOpen(true);
+                      }
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex items-center justify-between p-3.5 rounded-2xl text-base font-bold w-full transition-all cursor-pointer border ${
+                      isActive
+                        ? 'bg-[#e04343] text-white border-white/30 shadow-lg shadow-[#e04343]/30'
+                        : 'glass-pill text-white hover:text-white hover:border-white/40 hover:bg-white/20 shadow-md'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <item.icon size={20} className={isActive ? 'text-white' : 'text-white/80'} />
+                      <span className="tracking-tight">{item.label}</span>
+                    </div>
+                    {item.id === 'chats' && unreadCount > 0 && (
+                      <span className="bg-[#e04343] text-white font-black text-xs px-2.5 py-0.5 rounded-full shadow-md">
+                        {unreadCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
-            
+
             <div className="p-4 sm:p-6 border-t border-white/10 mt-auto shrink-0 flex flex-col gap-4">
               {/* Mobile Language Selector */}
               <div className="flex flex-col gap-2 p-3.5 glass-panel rounded-2xl border border-white/10">
@@ -557,7 +548,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <button
                       key={l}
                       onClick={() => setLang(l)}
-                      className={`px-2.5 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer border ${
+                      className={`px-2.5 py-2 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer border ${
                         lang === l
                           ? 'bg-[#e04343] text-white border-[#e04343] shadow-md shadow-[#e04343]/30'
                           : 'glass-pill text-gray-300 border-white/10 hover:bg-white/10 hover:text-white'
@@ -571,7 +562,7 @@ export const Header: React.FC<HeaderProps> = ({
 
               {/* Quick Actions Grid for Mobile */}
               <div className="grid grid-cols-2 gap-2">
-                <button 
+                <button
                   onClick={() => { setIpv6ModalOpen(true); setMobileMenuOpen(false); }}
                   className="flex items-center justify-center gap-2 glass-pill border border-emerald-500/30 text-emerald-300 p-3 rounded-2xl text-xs font-bold hover:bg-emerald-500/10 transition-all cursor-pointer"
                 >
@@ -579,7 +570,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <span>IPv6 Центр</span>
                 </button>
 
-                <button 
+                <button
                   onClick={() => { setAhaProtocolModalOpen(true); setMobileMenuOpen(false); }}
                   className="flex items-center justify-center gap-2 glass-pill border border-[#e04343]/30 text-[#e04343] p-3 rounded-2xl text-xs font-bold hover:bg-[#e04343]/10 transition-all cursor-pointer"
                 >
@@ -587,7 +578,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <span>AHA Protocol</span>
                 </button>
 
-                <button 
+                <button
                   onClick={() => { setEmbeddedBrowserOpen(true); setMobileMenuOpen(false); }}
                   className="flex items-center justify-center gap-2 glass-pill border border-purple-500/30 text-purple-300 p-3 rounded-2xl text-xs font-bold hover:bg-purple-500/10 transition-all cursor-pointer"
                 >
@@ -595,7 +586,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <span>{lang === 'ru' ? 'Браузер' : 'Browser'}</span>
                 </button>
 
-                <button 
+                <button
                   onClick={() => { setPwaModalOpen(true); setMobileMenuOpen(false); }}
                   className="flex items-center justify-center gap-2 glass-pill border border-cyan-500/30 text-cyan-300 p-3 rounded-2xl text-xs font-bold hover:bg-cyan-500/10 transition-all cursor-pointer"
                 >
@@ -604,7 +595,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </button>
 
                 {onToggleConsole && (
-                  <button 
+                  <button
                     onClick={() => { onToggleConsole(); setMobileMenuOpen(false); }}
                     className="flex items-center justify-center gap-2 glass-pill border border-white/10 text-gray-200 p-3 rounded-2xl text-xs font-bold hover:text-[#e04343] hover:border-[#e04343] transition-all cursor-pointer"
                   >
@@ -613,7 +604,7 @@ export const Header: React.FC<HeaderProps> = ({
                   </button>
                 )}
 
-                <button 
+                <button
                   onClick={() => { sdk.reloadApp(); setMobileMenuOpen(false); }}
                   className="flex items-center justify-center gap-2 glass-pill border border-white/10 text-gray-200 p-3 rounded-2xl text-xs font-bold hover:text-[#e04343] hover:border-[#e04343] transition-all cursor-pointer"
                 >
@@ -626,15 +617,15 @@ export const Header: React.FC<HeaderProps> = ({
                 <>
                   <div className="flex items-center gap-3 glass-panel p-3.5 rounded-2xl border border-white/10 relative">
                     <div className="relative shrink-0">
-                      <img src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`} alt="Avatar" className="w-12 h-12 shrink-0 aspect-square rounded-full border border-white/15 object-cover" />
-                      <GamificationAvatarBadge 
-                        lang={lang} 
-                        size="md" 
-                        position="top-right" 
+                      <img src={user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(user.displayName || 'User')}`} alt="Avatar" className="w-12 h-12 shrink-0 aspect-square rounded-full border border-white/20 object-cover" />
+                      <GamificationAvatarBadge
+                        lang={lang}
+                        size="md"
+                        position="top-right"
                         onOpenChallenges={() => {
                           setSection('warp');
                           setMobileMenuOpen(false);
-                        }} 
+                        }}
                       />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -662,8 +653,8 @@ export const Header: React.FC<HeaderProps> = ({
                     <div className="font-bold text-[#e04343] mb-1">{t.headerProfileInfo || "Profile Information"}</div>
                     <p className="text-xs opacity-80">{t.profileDesc || "Your language preferences and favorite articles are stored here. They sync across your devices."}</p>
                   </div>
-                  
-                  <button 
+
+                  <button
                     onClick={() => { setProfileModalOpen(true); setMobileMenuOpen(false); }}
                     className="w-full flex items-center justify-center gap-2 glass-pill hover:bg-white/15 text-white border border-white/10 px-4 py-3 rounded-2xl font-bold transition-colors cursor-pointer"
                   >
@@ -671,7 +662,7 @@ export const Header: React.FC<HeaderProps> = ({
                     {t.headerProfileSettings}
                   </button>
 
-                  <button 
+                  <button
                     onClick={() => { setLogoutConfirmOpen(true); setMobileMenuOpen(false); }}
                     className="w-full flex items-center justify-center gap-2 glass-pill hover:bg-red-500/20 text-red-400 border border-red-500/20 px-4 py-3 rounded-2xl font-bold transition-colors cursor-pointer"
                   >
@@ -681,7 +672,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </>
               ) : (
                 <>
-                  <button 
+                  <button
                     onClick={() => { setEmailLoginModalOpen(true); setMobileMenuOpen(false); }}
                     className="w-full flex items-center justify-center gap-3 glass-pill border border-white/20 hover:border-white/40 text-white px-4 py-4 rounded-2xl font-black transition-all active:scale-95 mb-3 cursor-pointer shadow-lg"
                   >
@@ -705,10 +696,10 @@ export const Header: React.FC<HeaderProps> = ({
         cancelText={t.cancelBtn || "Cancel"}
         isDestructive={true}
       />
-      <ProfileModal 
-        isOpen={profileModalOpen} 
-        onClose={() => setProfileModalOpen(false)} 
-        lang={lang} 
+      <ProfileModal
+        isOpen={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+        lang={lang}
       />
       <EmailLoginModal
         isOpen={emailLoginModalOpen}

@@ -27,7 +27,7 @@ const TAG_COLORS = [
 export const EmailLoginModal: React.FC<EmailLoginModalProps> = ({ isOpen, onClose, lang }) => {
   const t = translations[lang] as any;
   const { loginWithEmail, registerWithEmail, isLoggingIn, sendPasswordReset } = useAuth();
-  
+
   const [isRegistering, setIsRegistering] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const [email, setEmail] = useState('');
@@ -60,7 +60,7 @@ export const EmailLoginModal: React.FC<EmailLoginModalProps> = ({ isOpen, onClos
     e.preventDefault();
     setError(null);
     setSuccessMessage(null);
-    
+
     if (isResetting) {
       if (!email) {
         setError(lang === 'ru' ? 'Пожалуйста, введите ваш email.' : "Please enter your email.");
@@ -145,10 +145,10 @@ export const EmailLoginModal: React.FC<EmailLoginModalProps> = ({ isOpen, onClos
           <div className="p-6 border-b border-white/10 flex justify-between items-center glass-panel shrink-0">
             <h2 className="text-xl font-black uppercase tracking-widest text-[#ff4d4d] flex items-center gap-2">
               {isRegistering ? <UserPlus size={24} /> : <Mail size={24} />}
-              {isResetting 
-                ? (lang === 'ru' ? 'Сброс пароля' : "Reset Password") 
-                : isRegistering 
-                  ? (lang === 'ru' ? 'РЕГИСТРАЦИЯ И КАСТОМИЗАЦИЯ' : 'SIGN UP & CUSTOMIZE') 
+              {isResetting
+                ? (lang === 'ru' ? 'Сброс пароля' : "Reset Password")
+                : isRegistering
+                  ? (lang === 'ru' ? 'РЕГИСТРАЦИЯ И КАСТОМИЗАЦИЯ' : 'SIGN UP & CUSTOMIZE')
                   : (t.headerLoginEmail || "Login with Email")
               }
             </h2>
@@ -173,7 +173,7 @@ export const EmailLoginModal: React.FC<EmailLoginModalProps> = ({ isOpen, onClos
                 {successMessage}
               </div>
             )}
-            
+
             {/* EMAIL & PASSWORD FIELDS */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
@@ -266,13 +266,13 @@ export const EmailLoginModal: React.FC<EmailLoginModalProps> = ({ isOpen, onClos
                       </div>
                       <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden flex gap-1">
                         {[1, 2, 3, 4, 5].map((lvl) => (
-                          <div 
-                            key={lvl} 
+                          <div
+                            key={lvl}
                             className={`h-full flex-1 rounded-full transition-all ${
-                              lvl <= passwordStrength.score 
+                              lvl <= passwordStrength.score
                                 ? (passwordStrength.score >= 4 ? 'bg-emerald-400' : passwordStrength.score >= 3 ? 'bg-amber-400' : 'bg-red-400')
                                 : 'bg-transparent'
-                            }`} 
+                            }`}
                           />
                         ))}
                       </div>
@@ -419,15 +419,15 @@ export const EmailLoginModal: React.FC<EmailLoginModalProps> = ({ isOpen, onClos
                 <><LogIn size={18} /> {t.loginAction || "Sign In"}</>
               )}
             </button>
-            
+
             <div className="pt-3 text-center flex flex-col gap-2">
               <button
                 type="button"
                 onClick={toggleMode}
                 className="text-sm text-gray-400 hover:text-white transition-colors cursor-pointer"
               >
-                {isRegistering 
-                  ? (t.alreadyHaveAccount || "Already have an account? Sign in") 
+                {isRegistering
+                  ? (t.alreadyHaveAccount || "Already have an account? Sign in")
                   : (t.needAccount || "Don't have an account? Sign up")}
               </button>
 
@@ -452,4 +452,3 @@ export const EmailLoginModal: React.FC<EmailLoginModalProps> = ({ isOpen, onClos
     </ModalPortal>
   );
 };
-

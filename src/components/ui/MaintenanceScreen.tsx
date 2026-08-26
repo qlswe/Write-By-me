@@ -15,8 +15,8 @@ interface MaintenanceScreenProps {
   updatedAt?: number;
 }
 
-export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({ 
-  lang, 
+export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
+  lang,
   customReason: initialReason,
   updatedAt: initialUpdatedAt
 }) => {
@@ -52,7 +52,6 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
     return cachedTime ? parseInt(cachedTime, 10) : undefined;
   });
 
-  // Real-time listener for maintenance settings directly in MaintenanceScreen
   useEffect(() => {
     const unsub = onSnapshot(doc(db, 'settings', 'general'), (docSnap) => {
       if (docSnap.exists()) {
@@ -81,20 +80,20 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
 
   return (
     <div className="min-h-screen bg-[#0d0b14] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden select-none">
-      {/* Dynamic Background Glows */}
+
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
         <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#ff4d4d]/15 rounded-full blur-3xl animate-pulse" />
         <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[#3d2b4f]/25 rounded-full blur-3xl" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-red-900/10 rounded-full blur-[120px]" />
       </div>
 
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
         className="bg-[#15101e]/90 backdrop-blur-2xl border border-red-500/30 rounded-3xl p-6 sm:p-10 max-w-xl w-full text-center shadow-[0_0_50px_rgba(255,77,77,0.15)] relative z-10"
       >
-        {/* Top Lock Badge */}
+
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-mono font-bold uppercase tracking-widest mb-6">
           <Lock size={13} className="animate-pulse" />
           <span>{loc('AHA-PROTOCOL: ДОСТУП ОГРАНИЧЕН', 'AHA-PROTOCOL: SITE LOCKED', 'AHA-PROTOCOL: ДОСТУП АБМЕЖАВАНЫ', 'AHA-PROTOKOLL: ZUGRIFF GESPERRT', 'PROTOCOLE-AHA : ACCÈS RESTREINT', 'AHA 协议：访问受限')}</span>
@@ -106,12 +105,11 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
             <div className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-500 rounded-full animate-ping" />
           </div>
         </div>
-        
+
         <h1 className="text-2xl sm:text-4xl font-black text-white mb-3 uppercase tracking-wider font-sans leading-tight">
           {t.maintenanceSiteClosed || loc('Сайт временно закрыт', 'Site Temporarily Closed', 'Сайт часова зачынены', 'Website vorübergehend geschlossen', 'Site temporairement fermé', '网站 Gem 闭维护中')}
         </h1>
 
-        {/* Custom Reason Announcement Box */}
         {displayReason && displayReason.trim().length > 0 ? (
           <div className="my-6 text-left bg-[#1a1226] border-l-4 border-[#ff4d4d] border-y border-r border-[#3d2b4f]/80 rounded-2xl p-4 sm:p-5 shadow-lg relative overflow-hidden group">
             <div className="flex items-center gap-2 text-[#ff4d4d] text-xs font-bold uppercase tracking-wider mb-2 font-mono">
@@ -167,10 +165,10 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
         )}
       </motion.div>
 
-      <EmailLoginModal 
-        isOpen={isEmailModalOpen} 
-        onClose={() => setIsEmailModalOpen(false)} 
-        lang={lang} 
+      <EmailLoginModal
+        isOpen={isEmailModalOpen}
+        onClose={() => setIsEmailModalOpen(false)}
+        lang={lang}
       />
     </div>
   );

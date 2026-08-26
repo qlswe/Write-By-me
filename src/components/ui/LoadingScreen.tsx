@@ -100,43 +100,42 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ isLoading, lang, l
   return (
     <AnimatePresence>
       {isLoading && (
-        <motion.div 
+        <motion.div
           initial={{ opacity: 1 }}
-          exit={{ 
-            opacity: 0, 
+          exit={{
+            opacity: 0,
             scale: 1.05,
             filter: 'blur(10px)',
-            transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } 
+            transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] }
           }}
           className="fixed inset-0 z-[99999] bg-[#050505] text-white flex flex-col items-center justify-center overflow-hidden font-sans"
         >
-          {/* Beautiful Ambient Glows */}
+
           {!lowPerfMode && (
             <>
-              <motion.div 
-                animate={{ 
+              <motion.div
+                animate={{
                   scale: [1, 1.15, 1],
                   opacity: [0.25, 0.45, 0.25]
                 }}
                 transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[50vw] h-[50vw] max-w-[600px] max-h-[600px] bg-[#ff4d4d] rounded-full mix-blend-screen blur-[130px] opacity-35 pointer-events-none" 
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[50vw] h-[50vw] max-w-[600px] max-h-[600px] bg-[#ff4d4d] rounded-full mix-blend-screen blur-[130px] opacity-35 pointer-events-none"
               />
-              <motion.div 
-                animate={{ 
+              <motion.div
+                animate={{
                   scale: [1, 1.25, 1],
                   opacity: [0.15, 0.35, 0.15]
                 }}
                 transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[60%] w-[45vw] h-[45vw] max-w-[500px] max-h-[500px] bg-[#3d2b4f] rounded-full mix-blend-screen blur-[110px] opacity-25 pointer-events-none" 
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[60%] w-[45vw] h-[45vw] max-w-[500px] max-h-[500px] bg-[#3d2b4f] rounded-full mix-blend-screen blur-[110px] opacity-25 pointer-events-none"
               />
             </>
           )}
 
-          {/* Central Animated Loader */}
           <div className="relative z-10 flex flex-col items-center gap-10">
-            {/* Pulsating Radio Tower Broadcast Visual (No Texts) */}
+
             <div className="relative flex items-center justify-center w-48 h-48">
-              {/* Pulsating Radio Waves (Broadcasting Signal) */}
+
               {[...Array(4)].map((_, i) => (
                 <motion.div
                   key={i}
@@ -152,20 +151,18 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ isLoading, lang, l
                 />
               ))}
 
-              {/* Antenna Core Symbol */}
               <div className="relative w-24 h-24 bg-[#110c1a]/80 border border-[#ff4d4d]/40 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(255,77,77,0.15)] z-10">
                 <motion.div
                   animate={{ scale: [1, 1.15, 1] }}
                   transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
                   className="w-10 h-10 bg-[#ff4d4d] rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(255,77,77,0.6)]"
                 >
-                  {/* Central glowing core pin */}
+
                   <div className="w-4 h-4 bg-white rounded-full animate-ping" />
                 </motion.div>
               </div>
             </div>
 
-            {/* Dynamic Sound Equalizer Visualizer (No Texts) */}
             <div className="flex items-end justify-center gap-1.5 h-16 px-6 relative z-10">
               {[...Array(12)].map((_, i) => {
                 const duration = 0.5 + Math.random() * 0.8;
@@ -193,7 +190,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ isLoading, lang, l
             {/* Clean Progress Bar Container (No Texts) */}
             <div className="relative w-[220px] mt-4">
               <div className="w-full h-[3px] bg-white/5 rounded-full overflow-hidden">
-                <motion.div 
+                <motion.div
                   className="h-full bg-gradient-to-r from-[#ff4d4d] via-red-500 to-white rounded-full shadow-[0_0_10px_rgba(255,77,77,0.5)]"
                   initial={{ width: "0%" }}
                   animate={{ width: `${progress}%` }}

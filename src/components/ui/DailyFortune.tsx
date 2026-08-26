@@ -41,10 +41,10 @@ export const DailyFortune: React.FC<DailyFortuneProps> = ({ lang }) => {
 
   return (
     <div className="glass-panel rounded-3xl p-6 relative overflow-hidden group">
-      {/* Liquid background glow */}
+
       <div className="absolute -right-12 -top-12 w-48 h-48 bg-[#e04343]/15 rounded-full blur-3xl group-hover:bg-[#e04343]/25 transition-all duration-700 pointer-events-none" />
       <div className="absolute -left-12 -bottom-12 w-48 h-48 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
-      
+
       <div className="relative z-10 flex flex-col items-center text-center">
         <div className="w-12 h-12 rounded-2xl glass-pill flex items-center justify-center mb-3.5 border border-white/10 shadow-[0_0_20px_rgba(224,67,67,0.2)] text-[#e04343]">
           {isRevealing ? (
@@ -55,12 +55,11 @@ export const DailyFortune: React.FC<DailyFortuneProps> = ({ lang }) => {
             <Compass size={22} className="text-[#e04343]" />
           )}
         </div>
-        
-        <h3 className="text-base font-black text-white uppercase tracking-wider mb-2 flex items-center gap-2">
-          <Sparkles size={14} className="text-[#e04343]" />
+
+        <h3 className="text-base font-black text-white uppercase tracking-wider mb-2 flex items-center justify-center">
           <span>{t.fortuneTitle}</span>
         </h3>
-        
+
         <div className="min-h-[64px] flex items-center justify-center w-full max-w-md">
           <AnimatePresence mode="wait">
             {fortuneIndex === null && !isRevealing ? (

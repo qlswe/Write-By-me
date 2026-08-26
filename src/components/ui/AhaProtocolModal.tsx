@@ -1,28 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Zap, 
-  Cpu, 
-  Activity, 
-  Globe, 
-  ShieldCheck, 
-  RefreshCw, 
-  X, 
-  Sliders, 
-  CheckCircle2, 
-  Layers, 
-  BarChart3, 
-  Radio, 
-  Share2, 
+import {
+  Zap,
+  Cpu,
+  Activity,
+  Globe,
+  ShieldCheck,
+  RefreshCw,
+  X,
+  Sliders,
+  CheckCircle2,
+  Layers,
+  BarChart3,
+  Radio,
+  Share2,
   Terminal,
   Send
 } from 'lucide-react';
-import { 
-  performAhaHandshake, 
-  getAhaTelemetry, 
-  AhaHandshakeResult, 
-  AhaTelemetryData, 
-  AHA_PROTOCOL_CONCEPT 
+import {
+  performAhaHandshake,
+  getAhaTelemetry,
+  AhaHandshakeResult,
+  AhaTelemetryData,
+  AHA_PROTOCOL_CONCEPT
 } from '../../utils/ahaProtocol';
 import { Language } from '../../data/translations';
 import { ModalPortal } from './ModalPortal';
@@ -258,8 +258,8 @@ export const AhaProtocolModal: React.FC<AhaProtocolModalProps> = ({ isOpen, onCl
                       <span>{isRu ? 'Настройка кастомного MTU кадра' : 'Configure Custom Frame MTU'}</span>
                     </h3>
                     <p className="text-xs text-gray-400">
-                      {isRu 
-                        ? 'Адаптивный Jumbo MTU повышает пропускную способность для передачи тяжелых данных и аудио потоков.' 
+                      {isRu
+                        ? 'Адаптивный Jumbo MTU повышает пропускную способность для передачи тяжелых данных и аудио потоков.'
                         : 'Adaptive Jumbo MTU increases frame throughput for high-bandwidth AI payloads.'}
                     </p>
                   </div>

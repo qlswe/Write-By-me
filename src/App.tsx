@@ -23,7 +23,6 @@ import { applyFontSizeToDocument } from './hooks/useFontSize';
 import { safeStorage } from './utils/securityStorage';
 import { sanitizeFeedback, sanitizePlainText } from './utils/sanitizer';
 
-// Components
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { LoadingScreen } from './components/ui/LoadingScreen';
@@ -63,7 +62,6 @@ const getMillis = (val: any): number => {
   return 0;
 };
 
-// Direct imports for instant section switching without Suspense lag
 import { TheoriesSection } from './components/sections/TheoriesSection';
 import { BlogSection } from './components/sections/BlogSection';
 import { PromoSection } from './components/sections/PromoSection';
@@ -89,17 +87,17 @@ export default function App() {
   trackRender();
 
   const { user, loading: authLoading, error: authError, isBlocked, deviceId } = useAuth();
-  
+
   const [isLoading, setIsLoading] = useState(true);
   const [section, setSection] = useState<Section>('home');
   const [prevSection, setPrevSection] = useState<Section>('home');
-  
+
   useEffect(() => {
     if (section !== 'ai') {
       setPrevSection(section);
     }
   }, [section]);
-  
+
   useEffect(() => {
     if (authError) {
       setToast(authError);
@@ -111,22 +109,18 @@ export default function App() {
     logUserTelemetry(user?.uid, user?.email, user?.displayName || 'Guest', section);
   }, [section, user]);
 
-  // Section Reflow & CSS Layout Cache Purge Engine
   useLayoutEffect(() => {
     if (typeof document !== 'undefined') {
-      // 1. Force instant browser reflow
+
       void document.documentElement.offsetHeight;
       void document.body.offsetHeight;
 
-      // 2. Clean up any stale overflow or pointer event locks from previous views/transitions
       document.body.style.removeProperty('overflow');
       document.body.style.removeProperty('pointer-events');
 
-      // 3. Reset scroll position immediately to prevent layout drift
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     }
 
-    // 4. Fire multi-stage resize and custom reflow events to trigger fresh layout calculations in all child grids & components
     const triggerReflow = () => {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('resize'));
@@ -153,7 +147,6 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [showBanner, setShowBanner] = useState(false);
 
-  // User Data (Syncs with Firebase)
   const { favorites, toggleFavorite, clearFavorites, lang, updateLang, lowPerfMode, toggleLowPerfMode, isDataLoaded, role, primaryAccentColor, updatePrimaryAccentColor } = useUserData('ru');
   const { theories, blogPosts, events, promoCodes, isLoadingTheories, isLoadingBlog, isLoadingEvents, refreshContent } = useContent();
   const { i18n } = useTranslation();
@@ -191,7 +184,6 @@ export default function App() {
     }
   }, [lang, i18n]);
 
-  // Restore accessible reading font size on mount
   useEffect(() => {
     const savedFont = safeStorage.getItem('aha_reading_font_size');
     if (savedFont) {
@@ -202,7 +194,6 @@ export default function App() {
     }
   }, []);
 
-  // Production Mode (High Fidelity)
   const [productionMode, setProductionMode] = useState(() => safeStorage.getItem('productionMode') === 'true');
 
   const toggleProductionMode = () => {
@@ -213,14 +204,11 @@ export default function App() {
     sdk.logging.action('Toggle Production Mode', { enabled: newVal });
   };
 
-  // Feedback state
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackType, setFeedbackType] = useState<'bug' | 'suggestion'>('bug');
-  
-  // Offline state
+
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
 
-  // Panic / Camouflage Mode
   const [isPanicked, setIsPanicked] = useState(() => safeStorage.getItem('aha_panic_mode') === 'true');
 
   useEffect(() => {
@@ -258,31 +246,28 @@ export default function App() {
     };
   }, []);
 
-  // Sync re-validation state
   const [isSyncing, setIsSyncing] = useState(false);
 
   const handleSyncNow = async () => {
     if (isSyncing) return;
     setIsSyncing(true);
-    
+
     try {
-      // 1. Re-enable network connection in Firestore if disabled
+
       try {
         await enableNetwork(db);
       } catch (e) {
         console.warn('enableNetwork error:', e);
       }
 
-      // 2. Perform test connection probe to Firestore
       const testDocRef = doc(db, 'settings', 'general');
       await getDoc(testDocRef);
 
-      // 3. Update network and offline fallback status
       if (navigator.onLine) {
         setIsOffline(false);
         localStorage.removeItem('aha_quota_fallback');
         setOfflineMode(false);
-        
+
         const restoredMsg = {
           ru: 'Подключение к Firestore успешно восстановлено!',
           en: 'Firestore connection successfully restored!',
@@ -344,7 +329,6 @@ export default function App() {
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackImage, setFeedbackImage] = useState<string | null>(null);
 
-  // Filters
   const [theoryCategory, setTheoryCategory] = useState('all');
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [maintenanceReason, setMaintenanceReason] = useState('');
@@ -360,7 +344,6 @@ export default function App() {
   useEffect(() => {
     initPageVisibilityOptimizer();
 
-    // Apply cached accent color immediately before Firestore responds
     try {
       const cachedAccent = safeStorage.getItem('aha_primary_accent');
       if (cachedAccent) applyPrimaryAccentColor(cachedAccent);
@@ -377,7 +360,6 @@ export default function App() {
         setMaintenanceReason(data.maintenanceReason || '');
         setMaintenanceUpdatedAt(data.maintenanceUpdatedAt || undefined);
 
-        // Apply primary accent color: prefer user's customized accent color if set, else system default
         const userCustomColor = safeStorage.getItem('aha_primary_accent');
         if (userCustomColor && /^#[0-9a-fA-F]{3,6}$/.test(userCustomColor)) {
           applyPrimaryAccentColor(userCustomColor);
@@ -386,8 +368,7 @@ export default function App() {
         } else {
           applyPrimaryAccentColor('#ff4d4d');
         }
-        
-        // Listen for global fallback flag from admin
+
         if (data.forceKVFallback) {
           if (!safeStorage.getItem('aha_quota_fallback')) {
             safeStorage.setItem('aha_quota_fallback', Date.now().toString());
@@ -396,7 +377,7 @@ export default function App() {
             if (reloadTimer) clearTimeout(reloadTimer);
             reloadTimer = setTimeout(() => {
               if (isMounted) window.location.reload();
-            }, 500); // Reload to clean Firebase listeners
+            }, 500);
           }
         } else if (data.forceKVFallback === false) {
           const fallbackCreated = safeStorage.getItem('aha_quota_fallback');
@@ -432,7 +413,6 @@ export default function App() {
   const [blogCategory, setBlogCategory] = useState('all');
   const [blogSearch, setBlogSearch] = useState('');
 
-  // Editor state
   const [editingTheory, setEditingTheory] = useState<any | null>(null);
   const [isCreatingTheory, setIsCreatingTheory] = useState(false);
   const [editingBlog, setEditingBlog] = useState<any | null>(null);
@@ -441,21 +421,19 @@ export default function App() {
   const [isCreatingEvent, setIsCreatingEvent] = useState(false);
   const [editingPromo, setEditingPromo] = useState<any | null>(null);
 
-  // Profile state
   const [profileOpen, setProfileOpen] = useState(false);
   const [viewingUser, setViewingUser] = useState<UserData | null>(null);
 
-  // Home Page Content
   const [homeContent, setHomeContent] = useState<Record<string, string>>({});
   const [sdkContent, setSdkContent] = useState<Record<string, string>>({});
   const [changelogContent, setChangelogContent] = useState<Record<string, string>>({});
-  
+
   const [isEditingHome, setIsEditingHome] = useState(false);
   const [editedHomeContent, setEditedHomeContent] = useState('');
-  
+
   const [isEditingSdk, setIsEditingSdk] = useState(false);
   const [editedSdkContent, setEditedSdkContent] = useState('');
-  
+
   const [isEditingChangelog, setIsEditingChangelog] = useState(false);
   const [editedChangelogContent, setEditedChangelogContent] = useState('');
 
@@ -496,10 +474,8 @@ export default function App() {
     };
   }, []);
 
-  // Chat state
   const [activeChat, setActiveChat] = useState<{ uid: string, displayName: string, photoURL?: string } | null>(null);
 
-  // Chat notifications
   const { chats } = useChat();
   const notifiedChats = useRef<Record<string, number>>({});
   const notifiedTyping = useRef<Record<string, boolean>>({});
@@ -539,20 +515,19 @@ export default function App() {
     }
 
     let count = 0;
-    
+
     chats.forEach((chat) => {
       const lastMessageAt = getMillis(chat.lastMessageAt);
       const myReadAt = getMillis(chat.lastReadAt?.[user.uid]);
       const otherUserId = chat.participants.find(id => id !== user.uid);
       if (!otherUserId) return;
-      
+
       if (lastMessageAt > myReadAt) {
         count++;
       }
 
       const lastNotified = notifiedChats.current[chat.id] || 0;
-      
-      // Fetch profile safely and only once using batched query core
+
       if (!profileNames[otherUserId] && !fetchingProfiles.current[otherUserId]) {
         fetchingProfiles.current[otherUserId] = true;
         dbQueryCore.getProfileBatched(otherUserId).then(data => {
@@ -602,7 +577,7 @@ export default function App() {
           const decryptedBody = chat.lastMessage ? decrypt(chat.lastMessage, chat.id) : '';
           const bodyText = decryptedBody || (((translations as any)[lang] && (translations as any)[lang].newMessageBody) || (lang === 'ru' ? 'Новое сообщение' : "You have a new unread message."));
           setToast(getChatNotificationText('new_message', senderName, bodyText));
-          
+
           try { const audio = new Audio('/notification.mp3'); audio.play().catch(() => {}); } catch (e) {}
         }
         notifiedChats.current[chat.id] = lastMessageAt;
@@ -643,7 +618,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.add('dark');
-    
+
     // Console Warning
     if (!hasPrintedStopWarning) {
       console.log(
@@ -677,7 +652,7 @@ export default function App() {
 
     window.addEventListener('openChat', handleOpenChatEvent);
     window.addEventListener('openProfile', handleOpenProfileEvent);
-    
+
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone;
     const isDismissed = localStorage.getItem('hideInstallBanner') === 'true';
     if (!isStandalone && !isDismissed) {
@@ -690,7 +665,7 @@ export default function App() {
       setIsLoading(false);
       clearTimeout(loaderTimer);
     }
-    
+
     return () => {
       clearTimeout(loaderTimer);
       window.removeEventListener('openChat', handleOpenChatEvent);
@@ -758,7 +733,7 @@ export default function App() {
 
   const handleFeedbackSubmit = async () => {
     if (!feedbackText.trim()) return;
-    
+
     try {
       // Global sanitization of feedback content
       const sanitized = sanitizeFeedback({
@@ -768,14 +743,14 @@ export default function App() {
       });
 
       const logsString = logger.getLogsString();
-      
+
       const subject = encodeURIComponent(`Feedback (${sanitized.type})`);
       const body = encodeURIComponent(
         `Type: ${sanitized.type}\n\n` +
         `Message:\n${sanitized.feedbackText}\n\n` +
         `[Please attach the downloaded crashlog.txt file to this email if applicable]`
       );
-      
+
       // Download logs as a file
       const blob = new Blob([logsString], { type: 'text/plain' });
       const url = URL.createObjectURL(blob);
@@ -828,7 +803,7 @@ export default function App() {
           [lang]: editedHomeContent
         }
       };
-      
+
       if (vercelFallback.isAvailable()) {
          await vercelFallback.lpush('system_content_home_page', JSON.stringify({
             content: { ...homeContent, [lang]: editedHomeContent },
@@ -855,7 +830,7 @@ export default function App() {
           [lang]: editedSdkContent
         }
       };
-      
+
       if (vercelFallback.isAvailable()) {
          await vercelFallback.lpush('system_content_home_page', JSON.stringify({
             content: homeContent,
@@ -944,12 +919,12 @@ export default function App() {
 
   if (isPanicked) {
     return (
-      <DisguisePage 
+      <DisguisePage
         onDeactivate={() => {
           safeStorage.removeItem('aha_panic_mode');
           setIsPanicked(false);
           window.dispatchEvent(new CustomEvent('aha_panic_triggered'));
-        }} 
+        }}
       />
     );
   }
@@ -959,18 +934,18 @@ export default function App() {
       <LoadingScreen isLoading={isLoading} lang={lang as Language} lowPerfMode={lowPerfMode} />
       <Starfield lowPerfMode={lowPerfMode || !productionMode} />
       {showLoadWidget && !mobileMenuOpen && <PerformanceWidget />}
-      
+
       {/* Realtime Broadcast Notification Banner */}
       <BroadcastBanner lang={lang as Language} />
-      
-      <Header 
-        lang={lang as Language} 
-        setLang={updateLang} 
-        section={section} 
-        setSection={setSection} 
-        mobileMenuOpen={mobileMenuOpen} 
-        setMobileMenuOpen={setMobileMenuOpen} 
-        navItems={navItems} 
+
+      <Header
+        lang={lang as Language}
+        setLang={updateLang}
+        section={section}
+        setSection={setSection}
+        mobileMenuOpen={mobileMenuOpen}
+        setMobileMenuOpen={setMobileMenuOpen}
+        navItems={navItems}
         favorites={favorites}
         clearFavorites={clearFavorites}
         lowPerfMode={lowPerfMode}
@@ -1022,7 +997,7 @@ export default function App() {
               <ServerCrash className="w-4 h-4 animate-pulse" />
               {(t as any).dbErrorQuota || 'DB Error: Quota Exceeded or Offline.'}
             </div>
-            
+
             {vercelFallback.isConfigured() ? (
                 <span className="text-indigo-400/80 font-medium">
                   {(t as any).rtdbBypassActive || 'Traffic successfully routed to RTDB bypass. Chat and posts are protected.'}
@@ -1032,7 +1007,7 @@ export default function App() {
                   {(t as any).localFallbackActive || 'Local fallback active. Set RTDB parameters in Secrets to bypass network limits.'}
                 </span>
             )}
-            
+
             <div className="flex items-center gap-2 md:ml-auto">
               <button
                 onClick={handleSyncNow}
@@ -1043,7 +1018,7 @@ export default function App() {
                 <span>{isSyncing ? ((t as any).checking || 'Checking...') : ((t as any).syncNow || 'Sync Now')}</span>
               </button>
 
-              <button 
+              <button
                 onClick={() => {
                   safeStorage.removeItem('aha_quota_fallback');
                   setOfflineMode(false);
@@ -1081,7 +1056,7 @@ export default function App() {
                   <div className="flex justify-between items-start mb-4">
                     <h2 className="text-3xl font-bold text-[#ff4d4d]">{t.homeTitle}</h2>
                     {role && (role === 'admin' || role === 'moderator') && !isEditingHome && (
-                      <button 
+                      <button
                         onClick={() => { setEditedHomeContent(homeContent[lang] || t.homeDesc); setIsEditingHome(true); }}
                         className="p-2 bg-black/20 hover:bg-black/40 rounded-lg text-gray-400 hover:text-white border border-[#3d2b4f] transition-all"
                         title="Edit Page Content"
@@ -1134,7 +1109,7 @@ export default function App() {
                       <span>{canInstall ? ((t as any).pwaInstallBtn || 'Install Web-App') : ((t as any).pwaGuideBtn || 'Web-App Guide')}</span>
                     </button>
                   </div>
-                  
+
                   {isEditingHome ? (
                     <div className="mb-6 space-y-4">
                       <textarea
@@ -1155,7 +1130,7 @@ export default function App() {
                   ) : (
                     <SafeHtml html={homeContent[lang] || t.homeDesc} className="text-gray-300 mb-6 leading-relaxed" />
                   )}
-                  
+
                   <div className="flex items-center gap-2 text-xs text-gray-500 mb-8">
                     <RefreshCw size={14} />
                     {t.lastUpdate}
@@ -1165,7 +1140,7 @@ export default function App() {
                   <div className="relative group mt-12">
                     <div className="flex justify-end mb-2 relative z-10 w-full h-0 top-12 right-6">
                       {role && (role === 'admin' || role === 'moderator') && !isEditingChangelog && (
-                        <button 
+                        <button
                           onClick={() => { setEditedChangelogContent(changelogContent[lang] || ''); setIsEditingChangelog(true); }}
                           className="opacity-0 group-hover:opacity-100 p-2 bg-[#251c35] hover:bg-[#3d2b4f] rounded-lg text-gray-400 hover:text-white border border-[#ff4d4d]/20 transition-all absolute"
                           title="Edit Changelog"
@@ -1203,7 +1178,7 @@ export default function App() {
               )}
 
               {section === 'forum' && (
-                <ForumSection 
+                <ForumSection
                   lang={lang as Language}
                   onOpenChat={(uid, name) => setActiveChat({ uid, displayName: name })}
                   role={role}
@@ -1223,15 +1198,15 @@ export default function App() {
               )}
 
               {section === 'ai' && (
-                <AhiAiSection 
-                  lang={lang as Language} 
+                <AhiAiSection
+                  lang={lang as Language}
                   currentSection={section}
                   previousSection={prevSection}
                 />
               )}
 
               {section === 'sdk' && (
-                <SdkSettingsSection 
+                <SdkSettingsSection
                   lang={lang as Language}
                   productionMode={productionMode}
                   toggleProductionMode={toggleProductionMode}
@@ -1246,7 +1221,7 @@ export default function App() {
               )}
 
               {section === 'theories' && (
-                <TheoriesSection 
+                <TheoriesSection
                   lang={lang as Language}
                   theoryCategory={theoryCategory}
                   setTheoryCategory={setTheoryCategory}
@@ -1265,7 +1240,7 @@ export default function App() {
               )}
 
               {section === 'blog' && (
-                <BlogSection 
+                <BlogSection
                   lang={lang as Language}
                   blogCategory={blogCategory}
                   setBlogCategory={setBlogCategory}
@@ -1284,11 +1259,11 @@ export default function App() {
               )}
 
               {section === 'promo' && (
-                <PromoSection 
-                  lang={lang as Language} 
-                  handleCopy={handleCopy} 
-                  promoCodes={promoCodes} 
-                  role={role} 
+                <PromoSection
+                  lang={lang as Language}
+                  handleCopy={handleCopy}
+                  promoCodes={promoCodes}
+                  role={role}
                   onOpenEditor={() => setEditingPromo({})}
                   onEdit={setEditingPromo}
                 />
@@ -1296,9 +1271,9 @@ export default function App() {
               {section === 'users' && (
                 <div className="space-y-6">
                   <h2 className="text-2xl font-bold text-[#ff4d4d] mb-6">{t.navUsers}</h2>
-                  <UsersList 
-                    lang={lang as Language} 
-                    onOpenChat={(uid, name) => setActiveChat({ uid, displayName: name })} 
+                  <UsersList
+                    lang={lang as Language}
+                    onOpenChat={(uid, name) => setActiveChat({ uid, displayName: name })}
                     onViewProfile={(user) => {
                       setViewingUser(user);
                       setProfileOpen(true);
@@ -1328,7 +1303,7 @@ export default function App() {
                   <div className="space-y-2">
                     <h2 className="text-2xl font-black text-white">{lang === 'ru' ? 'Встроенный Браузер AHA-v6' : 'AHA-v6 Embedded Browser'}</h2>
                     <p className="text-sm text-gray-400 max-w-lg mx-auto leading-relaxed">
-                      {lang === 'ru' 
+                      {lang === 'ru'
                         ? 'Полноценный изолированный веб-браузер с выбором кастомного User-Agent, поддержкой IPv6 Flow Labeling, AdBlocker и защитой от уязвимостей.'
                         : 'Full-featured isolation web browser with custom User-Agent manager, IPv6 Flow Labeling support, AdBlocker shield, and SSRF security protection.'}
                     </p>
@@ -1350,7 +1325,7 @@ export default function App() {
 
       <Footer lang={lang as Language} setFeedbackOpen={setFeedbackOpen} />
 
-      <FeedbackModal 
+      <FeedbackModal
         lang={lang as Language}
         feedbackOpen={feedbackOpen}
         setFeedbackOpen={setFeedbackOpen}
@@ -1365,7 +1340,7 @@ export default function App() {
       />
 
       <ContentModal modalContent={modalContent} setModalContent={setModalContent} lang={lang as Language} />
-      
+
       <ProfileModal
         isOpen={profileOpen}
         onClose={() => {
@@ -1375,7 +1350,7 @@ export default function App() {
         lang={lang as Language}
         viewUser={viewingUser}
       />
-      
+
       {/* Active Chat Window (only when not in full-screen 'chats' section) */}
       <AnimatePresence>
         {activeChat && section !== 'chats' && (
@@ -1394,7 +1369,7 @@ export default function App() {
       {/* Toast Notification (Liquid Glass Aesthetic) */}
       <AnimatePresence>
         {toast && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 30, scale: 0.92, x: '-50%' }}
             animate={{ opacity: 1, y: 0, scale: 1, x: '-50%' }}
             exit={{ opacity: 0, y: 20, scale: 0.95, x: '-50%' }}
@@ -1409,12 +1384,12 @@ export default function App() {
 
       <AnimatePresence>
         {(isCreatingTheory || editingTheory) && (
-          <TheoryEditor 
-            theory={editingTheory} 
+          <TheoryEditor
+            theory={editingTheory}
             onClose={() => {
               setIsCreatingTheory(false);
               setEditingTheory(null);
-            }} 
+            }}
             lang={lang as Language}
           />
         )}
@@ -1422,35 +1397,35 @@ export default function App() {
 
       <AnimatePresence>
         {(isCreatingBlog || editingBlog) && (
-          <BlogEditor 
-            post={editingBlog} 
+          <BlogEditor
+            post={editingBlog}
             onClose={() => {
               setIsCreatingBlog(false);
               setEditingBlog(null);
-            }} 
+            }}
             lang={lang as Language}
           />
         )}
       </AnimatePresence>
       <AnimatePresence>
         {(isCreatingEvent || editingEvent) && (
-          <EventEditor 
-            event={editingEvent} 
+          <EventEditor
+            event={editingEvent}
             onClose={() => {
               setIsCreatingEvent(false);
               setEditingEvent(null);
-            }} 
+            }}
             lang={lang as Language}
           />
         )}
       </AnimatePresence>
       <AnimatePresence>
         {editingPromo && (
-          <PromoEditor 
-            lang={lang as Language} 
-            role={role} 
+          <PromoEditor
+            lang={lang as Language}
+            role={role}
             initialPromo={editingPromo.id ? editingPromo : null}
-            onClose={() => setEditingPromo(null)} 
+            onClose={() => setEditingPromo(null)}
           />
         )}
       </AnimatePresence>
@@ -1464,10 +1439,10 @@ export default function App() {
         />
       )}
 
-      <PwaInstallModal 
-        isOpen={homePwaModalOpen} 
-        onClose={() => setHomePwaModalOpen(false)} 
-        lang={lang as Language} 
+      <PwaInstallModal
+        isOpen={homePwaModalOpen}
+        onClose={() => setHomePwaModalOpen(false)}
+        lang={lang as Language}
       />
 
       {/* Account Security Verification Checkpoint Modal */}
@@ -1488,9 +1463,9 @@ export default function App() {
       />
 
       {/* Real-time Gamification & Points Notification Overlay */}
-      <FloatingPointsOverlay 
-        lang={lang as Language} 
-        onNavigateToWarp={() => setSection('warp')} 
+      <FloatingPointsOverlay
+        lang={lang as Language}
+        onNavigateToWarp={() => setSection('warp')}
       />
 
       {/* Floating Scroll to Top/Bottom Navigation Widget (Everywhere) */}

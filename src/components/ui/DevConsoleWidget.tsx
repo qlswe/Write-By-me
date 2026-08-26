@@ -38,20 +38,17 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
   const [autoScroll, setAutoScroll] = useState<boolean>(true);
   const [isMaximized, setIsMaximized] = useState<boolean>(false);
 
-  // Debug inspector state
   const [dbLatency, setDbLatency] = useState<number | null>(null);
   const [testingDb, setTestingDb] = useState<boolean>(false);
   const [tokenCopied, setTokenCopied] = useState<boolean>(false);
   const [uidCopied, setUidCopied] = useState<boolean>(false);
   const [reportCopied, setReportCopied] = useState<boolean>(false);
 
-  // Firestore Network Controller State
   const [isFirestoreNetworkOnline, setIsFirestoreNetworkOnline] = useState<boolean>(true);
   const [isTogglingNetwork, setIsTogglingNetwork] = useState<boolean>(false);
   const [isSimulatingTimeout, setIsSimulatingTimeout] = useState<boolean>(false);
   const [timeoutCountdown, setTimeoutCountdown] = useState<number>(0);
 
-  // Toggle Firestore Network (disableNetwork / enableNetwork)
   const handleToggleFirestoreNetwork = async () => {
     setIsTogglingNetwork(true);
     try {
@@ -289,7 +286,6 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
     }
   };
 
-  // Filtered logs
   const filteredLogs = logs.filter((log) => {
     if (filterLevel !== 'ALL' && log.level !== filterLevel.toLowerCase()) {
       return false;
@@ -336,7 +332,7 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
 
   return (
     <>
-      {/* Floating Toggle Button Badge */}
+
       <button
         onClick={onToggle}
         className={`fixed bottom-4 sm:bottom-6 left-4 sm:left-6 z-40 flex items-center gap-2 px-3.5 py-2.5 rounded-full border shadow-2xl font-mono text-xs font-bold whitespace-nowrap select-none shrink-0 transition-all duration-300 backdrop-blur-xl ${
@@ -1262,4 +1258,3 @@ export const DevConsoleWidget: React.FC<DevConsoleWidgetProps> = ({
     </>
   );
 };
-

@@ -27,7 +27,6 @@ interface ChatWindowProps {
   embedded?: boolean;
 }
 
-// Quick Emojis & Stickers presets
 const EMOJI_PRESETS = ['❤️', '🔥', '👍', '😂', '😮', '🚀', '💯', '⚡', '🎉', '👑', '💀', '✨'];
 const STICKER_PACKS = [
   {
@@ -92,11 +91,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
   const t = translations[lang] as any;
 
-  // Active chat metadata
   const currentChat = useMemo(() => chats.find((c) => c.id === recipientId || c.participants?.includes(recipientId)), [chats, recipientId]);
   const isGroup = recipientId.startsWith('group_') || currentChat?.isGroup;
 
-  // Input states
   const [inputText, setInputText] = useState('');
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [editingMsg, setEditingMsg] = useState<Message | null>(null);
@@ -105,11 +102,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
-  // Sticker Picker states
   const [activeStickerPack, setActiveStickerPack] = useState<string>('cyber');
   const [customStickerUrl, setCustomStickerUrl] = useState<string>('');
 
-  // Recipient status computation
   const recipientUser = useMemo(() => {
     return users.find((u) => u.uid === recipientId);
   }, [users, recipientId]);
@@ -579,7 +574,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 {msg.type === 'sticker' ? (
                   <div className="relative group/sticker my-1 hover:scale-105 transition-transform duration-200">
                     {(msg.images?.[0] || displayText || msg.text || '').startsWith('sticker_') ? (
-                      <div 
+                      <div
                         onClick={() => setLightboxImage(null)}
                         className="cursor-pointer p-2 rounded-2xl bg-[#181024]/80 border border-[#34244a] hover:border-[#e04343]/50 transition-all shadow-[0_4px_16px_rgba(0,0,0,0.4)]"
                       >

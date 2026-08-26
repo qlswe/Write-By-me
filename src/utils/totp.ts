@@ -1,9 +1,3 @@
-/**
- * AHA TOTP (Time-based One-Time Password) RFC 6238 Engine
- * 
- * Provides standard 2FA TOTP secret generation, QR code generation,
- * time-drift tolerant verification, and backup recovery codes.
- */
 
 import CryptoJS from 'crypto-js';
 import QRCode from 'qrcode';
@@ -20,7 +14,6 @@ export interface TotpConfig {
 
 const BASE32_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
-// Generate cryptographically secure Base32 secret (16-32 chars)
 export function generateTotpSecret(length = 20): string {
   const randomBytes = new Uint8Array(length);
   if (typeof window !== 'undefined' && window.crypto) {
@@ -38,7 +31,6 @@ export function generateTotpSecret(length = 20): string {
   return secret;
 }
 
-// Convert Base32 string to Uint8Array
 export function base32ToBytes(base32: string): Uint8Array {
   const clean = base32.toUpperCase().replace(/=+$/, '').replace(/\s+/g, '');
   let bits = '';
@@ -55,7 +47,6 @@ export function base32ToBytes(base32: string): Uint8Array {
   return bytes;
 }
 
-// Convert Uint8Array to CryptoJS WordArray
 function uint8ArrayToWordArray(u8Array: Uint8Array): CryptoJS.lib.WordArray {
   const words: number[] = [];
   const len = u8Array.length;
@@ -65,9 +56,6 @@ function uint8ArrayToWordArray(u8Array: Uint8Array): CryptoJS.lib.WordArray {
   return CryptoJS.lib.WordArray.create(words, len);
 }
 
-/**
- * Calculates RFC 6238 TOTP 6-digit code for a given timestamp
- */
 export function generateTotpCode(
   secret: string,
   timestamp = Date.now(),
@@ -76,8 +64,7 @@ export function generateTotpCode(
 ): string {
   try {
     const timeStep = Math.floor(timestamp / 1000 / period);
-    
-    // 8-byte big-endian counter
+
     const counterBytes = new Uint8Array(8);
     let temp = timeStep;
     for (let i = 7; i >= 0; i--) {
@@ -89,17 +76,14 @@ export function generateTotpCode(
     const keyWordArray = uint8ArrayToWordArray(keyBytes);
     const messageWordArray = uint8ArrayToWordArray(counterBytes);
 
-    // Compute HMAC-SHA1
     const hmac = CryptoJS.HmacSHA1(messageWordArray, keyWordArray);
     const hmacHex = hmac.toString(CryptoJS.enc.Hex);
 
-    // Convert hex string to byte array
     const hmacBytes: number[] = [];
     for (let i = 0; i < hmacHex.length; i += 2) {
       hmacBytes.push(parseInt(hmacHex.substr(i, 2), 16));
     }
 
-    // Dynamic Truncation
     const offset = hmacBytes[hmacBytes.length - 1] & 0x0f;
     const binary =
       ((hmacBytes[offset] & 0x7f) << 24) |
@@ -115,9 +99,6 @@ export function generateTotpCode(
   }
 }
 
-/**
- * Verifies a 6-digit TOTP code against the secret within a drift window (+/- 1 period)
- */
 export function verifyTotpCode(
   secret: string,
   inputCode: string,
@@ -139,9 +120,6 @@ export function verifyTotpCode(
   return false;
 }
 
-/**
- * Generates formatted one-time backup recovery codes
- */
 export function generateBackupCodes(count = 8): string[] {
   const codes: string[] = [];
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -157,9 +135,6 @@ export function generateBackupCodes(count = 8): string[] {
   return codes;
 }
 
-/**
- * Constructs standard OTPAuth URL for QR Code Scanning
- */
 export function getOtpAuthUri(
   secret: string,
   userEmail: string,
@@ -169,9 +144,6 @@ export function getOtpAuthUri(
   return `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 }
 
-/**
- * Renders QR code as high-contrast Data URL image
- */
 export async function generateQrCodeDataUrl(otpAuthUri: string): Promise<string> {
   try {
     return await QRCode.toDataURL(otpAuthUri, {
@@ -189,7 +161,6 @@ export async function generateQrCodeDataUrl(otpAuthUri: string): Promise<string>
   }
 }
 
-// Storage Helpers (LocalStorage + Firestore sync)
 const STORAGE_PREFIX = 'aha_totp_config_';
 
 export function getLocalTotpConfig(userId: string): TotpConfig | null {
@@ -219,10 +190,10 @@ export function removeLocalTotpConfig(userId: string) {
 
 export async function fetchUserTotpConfig(userId: string): Promise<TotpConfig | null> {
   if (!userId) return null;
-  
+
   // 1. Try local cache first for instant response
   const local = getLocalTotpConfig(userId);
-  
+
   try {
     const secRef = doc(db, 'user_security', userId);
     const snap = await getDoc(secRef);
@@ -242,7 +213,7 @@ export async function fetchUserTotpConfig(userId: string): Promise<TotpConfig | 
 
 export async function saveUserTotpConfig(userId: string, config: TotpConfig): Promise<boolean> {
   if (!userId) return false;
-  
+
   // Save local
   saveLocalTotpConfig(userId, config);
 

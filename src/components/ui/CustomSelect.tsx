@@ -12,7 +12,7 @@ interface CustomSelectProps {
   onChange: (val: string) => void;
   options: Option[];
   placeholder?: string;
-  className?: string; // Apparent button and wrapper overrides
+  className?: string;
 }
 
 export const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, options, placeholder = "Select...", className = "" }) => {
@@ -33,7 +33,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, opt
 
   return (
     <div className="relative w-full" ref={containerRef}>
-      <div 
+      <div
         onClick={() => setIsOpen(!isOpen)}
         className={`w-full bg-[#1A1528]/50 border border-[#3d2b4f]/30 rounded-2xl px-6 py-4 text-white font-bold focus:outline-none focus:border-[#ff4d4d] transition-all cursor-pointer flex items-center justify-between select-none ${isOpen ? 'border-[#ff4d4d]' : ''} ${className}`}
       >
@@ -60,8 +60,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, opt
                   setIsOpen(false);
                 }}
                 className={`px-6 py-3 cursor-pointer text-sm font-semibold transition-colors ${
-                  value === opt.value 
-                    ? 'bg-[#ff4d4d]/10 text-[#ff4d4d] border-l-2 border-[#ff4d4d] pl-[22px]' 
+                  value === opt.value
+                    ? 'bg-[#ff4d4d]/10 text-[#ff4d4d] border-l-2 border-[#ff4d4d] pl-[22px]'
                     : 'text-gray-300 hover:bg-white/5 hover:text-white border-l-2 border-transparent'
                 }`}
               >

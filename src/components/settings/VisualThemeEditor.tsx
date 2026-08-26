@@ -33,7 +33,6 @@ export const VisualThemeEditor: React.FC<VisualThemeEditorProps> = ({
   const [showSavedFeedback, setShowSavedFeedback] = useState<boolean>(false);
   const [activePreviewTab, setActivePreviewTab] = useState<'components' | 'glow'>('components');
 
-  // Keep local state in sync when userAccentColor prop updates
   useEffect(() => {
     if (userAccentColor && /^#[0-9a-fA-F]{3,6}$/.test(userAccentColor)) {
       setSelectedColor(userAccentColor);
@@ -41,7 +40,6 @@ export const VisualThemeEditor: React.FC<VisualThemeEditorProps> = ({
     }
   }, [userAccentColor]);
 
-  // Handle color change (instant preview + state update)
   const handleSelectColor = (hex: string) => {
     const cleanHex = hex.trim();
     setSelectedColor(cleanHex);
@@ -49,14 +47,13 @@ export const VisualThemeEditor: React.FC<VisualThemeEditorProps> = ({
     applyPrimaryAccentColor(cleanHex);
   };
 
-  // Save to User Profile in Firestore
   const handleSaveToUserProfile = async () => {
     setIsSavingUserTheme(true);
     try {
       if (onUpdateUserAccentColor) {
         await onUpdateUserAccentColor(selectedColor);
       } else {
-        // Fallback direct update
+
         applyPrimaryAccentColor(selectedColor);
         localStorage.setItem('aha_primary_accent', selectedColor);
         if (user) {
@@ -69,7 +66,7 @@ export const VisualThemeEditor: React.FC<VisualThemeEditorProps> = ({
 
       sdk.notify(
         lang === 'ru' ? 'Тема сохранена' : 'Theme Saved',
-        lang === 'ru' 
+        lang === 'ru'
           ? (user ? 'Ваш акцентный цвет успешно сохранен в профиль Firestore!' : 'Цвет темы применен и сохранен локально. Войдите в аккаунт для облачной синхронизации.')
           : (user ? 'Primary accent color successfully saved to your Firestore profile!' : 'Theme accent applied and saved locally. Sign in to sync across devices.'),
         'success'
@@ -85,7 +82,6 @@ export const VisualThemeEditor: React.FC<VisualThemeEditorProps> = ({
     }
   };
 
-  // Admin: Save as Global System Accent in settings/general
   const handleSaveAsGlobalDefault = async () => {
     if (role !== 'admin' && role !== 'moderator') return;
     setIsSavingGlobalTheme(true);
@@ -98,8 +94,8 @@ export const VisualThemeEditor: React.FC<VisualThemeEditorProps> = ({
 
       sdk.notify(
         lang === 'ru' ? 'Глобальная тема обновлена' : 'Global Theme Updated',
-        lang === 'ru' 
-          ? `Цвет ${selectedColor.toUpperCase()} установлен по умолчанию для всех пользователей системы!` 
+        lang === 'ru'
+          ? `Цвет ${selectedColor.toUpperCase()} установлен по умолчанию для всех пользователей системы!`
           : `Color ${selectedColor.toUpperCase()} set as default for all users!`,
         'success'
       );
@@ -293,7 +289,7 @@ export const VisualThemeEditor: React.FC<VisualThemeEditorProps> = ({
         {/* Sample Interactive UI Component Mockup */}
         <div className="p-4 bg-[#1e152d] border border-[#3d2b4f]/80 rounded-xl space-y-4 relative overflow-hidden">
           {/* Ambient radial glow matching color */}
-          <div 
+          <div
             className="absolute top-0 right-0 w-48 h-48 rounded-full pointer-events-none blur-3xl opacity-20 -mr-16 -mt-16 transition-colors"
             style={{ backgroundColor: selectedColor }}
           />
