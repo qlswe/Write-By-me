@@ -56,23 +56,23 @@ export function getPrimaryAccentColor(): string {
 export function applyPrimaryAccentColor(colorHex: string) {
   const cleanHex = (colorHex || '').replace('#', '').trim().toLowerCase();
   const isValidHex = /^[0-9a-f]{3}$|^[0-9a-f]{6}$/.test(cleanHex);
-  const color = isValidHex ? `#${cleanHex}` : '#ff4d4d';
-  const rgb = hexToRgb(color) || { r: 255, g: 77, b: 77 };
+  const safeColor = isValidHex ? `#${cleanHex}` : '#ff4d4d';
+  const rgb = hexToRgb(safeColor) || { r: 255, g: 77, b: 77 };
 
   try {
-    localStorage.setItem('aha_primary_accent', color);
+    localStorage.setItem('aha_primary_accent', safeColor);
   } catch (e) {
     // Ignore storage errors
   }
 
   // 1. Set CSS Variables on document root
-  document.documentElement.style.setProperty('--primary-accent', color);
+  document.documentElement.style.setProperty('--primary-accent', safeColor);
   document.documentElement.style.setProperty('--primary-accent-rgb', `${rgb.r}, ${rgb.g}, ${rgb.b}`);
 
   // Dispatch custom window event so reactive components update instantly
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('aha_accent_color_change', {
-      detail: { color, rgb }
+      detail: { color: safeColor, rgb }
     }));
   }
 
@@ -152,62 +152,62 @@ export function applyPrimaryAccentColor(colorHex: string) {
     .drop-shadow-\\[0_0_15px_rgba\\(255\\,77\\,77\\,0\\.5\\)\\] { filter: drop-shadow(0 0 15px rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.5)) !important; }
   `;
 
-  styleEl.innerHTML = `
+  styleEl.textContent = `
     :root {
-      --primary-accent: ${color};
+      --primary-accent: ${safeColor};
       --primary-accent-rgb: ${rgb.r}, ${rgb.g}, ${rgb.b};
     }
 
     /* Text Color overrides */
-    .text-\\[\\#ff4d4d\\] { color: ${color} !important; }
-    .hover\\:text-\\[\\#ff4d4d\\]:hover { color: ${color} !important; }
-    .active\\:text-\\[\\#ff4d4d\\]:active { color: ${color} !important; }
-    .focus\\:text-\\[\\#ff4d4d\\]:focus { color: ${color} !important; }
-    .group:hover .group-hover\\:text-\\[\\#ff4d4d\\] { color: ${color} !important; }
+    .text-\\[\\#ff4d4d\\] { color: ${safeColor} !important; }
+    .hover\\:text-\\[\\#ff4d4d\\]:hover { color: ${safeColor} !important; }
+    .active\\:text-\\[\\#ff4d4d\\]:active { color: ${safeColor} !important; }
+    .focus\\:text-\\[\\#ff4d4d\\]:focus { color: ${safeColor} !important; }
+    .group:hover .group-hover\\:text-\\[\\#ff4d4d\\] { color: ${safeColor} !important; }
 
     /* SVG Icon Fill and Stroke */
-    .fill-\\[\\#ff4d4d\\] { fill: ${color} !important; }
-    .hover\\:fill-\\[\\#ff4d4d\\]:hover { fill: ${color} !important; }
-    .group:hover .group-hover\\:fill-\\[\\#ff4d4d\\] { fill: ${color} !important; }
-    .stroke-\\[\\#ff4d4d\\] { stroke: ${color} !important; }
-    .hover\\:stroke-\\[\\#ff4d4d\\]:hover { stroke: ${color} !important; }
-    .group:hover .group-hover\\:stroke-\\[\\#ff4d4d\\] { stroke: ${color} !important; }
+    .fill-\\[\\#ff4d4d\\] { fill: ${safeColor} !important; }
+    .hover\\:fill-\\[\\#ff4d4d\\]:hover { fill: ${safeColor} !important; }
+    .group:hover .group-hover\\:fill-\\[\\#ff4d4d\\] { fill: ${safeColor} !important; }
+    .stroke-\\[\\#ff4d4d\\] { stroke: ${safeColor} !important; }
+    .hover\\:stroke-\\[\\#ff4d4d\\]:hover { stroke: ${safeColor} !important; }
+    .group:hover .group-hover\\:stroke-\\[\\#ff4d4d\\] { stroke: ${safeColor} !important; }
 
     /* Background overrides */
-    .bg-\\[\\#ff4d4d\\] { background-color: ${color} !important; }
-    .hover\\:bg-\\[\\#ff4d4d\\]:hover { background-color: ${color} !important; }
-    .active\\:bg-\\[\\#ff4d4d\\]:active { background-color: ${color} !important; }
-    .focus\\:bg-\\[\\#ff4d4d\\]:focus { background-color: ${color} !important; }
-    .group:hover .group-hover\\:bg-\\[\\#ff4d4d\\] { background-color: ${color} !important; }
+    .bg-\\[\\#ff4d4d\\] { background-color: ${safeColor} !important; }
+    .hover\\:bg-\\[\\#ff4d4d\\]:hover { background-color: ${safeColor} !important; }
+    .active\\:bg-\\[\\#ff4d4d\\]:active { background-color: ${safeColor} !important; }
+    .focus\\:bg-\\[\\#ff4d4d\\]:focus { background-color: ${safeColor} !important; }
+    .group:hover .group-hover\\:bg-\\[\\#ff4d4d\\] { background-color: ${safeColor} !important; }
 
     /* Border overrides */
-    .border-\\[\\#ff4d4d\\] { border-color: ${color} !important; }
-    .hover\\:border-\\[\\#ff4d4d\\]:hover { border-color: ${color} !important; }
-    .active\\:border-\\[\\#ff4d4d\\]:active { border-color: ${color} !important; }
-    .focus\\:border-\\[\\#ff4d4d\\]:focus { border-color: ${color} !important; }
-    .focus-within\\:border-\\[\\#ff4d4d\\]:focus-within { border-color: ${color} !important; }
-    .group:hover .group-hover\\:border-\\[\\#ff4d4d\\] { border-color: ${color} !important; }
+    .border-\\[\\#ff4d4d\\] { border-color: ${safeColor} !important; }
+    .hover\\:border-\\[\\#ff4d4d\\]:hover { border-color: ${safeColor} !important; }
+    .active\\:border-\\[\\#ff4d4d\\]:active { border-color: ${safeColor} !important; }
+    .focus\\:border-\\[\\#ff4d4d\\]:focus { border-color: ${safeColor} !important; }
+    .focus-within\\:border-\\[\\#ff4d4d\\]:focus-within { border-color: ${safeColor} !important; }
+    .group:hover .group-hover\\:border-\\[\\#ff4d4d\\] { border-color: ${safeColor} !important; }
 
     /* Ring & Outline */
-    .ring-\\[\\#ff4d4d\\] { --tw-ring-color: ${color} !important; }
-    .focus\\:ring-\\[\\#ff4d4d\\]:focus { --tw-ring-color: ${color} !important; }
-    .outline-\\[\\#ff4d4d\\] { outline-color: ${color} !important; }
-    .accent-\\[\\#ff4d4d\\] { accent-color: ${color} !important; }
-    .caret-\\[\\#ff4d4d\\] { caret-color: ${color} !important; }
+    .ring-\\[\\#ff4d4d\\] { --tw-ring-color: ${safeColor} !important; }
+    .focus\\:ring-\\[\\#ff4d4d\\]:focus { --tw-ring-color: ${safeColor} !important; }
+    .outline-\\[\\#ff4d4d\\] { outline-color: ${safeColor} !important; }
+    .accent-\\[\\#ff4d4d\\] { accent-color: ${safeColor} !important; }
+    .caret-\\[\\#ff4d4d\\] { caret-color: ${safeColor} !important; }
 
     /* Gradient overrides */
-    .from-\\[\\#ff4d4d\\] { --tw-gradient-from: ${color} !important; }
-    .to-\\[\\#ff4d4d\\] { --tw-gradient-to: ${color} !important; }
-    .via-\\[\\#ff4d4d\\] { --tw-gradient-via: ${color} !important; }
+    .from-\\[\\#ff4d4d\\] { --tw-gradient-from: ${safeColor} !important; }
+    .to-\\[\\#ff4d4d\\] { --tw-gradient-to: ${safeColor} !important; }
+    .via-\\[\\#ff4d4d\\] { --tw-gradient-via: ${safeColor} !important; }
 
     /* Scrollbars */
     .custom-scrollbar,
     .custom-scrollbar-code {
-      scrollbar-color: ${color} rgba(27, 18, 39, 0.8) !important;
+      scrollbar-color: ${safeColor} rgba(27, 18, 39, 0.8) !important;
     }
     .custom-scrollbar::-webkit-scrollbar-thumb,
     .custom-scrollbar-code::-webkit-scrollbar-thumb {
-      background: ${color} !important;
+      background: ${safeColor} !important;
     }
     .custom-scrollbar::-webkit-scrollbar-thumb:hover,
     .custom-scrollbar-code::-webkit-scrollbar-thumb:hover {
@@ -216,11 +216,11 @@ export function applyPrimaryAccentColor(colorHex: string) {
 
     /* SafeHtml blockquotes */
     .safe-html blockquote {
-      border-left-color: ${color} !important;
+      border-left-color: ${safeColor} !important;
     }
     .safe-html blockquote::before,
     .safe-html blockquote::after {
-      color: ${color} !important;
+      color: ${safeColor} !important;
     }
 
     /* Recharts Tooltips High-Contrast Styling */

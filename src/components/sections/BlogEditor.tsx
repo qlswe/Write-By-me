@@ -135,7 +135,7 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
     } else if (isVideoMedia(mediaUrl)) {
       tag = `\n<video src="${mediaUrl}" controls className="w-full max-h-[500px] rounded-2xl my-4 bg-black"></video>\n`;
     } else {
-      tag = `\n<img src="${mediaUrl}" alt="Blog Image" className="w-full max-h-[500px] object-cover rounded-2xl my-4" />\n`;
+      tag = `\n<img src="${mediaUrl}" alt="Blog Image" width="1200" height="675" className="w-full max-h-[500px] object-cover rounded-2xl my-4" />\n`;
     }
 
     setContent(prev => ({

@@ -134,7 +134,7 @@ export const TheoryEditor: React.FC<TheoryEditorProps> = ({ theory, onClose, lan
     } else if (isVideoMedia(mediaUrl)) {
       tag = `\n<video src="${mediaUrl}" controls className="w-full max-h-[500px] rounded-2xl my-4 bg-black"></video>\n`;
     } else {
-      tag = `\n<img src="${mediaUrl}" alt="Theory Media" className="w-full max-h-[500px] object-cover rounded-2xl my-4" />\n`;
+      tag = `\n<img src="${mediaUrl}" alt="Theory Media" width="1200" height="675" className="w-full max-h-[500px] object-cover rounded-2xl my-4" />\n`;
     }
 
     setContent(prev => ({

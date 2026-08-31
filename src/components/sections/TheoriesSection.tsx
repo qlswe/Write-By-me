@@ -324,6 +324,8 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                 <MediaViewer
                   url={selectedTheory.mediaUrl}
                   maxHeight="max-h-[550px]"
+                  priority={true}
+                  aspectRatio="16/9"
                   title={selectedTheory.title[lang] || 'Theory Media'}
                   isCompact={false}
                 />

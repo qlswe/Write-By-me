@@ -122,6 +122,8 @@ export const BlogCard: React.FC<BlogCardProps> = React.memo(({
           <MediaViewer
             url={post.mediaUrl}
             maxHeight="max-h-[220px]"
+            aspectRatio="16/9"
+            priority={index < 2}
             title={sanitizeBeforeRender(post.title?.[lang] || 'Blog Media')}
             isCompact={true}
             showExpandOverlay={true}

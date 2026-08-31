@@ -1,101 +1,32 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { usePerfLogger } from '../../utils/logger';
-import { Language } from '../../data/translations';
-import { ShieldAlert } from 'lucide-react';
 
 interface LoadingScreenProps {
   isLoading: boolean;
-  lang: Language;
+  lang?: any;
   lowPerfMode?: boolean;
 }
 
-export const LoadingScreen: React.FC<LoadingScreenProps> = ({ isLoading, lang, lowPerfMode }) => {
-  const { trackRender } = usePerfLogger('LoadingScreen');
-  trackRender();
-
-  const [progress, setProgress] = useState(0);
-  const [loadingStep, setLoadingStep] = useState('');
-
-  const stepsRu = [
-    'Запуск ядра безопасности...',
-    'Установка шифрованного соединения...',
-    'Проверка прав доступа и верификации...',
-    'Синхронизация защищенных баз данных...',
-    'Активация интерфейса...'
-  ];
-
-  const stepsEn = [
-    'Launching security core...',
-    'Establishing encrypted connection...',
-    'Verifying credentials & roles...',
-    'Synchronizing secure databases...',
-    'Readying interface...'
-  ];
-
-  const stepsBy = [
-    'Запуск ядра бяспекі...',
-    'Усталяванне зашыфраванага злучэння...',
-    'Праверка правоў доступу і верыфікацыі...',
-    'Сінхранізацыя абароненых баз даных...',
-    'Актывацыя інтэрфейсу...'
-  ];
-
-  const stepsDe = [
-    'Sicherheitskern wird gestartet...',
-    'Verschlüsselte Verbindung herstellen...',
-    'Anmeldeinformationen & Rollen überprüfen...',
-    'Sichere Datenbanken synchronisieren...',
-    'Schnittstelle wird vorbereitet...'
-  ];
-
-  const stepsFr = [
-    'Lancement du cœur de sécurité...',
-    'Établissement d\'une connexion cryptée...',
-    'Vérification des identifiants et rôles...',
-    'Synchronisation des bases de données sécurisées...',
-    'Préparation de l\'interface...'
-  ];
-
-  const stepsZh = [
-    '正在启动安全核心...',
-    '正在建立加密连接...',
-    '正在验证身份与角色...',
-    '正在同步加密数据库...',
-    '正在就绪界面...'
-  ];
-
-  const stepsByLang = {
-    ru: stepsRu,
-    en: stepsEn,
-    by: stepsBy,
-    de: stepsDe,
-    fr: stepsFr,
-    zh: stepsZh
-  };
-
-  const steps = stepsByLang[lang] || stepsEn;
+export const LoadingScreen: React.FC<LoadingScreenProps> = ({ isLoading, lowPerfMode }) => {
+  const [progress, setProgress] = useState(15);
 
   useEffect(() => {
-    if (!isLoading) return;
-    setProgress(0);
-    const interval = setInterval(() => {
-      setProgress(p => {
-        const next = p + (Math.random() * 20);
-        return next > 100 ? 100 : next;
+    if (!isLoading) {
+      setProgress(100);
+      return;
+    }
+
+    setProgress(20);
+    const timer = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 98) return 98;
+        const delta = Math.floor(Math.random() * 12) + 6;
+        return Math.min(prev + delta, 98);
       });
-    }, 350);
+    }, 120);
 
-    return () => clearInterval(interval);
+    return () => clearInterval(timer);
   }, [isLoading]);
-
-  useEffect(() => {
-    const stepIndex = Math.min(
-      Math.floor((progress / 100) * steps.length),
-      steps.length - 1
-    );
-    setLoadingStep(steps[stepIndex] || steps[0]);
-  }, [progress, steps]);
 
   return (
     <AnimatePresence>
@@ -104,99 +35,54 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ isLoading, lang, l
           initial={{ opacity: 1 }}
           exit={{
             opacity: 0,
-            scale: 1.05,
+            scale: 1.02,
             filter: 'blur(10px)',
-            transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] }
+            transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
           }}
-          className="fixed inset-0 z-[99999] bg-[#050505] text-white flex flex-col items-center justify-center overflow-hidden font-sans"
+          className="fixed inset-0 z-[999999] bg-[#090611] text-white flex flex-col items-center justify-center p-6 select-none"
         >
-
+          {/* Subtle Ambient Radial Glow */}
           {!lowPerfMode && (
-            <>
-              <motion.div
-                animate={{
-                  scale: [1, 1.15, 1],
-                  opacity: [0.25, 0.45, 0.25]
-                }}
-                transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[50vw] h-[50vw] max-w-[600px] max-h-[600px] bg-[#ff4d4d] rounded-full mix-blend-screen blur-[130px] opacity-35 pointer-events-none"
-              />
-              <motion.div
-                animate={{
-                  scale: [1, 1.25, 1],
-                  opacity: [0.15, 0.35, 0.15]
-                }}
-                transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[60%] w-[45vw] h-[45vw] max-w-[500px] max-h-[500px] bg-[#3d2b4f] rounded-full mix-blend-screen blur-[110px] opacity-25 pointer-events-none"
-              />
-            </>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#e04343]/20 rounded-full blur-[100px] pointer-events-none" />
           )}
 
-          <div className="relative z-10 flex flex-col items-center gap-10">
+          {/* Minimalist Centered Loader */}
+          <div className="relative z-10 flex flex-col items-center gap-7">
+            {/* Elegant Circular Dual Ring Spinner */}
+            <div className="relative w-20 h-20 flex items-center justify-center">
+              {/* Outer Counter-rotating Ring */}
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ duration: 2.4, repeat: Infinity, ease: 'linear' }}
+                className="absolute inset-0 rounded-full border-2 border-white/10 border-t-[#e04343] border-r-[#e04343]/40"
+              />
 
-            <div className="relative flex items-center justify-center w-48 h-48">
+              {/* Inner Reverse Ring */}
+              <motion.div
+                animate={{ rotate: -360 }}
+                transition={{ duration: 1.6, repeat: Infinity, ease: 'linear' }}
+                className="absolute inset-2 rounded-full border-2 border-transparent border-t-white/70 border-b-[#e04343]/60"
+              />
 
-              {[...Array(4)].map((_, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ scale: 0.2, opacity: 0.8 }}
-                  animate={{ scale: 2.2, opacity: 0 }}
-                  transition={{
-                    duration: 3,
-                    repeat: Infinity,
-                    delay: i * 0.75,
-                    ease: "easeOut"
-                  }}
-                  className="absolute w-40 h-40 rounded-full border-2 border-[#ff4d4d]/30"
-                />
-              ))}
-
-              <div className="relative w-24 h-24 bg-[#110c1a]/80 border border-[#ff4d4d]/40 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(255,77,77,0.15)] z-10">
-                <motion.div
-                  animate={{ scale: [1, 1.15, 1] }}
-                  transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-                  className="w-10 h-10 bg-[#ff4d4d] rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(255,77,77,0.6)]"
-                >
-
-                  <div className="w-4 h-4 bg-white rounded-full animate-ping" />
-                </motion.div>
-              </div>
+              {/* Pulsing Center Ruby Core */}
+              <motion.div
+                animate={{
+                  scale: [0.85, 1.15, 0.85],
+                  opacity: [0.6, 1, 0.6]
+                }}
+                transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+                className="w-4 h-4 rounded-full bg-gradient-to-tr from-red-600 to-[#e04343] shadow-[0_0_16px_rgba(224,67,67,0.9)]"
+              />
             </div>
 
-            <div className="flex items-end justify-center gap-1.5 h-16 px-6 relative z-10">
-              {[...Array(12)].map((_, i) => {
-                const duration = 0.5 + Math.random() * 0.8;
-                return (
-                  <motion.div
-                    key={i}
-                    animate={{
-                      height: [
-                        "15%",
-                        `${30 + Math.random() * 70}%`,
-                        "15%"
-                      ]
-                    }}
-                    transition={{
-                      duration: duration,
-                      repeat: Infinity,
-                      ease: "easeInOut"
-                    }}
-                    className="w-1.5 bg-gradient-to-t from-[#ff4d4d] via-[#ff7a7a] to-white rounded-full shadow-[0_0_10px_rgba(255,77,77,0.4)]"
-                  />
-                );
-              })}
-            </div>
-
-            {/* Clean Progress Bar Container (No Texts) */}
-            <div className="relative w-[220px] mt-4">
-              <div className="w-full h-[3px] bg-white/5 rounded-full overflow-hidden">
-                <motion.div
-                  className="h-full bg-gradient-to-r from-[#ff4d4d] via-red-500 to-white rounded-full shadow-[0_0_10px_rgba(255,77,77,0.5)]"
-                  initial={{ width: "0%" }}
-                  animate={{ width: `${progress}%` }}
-                  transition={{ ease: "easeOut", duration: 0.3 }}
-                />
-              </div>
+            {/* Sleek Slim Progress Line */}
+            <div className="w-48 h-1 bg-white/10 rounded-full overflow-hidden p-[1px]">
+              <motion.div
+                className="h-full bg-gradient-to-r from-[#e04343] via-rose-500 to-white rounded-full shadow-[0_0_10px_rgba(224,67,67,0.7)]"
+                initial={{ width: '15%' }}
+                animate={{ width: `${progress}%` }}
+                transition={{ ease: 'easeOut', duration: 0.2 }}
+              />
             </div>
           </div>
         </motion.div>
@@ -204,3 +90,5 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ isLoading, lang, l
     </AnimatePresence>
   );
 };
+
+

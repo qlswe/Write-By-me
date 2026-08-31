@@ -485,18 +485,28 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
               );
             },
 
-            // Images with zoom lightbox modal and blurry progressive loading
-            img: ({ node, src, alt, ...props }) => {
+            // Images with zoom lightbox modal, blur-up progressive loading and CLS layout shift prevention
+            img: ({ node, src, alt, width, height, ...props }: any) => {
               if (!src) return null;
+              
+              // Inferred aspect ratio from HTML attributes or node attributes
+              const attrWidth = width || (node?.properties?.width as string | number | undefined);
+              const attrHeight = height || (node?.properties?.height as string | number | undefined);
+              const computedRatio = (attrWidth && attrHeight) ? `${attrWidth} / ${attrHeight}` : undefined;
+
               return (
-                <span className="block my-6 group/img relative rounded-2xl overflow-hidden border border-[#3d2b4f] bg-[#15101e]/60 cursor-pointer">
+                <span className="block my-6 group/img relative rounded-2xl overflow-hidden border border-[#3d2b4f] bg-[#15101e]/60 cursor-pointer shadow-lg">
                   <LazyImage
                     src={src}
-                    alt={alt || 'Image'}
+                    alt={alt || 'Content Media'}
+                    width={attrWidth}
+                    height={attrHeight}
+                    aspectRatio={computedRatio}
                     onClick={() => setFullscreenImg(src)}
                     showZoomCursor={true}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 900px"
                     className="w-full max-h-[550px] object-cover rounded-2xl group-hover/img:scale-[1.01] transition-transform duration-300"
-                    containerClassName="w-full"
+                    containerClassName="w-full min-h-[160px] sm:min-h-[220px]"
                     {...props}
                   />
                   <div
@@ -509,7 +519,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
                     </div>
                   </div>
                   {alt && (
-                    <span className="block text-center text-xs text-white/50 py-2 italic">
+                    <span className="block text-center text-xs text-white/50 py-2 italic bg-[#15101e]/40 border-t border-[#3d2b4f]/30">
                       {alt}
                     </span>
                   )}

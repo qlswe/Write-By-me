@@ -235,50 +235,64 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => setLangOpen(!langOpen)}
-                className="flex items-center gap-1.5 glass-pill border border-white/10 hover:border-[#e04343] text-gray-200 px-2.5 py-1.5 rounded-xl text-xs font-extrabold transition-all uppercase tracking-wider group cursor-pointer shrink-0"
+                className="flex items-center gap-2 glass-pill border border-white/15 hover:border-[#e04343] text-gray-200 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all uppercase tracking-wider group cursor-pointer shrink-0 shadow-sm active:scale-95"
               >
-                <Globe size={14} className="text-[#e04343] transition-transform shrink-0" />
-                <span>{lang}</span>
+                <Globe size={14} className="text-[#e04343] transition-transform group-hover:rotate-12 shrink-0" />
+                <span>{lang.toUpperCase()}</span>
               </button>
 
               <AnimatePresence>
                 {langOpen && (
                   <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                    initial={{ opacity: 0, scale: 0.95, y: 8 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                    className="absolute right-0 top-full mt-2 w-48 max-w-[calc(100vw-1.5rem)] glass-dropdown rounded-2xl shadow-2xl overflow-hidden z-[999] p-1.5 border border-white/15"
+                    exit={{ opacity: 0, scale: 0.95, y: 8 }}
+                    transition={{ duration: 0.15, ease: 'easeOut' }}
+                    className="absolute right-0 top-full mt-2.5 w-64 max-w-[calc(100vw-1.5rem)] glass-panel rounded-2xl shadow-2xl overflow-hidden z-[999] p-3 border border-white/20 backdrop-blur-2xl"
                   >
-                    {(['ru', 'en', 'by', 'de', 'fr', 'zh'] as Language[]).map(l => {
-                      const langLabels: Record<Language, { name: string; code: string }> = {
-                        ru: { name: 'Русский', code: 'RU' },
-                        en: { name: 'English', code: 'EN' },
-                        by: { name: 'Беларуская', code: 'BY' },
-                        de: { name: 'Deutsch', code: 'DE' },
-                        fr: { name: 'Français', code: 'FR' },
-                        zh: { name: '中文', code: 'ZH' }
-                      };
-                      const isSelected = lang === l;
-                      return (
-                      <button
-                        key={l}
-                        type="button"
-                        onClick={() => { setLang(l); setLangOpen(false); }}
-                        className={`w-full text-left px-3 py-2 rounded-xl text-xs font-black tracking-wide transition-all cursor-pointer flex items-center justify-between ${
-                          isSelected
-                            ? 'bg-[#e04343] text-white shadow-lg shadow-[#e04343]/30'
-                            : 'text-gray-300 hover:bg-white/10 hover:text-white'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${isSelected ? 'bg-black/20 text-white' : 'bg-white/10 text-gray-400'}`}>
-                            {langLabels[l].code}
-                          </span>
-                          <span>{langLabels[l].name}</span>
-                        </div>
-                        {isSelected && <Check size={14} className="text-white" />}
-                      </button>
-                    )})}
+                    <div className="px-3.5 py-2 mb-2 border-b border-white/10 flex items-center justify-between text-[11px] font-black uppercase tracking-widest text-white/60">
+                      <span className="flex items-center gap-2">
+                        <Globe size={13} className="text-[#e04343]" />
+                        Language / Язык
+                      </span>
+                      <span className="font-mono text-white/50 bg-white/5 px-2 py-0.5 rounded-md border border-white/10">{lang.toUpperCase()}</span>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      {(['ru', 'en', 'by', 'de', 'fr', 'zh'] as Language[]).map(l => {
+                        const langLabels: Record<Language, { name: string; code: string; nativeDesc: string }> = {
+                          ru: { name: 'Русский', code: 'RU', nativeDesc: 'Russian' },
+                          en: { name: 'English', code: 'EN', nativeDesc: 'English' },
+                          by: { name: 'Беларуская', code: 'BY', nativeDesc: 'Belarusian' },
+                          de: { name: 'Deutsch', code: 'DE', nativeDesc: 'German' },
+                          fr: { name: 'Français', code: 'FR', nativeDesc: 'French' },
+                          zh: { name: '中文', code: 'ZH', nativeDesc: 'Chinese' }
+                        };
+                        const isSelected = lang === l;
+                        return (
+                          <button
+                            key={l}
+                            type="button"
+                            onClick={() => { setLang(l); setLangOpen(false); }}
+                            className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold tracking-wide transition-all cursor-pointer flex items-center justify-between group ${
+                              isSelected
+                                ? 'bg-gradient-to-r from-red-600 to-[#e04343] text-white shadow-lg shadow-red-600/30'
+                                : 'text-gray-300 hover:text-white hover:bg-white/10 glass-pill border border-transparent hover:border-white/10'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <span className={`text-[10px] font-black font-mono w-8 h-5 rounded-md flex items-center justify-center tracking-wider transition-colors ${
+                                isSelected ? 'bg-black/30 text-white shadow-inner' : 'bg-white/10 text-white/70 group-hover:bg-white/20 group-hover:text-white'
+                              }`}>
+                                {langLabels[l].code}
+                              </span>
+                              <span className="font-bold text-sm tracking-tight">{langLabels[l].name}</span>
+                            </div>
+                            {isSelected && <Check size={16} className="text-white shrink-0 stroke-[2.5]" />}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -537,26 +551,40 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             <div className="p-4 sm:p-6 border-t border-white/10 mt-auto shrink-0 flex flex-col gap-4">
-              {/* Mobile Language Selector */}
-              <div className="flex flex-col gap-2 p-3.5 glass-panel rounded-2xl border border-white/10">
-                <div className="flex items-center gap-2 text-xs font-bold text-gray-400">
-                  <Globe size={14} className="text-[#e04343]" />
-                  <span>{lang === 'ru' ? 'Язык интерфейса / Language' : 'Interface Language'}</span>
+              <div className="flex flex-col gap-3 p-4.5 glass-panel rounded-2xl border border-white/15 backdrop-blur-xl shadow-lg">
+                <div className="flex items-center justify-between text-xs font-bold text-white/80">
+                  <div className="flex items-center gap-2">
+                    <Globe size={15} className="text-[#e04343]" />
+                    <span>{lang === 'ru' ? 'Язык интерфейса' : 'Interface Language'}</span>
+                  </div>
+                  <span className="text-[10px] font-mono font-bold text-white/50 bg-white/5 px-2 py-0.5 rounded border border-white/10 uppercase">{lang}</span>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(['ru', 'en', 'by', 'de', 'fr', 'zh'] as Language[]).map(l => (
-                    <button
-                      key={l}
-                      onClick={() => setLang(l)}
-                      className={`px-2.5 py-2 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer border ${
-                        lang === l
-                          ? 'bg-[#e04343] text-white border-[#e04343] shadow-md shadow-[#e04343]/30'
-                          : 'glass-pill text-gray-300 border-white/10 hover:bg-white/10 hover:text-white'
-                      }`}
-                    >
-                      {l.toUpperCase()}
-                    </button>
-                  ))}
+                <div className="grid grid-cols-3 gap-2.5">
+                  {(['ru', 'en', 'by', 'de', 'fr', 'zh'] as Language[]).map(l => {
+                    const names: Record<Language, { label: string; sub: string }> = {
+                      ru: { label: 'Русский', sub: 'RU' },
+                      en: { label: 'English', sub: 'EN' },
+                      by: { label: 'Беларуская', sub: 'BY' },
+                      de: { label: 'Deutsch', sub: 'DE' },
+                      fr: { label: 'Français', sub: 'FR' },
+                      zh: { label: '中文', sub: 'ZH' }
+                    };
+                    const isSel = lang === l;
+                    return (
+                      <button
+                        key={l}
+                        onClick={() => setLang(l)}
+                        className={`py-3 px-2 rounded-xl text-xs font-bold tracking-tight transition-all cursor-pointer border flex flex-col items-center justify-center gap-1 active:scale-95 ${
+                          isSel
+                            ? 'bg-gradient-to-br from-red-600 to-[#e04343] text-white border-white/30 shadow-md shadow-red-600/30 font-black'
+                            : 'glass-pill text-white/80 border-white/10 hover:border-white/25 hover:bg-white/15 hover:text-white'
+                        }`}
+                      >
+                        <span className="text-[11px] font-mono font-extrabold uppercase">{names[l].sub}</span>
+                        <span className="text-[10px] opacity-90 font-medium truncate max-w-full">{names[l].label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

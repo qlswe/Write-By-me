@@ -222,6 +222,36 @@ class SoundEngine {
       osc2.stop(now + 0.3);
     } catch (e) {}
   }
+
+  // 8. General Success Chime
+  public playSuccess() {
+    this.playQuestClaim();
+  }
+
+  // 9. Error Blip
+  public playError() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.linearRampToValueAtTime(140, now + 0.18);
+
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.2);
+    } catch (e) {}
+  }
 }
 
 export const soundEngine = new SoundEngine();

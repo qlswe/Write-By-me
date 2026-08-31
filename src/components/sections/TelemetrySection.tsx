@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Activity, Search, ShieldCheck, Database, Trash2,
   Monitor, Cpu, Globe, Key, Clock, LogIn, ExternalLink, Mail, Lock,
   TrendingUp, BarChart2, Layers, Users, Calendar, Download, RefreshCw,
   PieChart as PieIcon, Smartphone, Laptop, Eye, X, Filter, ChevronLeft, ChevronRight,
-  Printer, FileSpreadsheet, FileText, CheckCircle2
+  Printer, FileSpreadsheet, FileText, CheckCircle2, RotateCcw, AlertTriangle, Radio
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -31,10 +31,12 @@ import { useAuth } from '../../hooks/useAuth';
 import { Language } from '../../data/translations';
 import { GoogleLoginButton } from '../ui/GoogleLoginButton';
 import { AdminAuditLogs } from '../admin/AdminAuditLogs';
+import { AdminProtocolGovernanceCenter } from '../admin/AdminProtocolGovernanceCenter';
 import { logAdminAction } from '../../utils/auditLogger';
 import { printHtmlReport } from '../../utils/printReport';
 import { AnalyticsCharts } from '../telemetry/AnalyticsCharts';
 import { CustomSelect } from '../ui/CustomSelect';
+import { protocolSignatureEngine } from '../../utils/protocolSignatureEngine';
 
 interface TelemetryLog {
   id: string;
@@ -110,7 +112,7 @@ const getSectionLabel = (sec: string, lang: Language) => {
 
 export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
   const { user, role, loading: authLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState<'telemetry' | 'audit_logs'>('telemetry');
+  const [activeTab, setActiveTab] = useState<'telemetry' | 'audit_logs' | 'protocol_governance'>('telemetry');
   const [logs, setLogs] = useState<TelemetryLog[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -122,12 +124,34 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
   const [logsPerPage] = useState(15);
   const [isDeletingAll, setIsDeletingAll] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
+  const [resetNotice, setResetNotice] = useState<{ message: string; type: 'success' | 'warn' } | null>(null);
+  const [isLiveSyncActive, setIsLiveSyncActive] = useState<boolean>(true);
+  const [autoRefreshIntervalSec, setAutoRefreshIntervalSec] = useState<number>(15);
+  const [lastSyncTime, setLastSyncTime] = useState<number>(Date.now());
 
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const unsubscribeSnapshotRef = useRef<(() => void) | null>(null);
+
+  // Clear and reset any active interval timers for data fetching
+  const resetDataFetchingTimers = useCallback(() => {
+    if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current);
+      pollingIntervalRef.current = null;
+    }
+  }, []);
+
+  // Setup / restart live sync & data fetching timers
   useEffect(() => {
     if (authLoading) return;
     if (!user || (role !== 'admin' && role !== 'moderator')) {
       setLoading(false);
       return;
+    }
+
+    // Clean up previous snapshot listener
+    if (unsubscribeSnapshotRef.current) {
+      unsubscribeSnapshotRef.current();
+      unsubscribeSnapshotRef.current = null;
     }
 
     const q = query(
@@ -147,13 +171,30 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
       });
       setLogs(loadedLogs);
       setLoading(false);
+      setLastSyncTime(Date.now());
     }, (error) => {
       console.error('Error listening to telemetry logs:', error);
       setLoading(false);
     });
 
-    return () => unsubscribe();
-  }, [user, role, authLoading]);
+    unsubscribeSnapshotRef.current = unsubscribe;
+
+    // Manage polling / heartbeat refresh interval
+    resetDataFetchingTimers();
+    if (isLiveSyncActive && autoRefreshIntervalSec > 0) {
+      pollingIntervalRef.current = setInterval(() => {
+        setLastSyncTime(Date.now());
+      }, autoRefreshIntervalSec * 1000);
+    }
+
+    return () => {
+      if (unsubscribeSnapshotRef.current) {
+        unsubscribeSnapshotRef.current();
+        unsubscribeSnapshotRef.current = null;
+      }
+      resetDataFetchingTimers();
+    };
+  }, [user, role, authLoading, isLiveSyncActive, autoRefreshIntervalSec, resetDataFetchingTimers]);
 
   const timeFilteredLogs = useMemo(() => {
     if (timeRange === 'all') return logs;
@@ -389,25 +430,89 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
     }
   };
 
-  const handleClearAllLogs = async () => {
-    if (!window.confirm(lang === 'ru' ? 'ВНИМАНИЕ: Очистить все записи телеметрии в базе данных?' : 'WARNING: Purge all telemetry logs from Firestore?')) return;
-    setIsDeletingAll(true);
-    try {
-      const snap = await getDocs(collection(db, 'telemetry'));
-      const batch = writeBatch(db);
-      snap.docs.forEach(docSnap => {
-        batch.delete(docSnap.ref);
-      });
-      await batch.commit();
+  /**
+   * Refactored Traffic Data & Telemetry Reset
+   * 1. Explicitly clears local state (logs, active log, search filter, page)
+   * 2. Resets active interval timers for data fetching / polling
+   * 3. Clears the UI display immediately without waiting for server latency
+   * 4. Resets network protocol signature engine traffic counters & timing buffers
+   */
+  const handleResetTrafficData = (purgeFirestore: boolean = false) => {
+    const confirmPrompt = purgeFirestore
+      ? (lang === 'ru' 
+          ? 'ВНИМАНИЕ: Сбросить локальные данные трафика и полностью удалить записи телеметрии из базы данных Firestore?'
+          : 'WARNING: Reset local traffic data and completely purge telemetry logs from Firestore?')
+      : (lang === 'ru'
+          ? 'Сбросить все накопленные данные трафика, сетевые пакеты, интервалы опроса и очистить экран телеметрии?'
+          : 'Reset all accumulated traffic data, observed packets, polling timers, and clear the telemetry screen?');
 
-      logAdminAction(user, 'CLEAR_TELEMETRY', 'system', {
-        details: `Очищено ${snap.docs.length} записей телеметрии`
-      });
-    } catch (err) {
-      console.error('Failed to purge logs:', err);
-    } finally {
-      setIsDeletingAll(false);
+    if (!window.confirm(confirmPrompt)) return;
+
+    // 1. EXPLICITLY CLEAR LOCAL STATE IMMEDIATELY
+    setLogs([]);
+    setSelectedLog(null);
+    setSearchQuery('');
+    setSelectedSectionFilter('ALL');
+    setCurrentPage(1);
+
+    // 2. RESET ANY ACTIVE INTERVAL TIMERS FOR DATA FETCHING
+    resetDataFetchingTimers();
+
+    // 3. FLUSH ENGINE TRAFFIC, PROTOCOL PACKETS & BROWSER BUFFER
+    protocolSignatureEngine.resetAllTrafficData();
+    if (typeof window !== 'undefined' && typeof window.performance?.clearResourceTimings === 'function') {
+      try {
+        window.performance.clearResourceTimings();
+      } catch (e) {
+        // ignore
+      }
     }
+
+    // 4. RESTART CLEAN INTERVAL TIMER IF LIVE SYNC IS ACTIVE
+    if (isLiveSyncActive && autoRefreshIntervalSec > 0) {
+      pollingIntervalRef.current = setInterval(() => {
+        setLastSyncTime(Date.now());
+      }, autoRefreshIntervalSec * 1000);
+    }
+
+    // 5. CLEAR UI DISPLAY IMMEDIATELY WITH CONFIRMATION NOTICE
+    setResetNotice({
+      message: lang === 'ru'
+        ? 'Данные трафика и телеметрии сброшены. Экран и локальное состояние очищены.'
+        : 'Traffic & telemetry data reset. Local state and UI display cleared immediately.',
+      type: 'success'
+    });
+    setTimeout(() => setResetNotice(null), 5000);
+
+    // 6. ASYNCHRONOUSLY PURGE FIRESTORE IF REQUESTED (NON-BLOCKING)
+    if (purgeFirestore && role === 'admin') {
+      setIsDeletingAll(true);
+      getDocs(collection(db, 'telemetry'))
+        .then((snap) => {
+          if (snap.empty) return;
+          const batch = writeBatch(db);
+          snap.docs.forEach((docSnap) => batch.delete(docSnap.ref));
+          return batch.commit().then(() => {
+            logAdminAction(user, 'CLEAR_TELEMETRY', 'system', {
+              details: `Очищено ${snap.docs.length} записей телеметрии и сброшен трафик`
+            });
+          });
+        })
+        .catch((err) => {
+          console.error('Failed to purge firestore telemetry logs:', err);
+          setResetNotice({
+            message: lang === 'ru' ? 'Ошибка удаления из базы данных: ' + err.message : 'Database purge error: ' + err.message,
+            type: 'warn'
+          });
+        })
+        .finally(() => {
+          setIsDeletingAll(false);
+        });
+    }
+  };
+
+  const handleClearAllLogs = () => {
+    handleResetTrafficData(true);
   };
 
   const exportToCSV = () => {
@@ -716,9 +821,32 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
         </div>
 
         {/* Actions & Search */}
-        <div className="flex items-center gap-3 flex-wrap">
-          <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Live Sync Status & Timer Toggle */}
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-island border border-white/20 text-[11px] font-mono shadow-sm">
+            <span className={`w-2 h-2 rounded-full ${isLiveSyncActive ? 'bg-emerald-400 animate-ping' : 'bg-gray-500'}`} />
+            <span className="text-gray-300 font-bold hidden sm:inline">
+              {isLiveSyncActive ? (lang === 'ru' ? 'Live Опрос' : 'Live Sync') : (lang === 'ru' ? 'Пауза' : 'Paused')}
+            </span>
+            <button
+              onClick={() => {
+                resetDataFetchingTimers();
+                setIsLiveSyncActive(!isLiveSyncActive);
+                if (!isLiveSyncActive && autoRefreshIntervalSec > 0) {
+                  pollingIntervalRef.current = setInterval(() => {
+                    setLastSyncTime(Date.now());
+                  }, autoRefreshIntervalSec * 1000);
+                }
+              }}
+              className="px-1.5 py-0.5 rounded text-[10px] uppercase font-bold text-[#ff4d4d] hover:text-white hover:bg-[#ff4d4d]/30 transition-all cursor-pointer"
+              title={lang === 'ru' ? 'Переключить интервальный опрос телеметрии' : 'Toggle live telemetry interval polling'}
+            >
+              {isLiveSyncActive ? (lang === 'ru' ? '15с' : '15s') : 'OFF'}
+            </button>
+          </div>
+
+          <div className="relative flex-1 sm:w-56">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
             <input
               type="text"
               placeholder={lang === 'ru' ? 'Поиск по логам...' : 'Search logs...'}
@@ -727,46 +855,83 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full glass-island border border-white/20 focus:border-[#ff4d4d] text-white pl-10 pr-4 py-2.5 rounded-full text-xs sm:text-sm font-medium outline-none transition-all placeholder:text-gray-400 shadow-inner"
+              className="w-full glass-island border border-white/20 focus:border-[#ff4d4d] text-white pl-9 pr-3.5 py-2 rounded-full text-xs font-medium outline-none transition-all placeholder:text-gray-400 shadow-inner"
             />
           </div>
+
+          {/* Reset Traffic Button */}
+          <button
+            onClick={() => handleResetTrafficData(false)}
+            className="px-3.5 py-2 rounded-full glass-island hover:bg-amber-500/20 text-amber-400 hover:text-amber-300 border border-amber-500/40 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-md"
+            title={lang === 'ru' ? 'Сбросить все данные трафика, очистить интервалы и локальный экран телеметрии' : 'Reset traffic metrics, reset timers, and clear UI display immediately'}
+          >
+            <RotateCcw size={14} className="animate-spin-once" />
+            <span>{lang === 'ru' ? 'Сброс Трафика' : 'Reset Traffic'}</span>
+          </button>
 
           <button
             onClick={exportToCSV}
             disabled={filteredLogs.length === 0}
-            className="px-4 py-2.5 rounded-full glass-island hover:bg-[#ff4d4d] text-gray-200 hover:text-[#15101e] border border-white/20 hover:border-[#ff4d4d] text-xs font-bold flex items-center gap-2 transition-all active:scale-95 disabled:opacity-40 cursor-pointer shadow-lg"
+            className="px-3.5 py-2 rounded-full glass-island hover:bg-[#ff4d4d] text-gray-200 hover:text-[#15101e] border border-white/20 hover:border-[#ff4d4d] text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40 cursor-pointer shadow-md"
             title={lang === 'ru' ? 'Скачать данные в формате CSV' : 'Export data in CSV format'}
           >
-            <FileSpreadsheet size={15} />
+            <FileSpreadsheet size={14} />
             <span className="hidden sm:inline">CSV</span>
           </button>
 
           <button
             onClick={triggerPrintTelemetry}
             disabled={filteredLogs.length === 0}
-            className="px-4 py-2.5 rounded-full glass-island hover:bg-[#a855f7] text-gray-200 hover:text-white border border-white/20 hover:border-[#a855f7] text-xs font-bold flex items-center gap-2 transition-all active:scale-95 disabled:opacity-40 cursor-pointer shadow-lg"
+            className="px-3.5 py-2 rounded-full glass-island hover:bg-[#a855f7] text-gray-200 hover:text-white border border-white/20 hover:border-[#a855f7] text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40 cursor-pointer shadow-md"
             title={lang === 'ru' ? 'Распечатать отчет на принтере или сохранить в PDF' : 'Print report or save to PDF'}
           >
-            <Printer size={15} />
+            <Printer size={14} />
             <span className="hidden sm:inline">{lang === 'ru' ? 'Печать' : 'Print'}</span>
           </button>
 
           {role === 'admin' && (
             <button
-              onClick={handleClearAllLogs}
-              disabled={isDeletingAll || logs.length === 0}
-              className="px-4 py-2.5 rounded-full glass-island hover:bg-red-600 text-red-400 hover:text-white border border-red-500/40 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40 cursor-pointer shadow-lg"
-              title={lang === 'ru' ? 'Очистить все логи' : 'Purge All Logs'}
+              onClick={() => handleResetTrafficData(true)}
+              disabled={isDeletingAll}
+              className="px-3.5 py-2 rounded-full glass-island hover:bg-red-600 text-red-400 hover:text-white border border-red-500/40 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40 cursor-pointer shadow-md"
+              title={lang === 'ru' ? 'Сбросить трафик и полностью очистить базу Firestore' : 'Reset traffic and purge all Firestore logs'}
             >
               <Trash2 size={14} />
-              <span className="hidden sm:inline">{lang === 'ru' ? 'Очистить' : 'Purge'}</span>
+              <span className="hidden sm:inline">{isDeletingAll ? (lang === 'ru' ? 'Очистка...' : 'Purging...') : (lang === 'ru' ? 'Очистить БД' : 'Purge DB')}</span>
             </button>
           )}
         </div>
       </div>
 
+      {/* Instant Notification Banner for Reset Action */}
+      <AnimatePresence>
+        {resetNotice && (
+          <motion.div
+            initial={{ opacity: 0, y: -8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
+            className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-xs font-bold shadow-lg ${
+              resetNotice.type === 'success'
+                ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
+              <span>{resetNotice.message}</span>
+            </div>
+            <button
+              onClick={() => setResetNotice(null)}
+              className="p-1 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-all"
+            >
+              <X size={14} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Sub Tab Switcher */}
-      <div className="flex items-center gap-2 glass-island border border-white/20 p-1.5 rounded-full w-fit shadow-inner">
+      <div className="flex items-center gap-2 glass-island border border-white/20 p-1.5 rounded-full w-fit shadow-inner flex-wrap">
         <button
           onClick={() => setActiveTab('telemetry')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
@@ -789,9 +954,24 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
           <ShieldCheck size={16} />
           {lang === 'ru' ? 'Журнал Действий Админов' : 'Admin Audit Log'}
         </button>
+        {role === 'admin' && (
+          <button
+            onClick={() => setActiveTab('protocol_governance')}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+              activeTab === 'protocol_governance'
+                ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-[0_4px_15px_rgba(99,102,241,0.4)] font-black scale-105'
+                : 'text-gray-300 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <Layers size={16} />
+            {lang === 'ru' ? 'Управление Протоколами (Admin)' : 'Protocol Governance (Admin)'}
+          </button>
+        )}
       </div>
 
-      {activeTab === 'audit_logs' ? (
+      {activeTab === 'protocol_governance' ? (
+        <AdminProtocolGovernanceCenter lang={lang} />
+      ) : activeTab === 'audit_logs' ? (
         <AdminAuditLogs lang={lang} />
       ) : (
         <>

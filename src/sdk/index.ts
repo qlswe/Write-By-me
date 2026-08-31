@@ -1310,22 +1310,110 @@ export class AhaSDK {
           return new Date().toLocaleTimeString(lang === 'ru' ? 'ru-RU' : 'en-US');
         case 'calc':
           try {
-            let expr = args.join('').toLowerCase();
-            const allowedWords = ['sin', 'cos', 'tan', 'log', 'sqrt', 'pi', 'e', 'exp'];
+            const rawExpr = args.join(' ').trim().toLowerCase();
+            if (!rawExpr) return lang === 'ru' ? 'Введите выражение (напр. calc 2 + 2)' : 'Enter expression (e.g. calc 2 + 2)';
+            
+            // Safe mathematical expression evaluator with zero dynamic code execution (no eval, no Function)
+            const safeEvaluate = (input: string): number => {
+              let pos = 0;
+              const str = input.replace(/\s+/g, '');
 
-            expr = expr.replace(/[a-z]+/g, (match) => {
-              if (allowedWords.includes(match)) {
-                return match === 'pi' || match === 'e' ? `Math.${match.toUpperCase()}` : `Math.${match}`;
-              }
-              throw new Error('Invalid function');
-            });
-            expr = expr.replace(/\^/g, '**');
+              const parseExpression = (): number => {
+                let val = parseTerm();
+                while (pos < str.length && (str[pos] === '+' || str[pos] === '-')) {
+                  const op = str[pos++];
+                  const nextVal = parseTerm();
+                  val = op === '+' ? val + nextVal : val - nextVal;
+                }
+                return val;
+              };
 
-            // eslint-disable-next-line no-new-func
-            const result = new Function(`return ${expr}`)();
-            return `${result}`;
-          } catch (e) {
-            return lang === 'ru' ? 'Ошибка вычисления' : 'Calculation error';
+              const parseTerm = (): number => {
+                let val = parseFactor();
+                while (pos < str.length && (str[pos] === '*' || str[pos] === '/' || str[pos] === '%')) {
+                  const op = str[pos++];
+                  const nextVal = parseFactor();
+                  if (op === '*') val *= nextVal;
+                  else if (op === '/') val = nextVal === 0 ? Infinity : val / nextVal;
+                  else if (op === '%') val = val % nextVal;
+                }
+                return val;
+              };
+
+              const parseFactor = (): number => {
+                let val = parseExponent();
+                while (pos < str.length && (str[pos] === '^' || (str[pos] === '*' && str[pos + 1] === '*'))) {
+                  if (str[pos] === '^') pos++;
+                  else pos += 2;
+                  const nextVal = parseFactor(); // Exponents are right-associative
+                  val = Math.pow(val, nextVal);
+                }
+                return val;
+              };
+
+              const parseExponent = (): number => {
+                if (pos >= str.length) throw new Error('Unexpected end');
+                
+                // Unary plus/minus
+                if (str[pos] === '+') { pos++; return parseExponent(); }
+                if (str[pos] === '-') { pos++; return -parseExponent(); }
+
+                if (str[pos] === '(') {
+                  pos++;
+                  const res = parseExpression();
+                  if (str[pos] === ')') pos++;
+                  return res;
+                }
+
+                // Check for functions or constants
+                const alphaMatch = str.slice(pos).match(/^[a-z]+/);
+                if (alphaMatch) {
+                  const fnName = alphaMatch[0];
+                  pos += fnName.length;
+                  if (fnName === 'pi') return Math.PI;
+                  if (fnName === 'e') return Math.E;
+
+                  if (str[pos] === '(') {
+                    pos++;
+                    const arg = parseExpression();
+                    if (str[pos] === ')') pos++;
+                    switch (fnName) {
+                      case 'sin': return Math.sin(arg);
+                      case 'cos': return Math.cos(arg);
+                      case 'tan': return Math.tan(arg);
+                      case 'sqrt': return Math.sqrt(arg);
+                      case 'log': return Math.log(arg);
+                      case 'exp': return Math.exp(arg);
+                      case 'abs': return Math.abs(arg);
+                      case 'round': return Math.round(arg);
+                      case 'floor': return Math.floor(arg);
+                      case 'ceil': return Math.ceil(arg);
+                      default: throw new Error(`Unknown function: ${fnName}`);
+                    }
+                  }
+                  throw new Error(`Invalid syntax for: ${fnName}`);
+                }
+
+                // Numbers
+                const numMatch = str.slice(pos).match(/^[0-9]+(\.[0-9]+)?/);
+                if (numMatch) {
+                  pos += numMatch[0].length;
+                  return parseFloat(numMatch[0]);
+                }
+
+                throw new Error(`Unexpected character: ${str[pos]}`);
+              };
+
+              const result = parseExpression();
+              if (pos < str.length) throw new Error(`Extra characters at: ${str.slice(pos)}`);
+              return result;
+            };
+
+            const computed = safeEvaluate(rawExpr);
+            if (Number.isNaN(computed)) return lang === 'ru' ? 'Результат: NaN' : 'Result: NaN';
+            return `${computed}`;
+          } catch (e: any) {
+            return lang === 'ru' ? `Ошибка вычисления: ${e?.message || 'некорректный синтаксис'}` : `Calculation error: ${e?.message || 'invalid syntax'}`;
           }
         case 'userinfo':
           return `User Agent: ${navigator.userAgent}\nLanguage: ${navigator.language}\nPlatform: ${navigator.platform}`;

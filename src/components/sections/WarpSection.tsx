@@ -4,13 +4,14 @@ import {
   Sparkles, Zap, RefreshCw, Star, Shield, Trophy, Dice5, History,
   Volume2, VolumeX, Flame, Award, HelpCircle, CheckCircle2,
   ChevronRight, Lock, Gift, Key, BookOpen, MessageSquare, Palette,
-  Info, AlertCircle, ArrowRight, Eye, Play
+  Info, AlertCircle, ArrowRight, Eye, Play, Calculator, Database
 } from 'lucide-react';
 import { Language, translations } from '../../data/translations';
 import { safeStorage } from '../../utils/securityStorage';
 import { soundEngine } from '../../utils/audioSynth';
 import { turboEngine } from '../../utils/turboEngine';
 import { gamificationEngine } from '../../utils/gamification';
+import { WarpQueryCacheView } from '../warp/WarpQueryCacheView';
 
 interface WarpSectionProps {
   lang: Language;
@@ -476,7 +477,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
     return DEFAULT_QUESTS;
   });
 
-  const [activeTab, setActiveTab] = useState<'warp' | 'quests' | 'relic' | 'history'>('warp');
+  const [activeTab, setActiveTab] = useState<'warp' | 'quests' | 'relic' | 'history' | 'cache'>('warp');
   const [isWarping, setIsWarping] = useState(false);
   const [warpAnimationType, setWarpAnimationType] = useState<'3star' | '4star' | '5star'>('3star');
   const [currentPulls, setCurrentPulls] = useState<WarpItem[]>([]);
@@ -773,17 +774,17 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       {/* 1. Header Banner & Currency Bar */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-r from-[#1b1228] via-[#241738] to-[#160f22] border-2 border-[#ff4d4d]/30 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-5">
+      <div className="p-6 sm:p-7 rounded-3xl glass-panel border border-white/15 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-5 backdrop-blur-2xl">
         <div className="relative z-10">
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="px-3 py-0.5 rounded-full bg-[#ff4d4d]/20 border border-[#ff4d4d]/50 text-[#ff4d4d] text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
+            <span className="px-3 py-0.5 rounded-full bg-red-500/20 border border-red-500/40 text-[#e04343] text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
               <Sparkles size={13} />
               ASTRAL WARP MATRIX v6.0
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-yellow-500/15 border border-yellow-500/30 text-yellow-400 font-mono text-xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs font-bold shadow-sm">
               5★ Pity: {pity5}/90
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 font-mono text-xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 font-mono text-xs font-bold shadow-sm">
               4★ Pity: {pity4}/10
             </span>
           </div>
@@ -802,7 +803,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
         {/* Currency & Actions Area */}
         <div className="flex flex-wrap items-center gap-3 relative z-10">
           {/* Stellar Jades Balance Badge */}
-          <div className="px-4 py-2.5 bg-black/60 border border-[#3d2b4f] rounded-2xl flex items-center gap-3 shadow-inner backdrop-blur-md">
+          <div className="px-4 py-2.5 glass-panel border border-white/15 rounded-2xl flex items-center gap-3 shadow-inner">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-400 via-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-md text-sm font-black">
               ✦
             </div>
@@ -825,7 +826,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
             className={`px-4 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all active:scale-95 cursor-pointer shadow-lg relative ${
               readyQuestsCount > 0
                 ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black shadow-orange-500/30'
-                : 'bg-[#251c35] hover:bg-[#342749] text-gray-200 border border-[#ff4d4d]/40'
+                : 'glass-pill hover:bg-white/20 text-gray-200 border border-white/15'
             }`}
           >
             <Gift size={16} className={readyQuestsCount > 0 ? 'animate-bounce' : ''} />
@@ -837,10 +838,27 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
             )}
           </button>
 
+          {/* Quick Query Cache Button */}
+          <button
+            onClick={() => {
+              soundEngine.playClick();
+              setActiveTab('cache');
+            }}
+            className={`px-4 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 transition-all active:scale-95 cursor-pointer shadow-lg ${
+              activeTab === 'cache'
+                ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white'
+                : 'glass-pill hover:bg-white/20 text-cyan-300 border border-cyan-500/30'
+            }`}
+            title="Кэш Запросов & Матрица"
+          >
+            <Calculator size={16} />
+            <span>{lang === 'ru' ? 'Кэш Запросов' : 'Query Cache'}</span>
+          </button>
+
           {/* Sound Toggle */}
           <button
             onClick={toggleSound}
-            className="p-3 bg-black/40 hover:bg-[#251c35] border border-[#3d2b4f] rounded-2xl text-gray-300 hover:text-white transition-all cursor-pointer shadow"
+            className="p-3 glass-pill hover:bg-white/20 border border-white/15 rounded-2xl text-gray-300 hover:text-white transition-all cursor-pointer shadow-sm"
             title={soundMuted ? "Включить звук" : "Выключить звук"}
           >
             {soundMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
@@ -848,18 +866,18 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
         </div>
 
         {/* Ambient background aura */}
-        <div className="absolute -right-16 -bottom-16 w-80 h-80 bg-[#ff4d4d]/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute left-1/3 -top-20 w-64 h-64 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -right-16 -bottom-16 w-80 h-80 bg-red-500/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute left-1/3 -top-20 w-64 h-64 bg-purple-600/15 rounded-full blur-3xl pointer-events-none" />
       </div>
 
       {/* 2. Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#3d2b4f] pb-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
         <button
           onClick={() => { setActiveTab('warp'); soundEngine.playClick(); }}
           className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'warp'
-              ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/25'
-              : 'bg-[#1f172e] text-gray-400 hover:text-white border border-[#3d2b4f]'
+              ? 'bg-gradient-to-r from-red-600 to-[#e04343] text-white shadow-md shadow-red-600/30 font-black'
+              : 'glass-pill text-gray-300 hover:text-white border border-white/10'
           }`}
         >
           <Sparkles size={16} />
@@ -870,8 +888,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
           onClick={() => { setActiveTab('quests'); soundEngine.playClick(); }}
           className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 cursor-pointer relative ${
             activeTab === 'quests'
-              ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/25'
-              : 'bg-[#1f172e] text-gray-400 hover:text-white border border-[#3d2b4f]'
+              ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-black shadow-md shadow-amber-500/30 font-black'
+              : 'glass-pill text-gray-300 hover:text-white border border-white/10'
           }`}
         >
           <Trophy size={16} />
@@ -887,8 +905,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
           onClick={() => { setActiveTab('relic'); soundEngine.playClick(); }}
           className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'relic'
-              ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/25'
-              : 'bg-[#1f172e] text-gray-400 hover:text-white border border-[#3d2b4f]'
+              ? 'bg-gradient-to-r from-red-600 to-[#e04343] text-white shadow-md shadow-red-600/30 font-black'
+              : 'glass-pill text-gray-300 hover:text-white border border-white/10'
           }`}
         >
           <Dice5 size={16} />
@@ -899,12 +917,24 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
           onClick={() => { setActiveTab('history'); soundEngine.playClick(); }}
           className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'history'
-              ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/25'
-              : 'bg-[#1f172e] text-gray-400 hover:text-white border border-[#3d2b4f]'
+              ? 'bg-gradient-to-r from-red-600 to-[#e04343] text-white shadow-md shadow-red-600/30 font-black'
+              : 'glass-pill text-gray-300 hover:text-white border border-white/10'
           }`}
         >
           <History size={16} />
           {lang === 'ru' ? 'История & Гарант' : 'History & Pity'}
+        </button>
+
+        <button
+          onClick={() => { setActiveTab('cache'); soundEngine.playClick(); }}
+          className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'cache'
+              ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-md shadow-cyan-500/30 font-black'
+              : 'glass-pill text-gray-300 hover:text-white border border-white/10'
+          }`}
+        >
+          <Calculator size={16} />
+          <span>{lang === 'ru' ? 'Кэш Запросов & Матрица' : 'Query Cache & Matrix'}</span>
         </button>
       </div>
 
@@ -912,15 +942,15 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
       {activeTab === 'warp' && (
         <div className="space-y-6">
           {/* Main Visual Banner Card */}
-          <div className="relative rounded-3xl overflow-hidden border-2 border-[#ff4d4d]/40 bg-gradient-to-b from-[#1e132c] via-[#140d20] to-[#0d0715] p-6 sm:p-8 shadow-2xl min-h-[440px] flex flex-col justify-between">
+          <div className="relative rounded-3xl overflow-hidden border border-white/15 glass-panel p-6 sm:p-8 shadow-2xl min-h-[440px] flex flex-col justify-between backdrop-blur-2xl">
             {/* Top Info */}
             <div className="flex flex-wrap items-start justify-between gap-4 relative z-10">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 bg-gradient-to-r from-[#ff4d4d] to-[#ff2e63] text-white text-[10px] font-black uppercase tracking-widest rounded-lg shadow-md">
+                  <span className="px-3 py-1 bg-gradient-to-r from-red-600 to-[#e04343] text-white text-[10px] font-black uppercase tracking-widest rounded-lg shadow-md">
                     EVENT WARP: ELATION SPECTACLE
                   </span>
-                  <span className="px-2.5 py-0.5 bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 rounded-md text-[10px] font-bold font-mono">
+                  <span className="px-2.5 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-md text-[10px] font-bold font-mono shadow-sm">
                     RATE UP 50%
                   </span>
                 </div>
@@ -936,16 +966,16 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
               </div>
 
               {/* Guarantees Pity Box */}
-              <div className="p-4 bg-black/60 border border-[#3d2b4f] rounded-2xl backdrop-blur-md text-right shadow-inner min-w-[180px]">
+              <div className="p-4 glass-panel border border-white/15 rounded-2xl backdrop-blur-md text-right shadow-inner min-w-[180px]">
                 <div className="text-[10px] text-gray-400 uppercase font-extrabold tracking-wider">
                   {lang === 'ru' ? 'До 5★ Гаранта' : '5★ Pity Counter'}
                 </div>
-                <div className="text-2xl font-black text-yellow-400 font-mono mt-0.5">
-                  {pity5} <span className="text-sm text-gray-500 font-normal">/ 90</span>
+                <div className="text-2xl font-black text-amber-400 font-mono mt-0.5">
+                  {pity5} <span className="text-sm text-gray-400 font-normal">/ 90</span>
                 </div>
                 <div className="text-[11px] text-gray-300 mt-1 flex items-center justify-end gap-1">
                   <span>4★ Гарант:</span>
-                  <span className="text-purple-400 font-bold font-mono">{pity4}/10</span>
+                  <span className="text-purple-300 font-bold font-mono">{pity4}/10</span>
                 </div>
               </div>
             </div>
@@ -954,7 +984,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
             <div className="my-6 relative z-10">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Star size={12} className="text-yellow-400" />
+                  <Star size={12} className="text-amber-400" />
                   {lang === 'ru' ? 'Персонажи баннера (нажмите для досье):' : 'Banner Lineup (click for lore):'}
                 </span>
                 <span className="text-[11px] text-gray-400 italic">
@@ -970,40 +1000,40 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                       soundEngine.playClick();
                       setSelectedCharDetail(char);
                     }}
-                    className="p-3.5 rounded-2xl bg-[#170f24]/90 border-2 border-yellow-500/30 hover:border-yellow-400 transition-all flex flex-col items-center text-center shadow-lg group hover:scale-[1.03] cursor-pointer relative overflow-hidden"
+                    className="p-3.5 rounded-2xl glass-panel border border-amber-500/30 hover:border-amber-400 transition-all flex flex-col items-center text-center shadow-lg group hover:scale-[1.03] cursor-pointer relative overflow-hidden"
                   >
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl mb-2 bg-gradient-to-tr from-yellow-500/20 to-amber-500/10 border border-yellow-500/40 shadow-inner group-hover:scale-110 transition-transform">
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl mb-2 bg-gradient-to-tr from-amber-500/20 to-yellow-500/10 border border-amber-500/40 shadow-inner group-hover:scale-110 transition-transform">
                       {char.iconSymbol}
                     </div>
 
-                    <div className="text-xs font-black text-white leading-tight line-clamp-1 group-hover:text-yellow-300 transition-colors">
+                    <div className="text-xs font-black text-white leading-tight line-clamp-1 group-hover:text-amber-300 transition-colors">
                       {char.name[lang] || char.name.en}
                     </div>
 
-                    <div className="flex items-center gap-0.5 mt-1 text-yellow-400">
+                    <div className="flex items-center gap-0.5 mt-1 text-amber-400">
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star key={i} size={10} fill="currentColor" />
                       ))}
                     </div>
 
                     <div className="flex items-center gap-1.5 mt-1.5">
-                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-black/50 text-cyan-300 font-bold">
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-black/50 text-cyan-300 font-bold border border-white/10">
                         {char.element}
                       </span>
-                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-black/50 text-purple-300 font-bold">
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-black/50 text-purple-300 font-bold border border-white/10">
                         {char.path}
                       </span>
                     </div>
 
                     {/* Foil shine bar */}
-                    <div className="absolute -top-12 -right-12 w-24 h-24 bg-yellow-400/10 rounded-full blur-xl group-hover:bg-yellow-400/20 transition-all pointer-events-none" />
+                    <div className="absolute -top-12 -right-12 w-24 h-24 bg-amber-400/10 rounded-full blur-xl group-hover:bg-amber-400/20 transition-all pointer-events-none" />
                   </button>
                 ))}
               </div>
             </div>
 
             {/* Pull Buttons & Warning */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 relative z-10 pt-5 border-t border-[#3d2b4f]/70">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 relative z-10 pt-5 border-t border-white/10">
               <div className="text-xs text-gray-400 flex items-center gap-2">
                 <Info size={14} className="text-cyan-400" />
                 <span>
@@ -1017,10 +1047,10 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                 <button
                   onClick={() => doWarp(1)}
                   disabled={isWarping}
-                  className="flex-1 sm:flex-initial px-6 py-3.5 rounded-2xl bg-[#251c35] hover:bg-[#342749] border border-[#ff4d4d]/40 text-white font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2.5 transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-lg"
+                  className="flex-1 sm:flex-initial px-6 py-3.5 rounded-2xl glass-pill hover:bg-white/20 border border-white/20 text-white font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2.5 transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-lg"
                 >
                   <span>{lang === 'ru' ? '1 Варп' : '1 Warp'}</span>
-                  <span className="px-2 py-0.5 rounded-lg bg-black/50 text-cyan-300 font-mono text-xs font-bold">
+                  <span className="px-2 py-0.5 rounded-lg bg-black/50 text-cyan-300 font-mono text-xs font-bold border border-white/10">
                     160 ✦
                   </span>
                 </button>
@@ -1028,11 +1058,11 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                 <button
                   onClick={() => doWarp(10)}
                   disabled={isWarping}
-                  className="flex-1 sm:flex-initial px-8 py-3.5 rounded-2xl bg-gradient-to-r from-[#ff4d4d] via-[#ff2e63] to-[#e11d48] hover:from-[#ff6666] hover:to-[#ff4777] text-white font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2.5 transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-xl shadow-[#ff4d4d]/30"
+                  className="flex-1 sm:flex-initial px-8 py-3.5 rounded-2xl bg-gradient-to-r from-red-600 via-[#e04343] to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2.5 transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-xl shadow-red-600/30"
                 >
                   <Sparkles size={18} />
                   <span>{lang === 'ru' ? '10 Варпов' : '10 Warps'}</span>
-                  <span className="px-2.5 py-0.5 rounded-lg bg-black/60 text-cyan-200 font-mono text-xs font-black">
+                  <span className="px-2.5 py-0.5 rounded-lg bg-black/60 text-cyan-200 font-mono text-xs font-black border border-white/10">
                     1600 ✦
                   </span>
                 </button>
@@ -1046,10 +1076,10 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
       {activeTab === 'quests' && (
         <div className="space-y-6">
           {/* Quests Overview Header */}
-          <div className="p-6 rounded-3xl bg-gradient-to-r from-[#1e132c] to-[#120a1c] border-2 border-amber-500/40 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="p-6 rounded-3xl glass-panel border border-white/15 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4 backdrop-blur-2xl">
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-3 py-1 bg-amber-500 text-black text-[10px] font-black uppercase tracking-widest rounded-lg">
+                <span className="px-3 py-1 bg-gradient-to-r from-amber-500 to-amber-600 text-black text-[10px] font-black uppercase tracking-widest rounded-lg shadow-sm">
                   QUEST BOARD
                 </span>
                 <span className="text-xs text-amber-300 font-bold">
@@ -1066,12 +1096,12 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
               </p>
             </div>
 
-            <div className="px-5 py-3 bg-black/50 border border-amber-500/40 rounded-2xl text-center">
+            <div className="px-5 py-3 glass-pill border border-amber-500/40 rounded-2xl text-center">
               <div className="text-[10px] text-gray-400 font-bold uppercase">
                 {lang === 'ru' ? 'Готово к получению' : 'Ready to Claim'}
               </div>
               <div className="text-2xl font-black text-amber-400 font-mono">
-                {readyQuestsCount} <span className="text-xs text-gray-500">/ {quests.length}</span>
+                {readyQuestsCount} <span className="text-xs text-gray-400">/ {quests.length}</span>
               </div>
             </div>
           </div>
@@ -1085,12 +1115,12 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
               return (
                 <div
                   key={quest.id}
-                  className={`p-5 rounded-2xl border-2 transition-all flex flex-col justify-between gap-4 ${
+                  className={`p-5 rounded-2xl border transition-all flex flex-col justify-between gap-4 backdrop-blur-xl ${
                     isDone
-                      ? 'bg-[#15101e]/60 border-[#3d2b4f] opacity-75'
+                      ? 'glass-panel border-white/10 opacity-70'
                       : isReady
-                      ? 'bg-gradient-to-r from-[#2a1b38] to-[#1d122b] border-amber-400 shadow-lg shadow-amber-500/10'
-                      : 'bg-[#1f172e] border-[#3d2b4f]'
+                      ? 'glass-panel border-amber-400/60 shadow-lg shadow-amber-500/10'
+                      : 'glass-panel border-white/15'
                   }`}
                 >
                   <div>
@@ -1098,10 +1128,10 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                       <div className="flex items-center gap-3">
                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                           isDone
-                            ? 'bg-emerald-500/20 text-emerald-400'
+                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                             : isReady
                             ? 'bg-amber-500 text-black shadow-md'
-                            : 'bg-[#251c35] text-gray-300'
+                            : 'glass-pill text-gray-200 border border-white/15'
                         }`}>
                           {quest.icon === 'BookOpen' && <BookOpen size={20} />}
                           {quest.icon === 'Zap' && <Zap size={20} />}
@@ -1121,7 +1151,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                       </div>
 
                       {/* Reward Badge */}
-                      <div className="px-2.5 py-1 bg-cyan-950/60 border border-cyan-500/40 rounded-xl text-cyan-300 font-mono text-xs font-black flex items-center gap-1">
+                      <div className="px-2.5 py-1 bg-cyan-950/60 border border-cyan-500/40 rounded-xl text-cyan-300 font-mono text-xs font-black flex items-center gap-1 shadow-sm">
                         <span>+{quest.reward}</span>
                         <span className="text-cyan-400">✦</span>
                       </div>
@@ -1132,7 +1162,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                     </p>
 
                     {/* Progress Bar */}
-                    <div className="mt-3 w-full bg-black/40 h-2 rounded-full overflow-hidden border border-[#3d2b4f]/40">
+                    <div className="mt-3 w-full bg-black/40 h-2 rounded-full overflow-hidden border border-white/10">
                       <div
                         className={`h-full transition-all duration-500 ${
                           isDone
@@ -1147,7 +1177,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                   </div>
 
                   {/* Actions Area */}
-                  <div className="flex items-center justify-between pt-2 border-t border-[#3d2b4f]/40">
+                  <div className="flex items-center justify-between pt-2 border-t border-white/10">
                     <span className="text-[11px] text-gray-400 font-mono">
                       {isDone
                         ? '✅ ' + (lang === 'ru' ? 'Награда получена' : 'Reward Claimed')
@@ -1180,7 +1210,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                                 detail: lang === 'ru' ? '📚 Теории изучены! Заберите награду!' : '📚 Theories studied! Claim reward!'
                               }));
                             }}
-                            className="px-3.5 py-1.5 bg-[#251c35] hover:bg-[#342749] text-gray-200 text-xs font-bold rounded-xl border border-[#3d2b4f] transition-all cursor-pointer"
+                            className="px-3.5 py-1.5 glass-pill hover:bg-white/20 text-gray-200 text-xs font-bold rounded-xl border border-white/15 transition-all cursor-pointer shadow-sm"
                           >
                             {lang === 'ru' ? 'Изучить сейчас' : 'Study Now'}
                           </button>
@@ -1191,9 +1221,9 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                               turboEngine.toggleTurbo();
                               updateQuestProgress('q_turbo', 1);
                             }}
-                            className="px-3.5 py-1.5 bg-[#251c35] hover:bg-[#342749] text-gray-200 text-xs font-bold rounded-xl border border-[#3d2b4f] transition-all cursor-pointer flex items-center gap-1"
+                            className="px-3.5 py-1.5 glass-pill hover:bg-white/20 text-gray-200 text-xs font-bold rounded-xl border border-white/15 transition-all cursor-pointer flex items-center gap-1 shadow-sm"
                           >
-                            <Zap size={12} className="text-yellow-400" />
+                            <Zap size={12} className="text-amber-400" />
                             {lang === 'ru' ? 'Включить Turbo' : 'Toggle Turbo'}
                           </button>
                         )}
@@ -1203,7 +1233,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                               setActiveTab('relic');
                               soundEngine.playClick();
                             }}
-                            className="px-3.5 py-1.5 bg-[#251c35] hover:bg-[#342749] text-gray-200 text-xs font-bold rounded-xl border border-[#3d2b4f] transition-all cursor-pointer"
+                            className="px-3.5 py-1.5 glass-pill hover:bg-white/20 text-gray-200 text-xs font-bold rounded-xl border border-white/15 transition-all cursor-pointer shadow-sm"
                           >
                             {lang === 'ru' ? 'В Оракул' : 'Go to Oracle'}
                           </button>
@@ -1214,7 +1244,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                               setActiveTab('warp');
                               soundEngine.playClick();
                             }}
-                            className="px-3.5 py-1.5 bg-[#251c35] hover:bg-[#342749] text-gray-200 text-xs font-bold rounded-xl border border-[#3d2b4f] transition-all cursor-pointer"
+                            className="px-3.5 py-1.5 glass-pill hover:bg-white/20 text-gray-200 text-xs font-bold rounded-xl border border-white/15 transition-all cursor-pointer shadow-sm"
                           >
                             {lang === 'ru' ? 'К баннеру' : 'To Banner'}
                           </button>
@@ -1230,8 +1260,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
           {/* Interactive Mini-Games for Quests */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
             {/* 1. Riddle of Aha Mini-game */}
-            <div className="p-6 rounded-3xl bg-[#1f172e] border-2 border-purple-500/30 shadow-xl space-y-4">
-              <div className="flex items-center gap-2 text-purple-400 font-black text-sm uppercase tracking-wider">
+            <div className="p-6 rounded-3xl glass-panel border border-purple-500/30 shadow-xl space-y-4 backdrop-blur-2xl">
+              <div className="flex items-center gap-2 text-purple-300 font-black text-sm uppercase tracking-wider">
                 <HelpCircle size={18} />
                 <span>{lang === 'ru' ? 'Космическая Загадка Недотёпы' : 'The Fool’s Cosmic Riddle'}</span>
               </div>
@@ -1254,7 +1284,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                         ? opt.idx === 1
                           ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
                           : 'bg-red-500/20 border-red-500 text-red-300'
-                        : 'bg-[#15101e] hover:bg-[#251c35] border-[#3d2b4f] text-gray-300'
+                        : 'glass-pill hover:bg-white/20 border-white/10 text-gray-200'
                     }`}
                   >
                     {opt.text}
@@ -1271,8 +1301,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
             </div>
 
             {/* 2. Cosmic Cipher Decoder */}
-            <div className="p-6 rounded-3xl bg-[#1f172e] border-2 border-cyan-500/30 shadow-xl space-y-4">
-              <div className="flex items-center gap-2 text-cyan-400 font-black text-sm uppercase tracking-wider">
+            <div className="p-6 rounded-3xl glass-panel border border-cyan-500/30 shadow-xl space-y-4 backdrop-blur-2xl">
+              <div className="flex items-center gap-2 text-cyan-300 font-black text-sm uppercase tracking-wider">
                 <Key size={18} />
                 <span>{lang === 'ru' ? 'Декодер Промокодов Недотёп' : 'Fool’s Cipher Decoder'}</span>
               </div>
@@ -1290,7 +1320,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                     value={inputCode}
                     onChange={(e) => setInputCode(e.target.value)}
                     placeholder="ELATION6"
-                    className="flex-1 px-4 py-2.5 rounded-xl bg-[#15101e] border border-[#3d2b4f] text-white text-xs font-mono tracking-widest uppercase focus:outline-none focus:border-cyan-400 transition-colors"
+                    className="flex-1 px-4 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white text-xs font-mono tracking-widest uppercase focus:outline-none focus:border-cyan-400 transition-colors shadow-inner"
                   />
                   <button
                     type="submit"
@@ -1322,7 +1352,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
       {activeTab === 'relic' && (
         <div className="space-y-6">
           {/* Relic Chooser */}
-          <div className="p-4 rounded-2xl bg-[#1f172e] border border-[#3d2b4f] flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl glass-panel border border-white/15 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-bold text-gray-300 uppercase tracking-wider">
               {lang === 'ru' ? 'Выберите слот реликвии:' : 'Select Relic Slot:'}
             </span>
@@ -1343,8 +1373,8 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                   }}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     relic.type === slot.id
-                      ? 'bg-[#ff4d4d] text-[#15101e] shadow-md'
-                      : 'bg-[#15101e] text-gray-400 hover:text-white border border-[#3d2b4f]'
+                      ? 'bg-gradient-to-r from-red-600 to-[#e04343] text-white shadow-md font-black'
+                      : 'glass-pill text-gray-300 hover:text-white border border-white/10'
                   }`}
                 >
                   {slot.label}
@@ -1356,18 +1386,18 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
           {/* Relic Card & Enhancement Simulator */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Relic Card */}
-            <div className="md:col-span-2 p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-[#251c35] to-[#15101e] border-2 border-yellow-500/40 shadow-2xl relative">
+            <div className="md:col-span-2 p-6 sm:p-8 rounded-3xl glass-panel border border-amber-500/30 shadow-2xl relative backdrop-blur-2xl">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-md bg-yellow-500/20 text-yellow-400 border border-yellow-500/40 text-[10px] font-black uppercase">
+                    <span className="px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black uppercase shadow-sm">
                       5★ LEGENDARY RELIC
                     </span>
-                    <span className="text-yellow-400 font-bold font-mono text-sm">+{relic.level}</span>
+                    <span className="text-amber-400 font-bold font-mono text-sm">+{relic.level}</span>
                   </div>
                   <h3 className="text-xl sm:text-2xl font-black text-white mt-1.5">{relic.name}</h3>
                 </div>
-                <div className="flex gap-0.5 text-yellow-400">
+                <div className="flex gap-0.5 text-amber-400">
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Star key={i} size={14} fill="currentColor" />
                   ))}
@@ -1375,9 +1405,9 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
               </div>
 
               {/* Main Stat */}
-              <div className="my-6 p-4 rounded-2xl bg-black/40 border border-[#3d2b4f] flex items-center justify-between shadow-inner">
+              <div className="my-6 p-4 rounded-2xl glass-pill border border-white/15 flex items-center justify-between shadow-inner">
                 <div className="text-xs uppercase text-gray-400 font-bold">{relic.mainStat.name}</div>
-                <div className="text-2xl font-black text-yellow-400 font-mono">{relic.mainStat.value}</div>
+                <div className="text-2xl font-black text-amber-400 font-mono">{relic.mainStat.value}</div>
               </div>
 
               {/* Sub-stats List */}
@@ -1390,19 +1420,19 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                     key={idx}
                     className={`p-3.5 rounded-xl border flex items-center justify-between transition-all ${
                       sub.rolls > 0
-                        ? 'bg-[#ff4d4d]/10 border-[#ff4d4d]/40 text-white'
-                        : 'bg-[#15101e]/60 border-[#3d2b4f] text-gray-300'
+                        ? 'bg-red-500/15 border-red-500/40 text-white shadow-sm'
+                        : 'glass-pill border-white/10 text-gray-300'
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-sm">{sub.name}</span>
                       {sub.rolls > 0 && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#ff4d4d] text-[#15101e] text-[10px] font-black">
+                        <span className="px-2 py-0.5 rounded-full bg-[#e04343] text-white text-[10px] font-black shadow-sm">
                           +{sub.rolls} {lang === 'ru' ? 'ролл' : 'roll'}
                         </span>
                       )}
                     </div>
-                    <div className={`font-mono text-base font-black ${sub.isCrit ? 'text-yellow-400' : 'text-cyan-400'}`}>
+                    <div className={`font-mono text-base font-black ${sub.isCrit ? 'text-amber-400' : 'text-cyan-400'}`}>
                       +{sub.value}{sub.unit}
                     </div>
                   </div>
@@ -1414,7 +1444,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                 <button
                   onClick={() => handleUpgradeRelic(Math.min(15, relic.level + 3))}
                   disabled={relic.level >= 15}
-                  className="flex-1 px-4 py-3 bg-[#251c35] hover:bg-[#342749] border border-[#ff4d4d]/40 text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow"
+                  className="flex-1 px-4 py-3 glass-pill hover:bg-white/20 border border-white/15 text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-sm"
                 >
                   +3 {lang === 'ru' ? 'Уровня' : 'Levels'}
                 </button>
@@ -1422,7 +1452,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                 <button
                   onClick={() => handleUpgradeRelic(15)}
                   disabled={relic.level >= 15}
-                  className="flex-1 px-6 py-3 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-black font-black text-xs uppercase tracking-wider rounded-xl transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-lg"
+                  className="flex-1 px-6 py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black text-xs uppercase tracking-wider rounded-xl transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-lg"
                 >
                   ✨ {lang === 'ru' ? 'Сразу до +15' : 'Instant +15'}
                 </button>
@@ -1433,7 +1463,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                     setRelic(generateNewRelic(relic.type));
                     setOracleComment(lang === 'ru' ? '🎭 Новая заготовка получена! Ролль заново!' : '🎭 New relic generated! Roll again!');
                   }}
-                  className="px-4 py-3 bg-black/40 hover:bg-black/60 border border-[#3d2b4f] text-gray-300 hover:text-white font-black text-xs uppercase rounded-xl transition-all cursor-pointer"
+                  className="px-4 py-3 glass-pill hover:bg-white/20 border border-white/15 text-gray-300 hover:text-white font-black text-xs uppercase rounded-xl transition-all cursor-pointer shadow-sm"
                   title="Generate Fresh Base Relic"
                 >
                   <RefreshCw size={14} />
@@ -1442,22 +1472,22 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
             </div>
 
             {/* Aha Oracle Reaction Panel */}
-            <div className="p-6 rounded-3xl bg-[#1f172e] border border-[#ff4d4d]/30 shadow-xl flex flex-col justify-between">
+            <div className="p-6 rounded-3xl glass-panel border border-red-500/30 shadow-xl flex flex-col justify-between backdrop-blur-2xl">
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <div className="w-8 h-8 rounded-full bg-[#ff4d4d]/20 text-[#ff4d4d] flex items-center justify-center text-lg">
+                  <div className="w-8 h-8 rounded-full bg-red-500/20 text-[#e04343] flex items-center justify-center text-lg border border-red-500/30 shadow-sm">
                     🎭
                   </div>
                   <h4 className="font-black text-white text-base">
                     {lang === 'ru' ? 'Комментарий Ахи' : 'Aha’s Commentary'}
                   </h4>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#15101e] border border-[#3d2b4f] text-gray-200 text-xs sm:text-sm leading-relaxed italic">
+                <div className="p-4 rounded-2xl glass-panel border border-white/10 text-gray-200 text-xs sm:text-sm leading-relaxed italic">
                   {oracleComment}
                 </div>
               </div>
 
-              <div className="mt-6 p-4 rounded-2xl bg-black/30 border border-[#3d2b4f]/60 text-[11px] text-gray-400 space-y-1">
+              <div className="mt-6 p-4 rounded-2xl glass-panel border border-white/10 text-[11px] text-gray-400 space-y-1">
                 <div className="font-bold text-gray-300 mb-1">
                   💡 {lang === 'ru' ? 'Шансы на роллы:' : 'Sub-stat Roll Chances:'}
                 </div>
@@ -1474,31 +1504,60 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
       {activeTab === 'history' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-5 rounded-2xl bg-[#1f172e] border border-[#3d2b4f]">
+            <div className="p-5 rounded-2xl glass-panel border border-white/15">
               <div className="text-xs text-gray-400 font-bold uppercase">Всего круток / Total Warps</div>
               <div className="text-3xl font-black text-white font-mono mt-1">{totalWarps}</div>
             </div>
-            <div className="p-5 rounded-2xl bg-[#1f172e] border border-[#3d2b4f]">
+            <div className="p-5 rounded-2xl glass-panel border border-white/15">
               <div className="text-xs text-gray-400 font-bold uppercase">5★ Выбито / 5★ Won</div>
-              <div className="text-3xl font-black text-yellow-400 font-mono mt-1">
+              <div className="text-3xl font-black text-amber-400 font-mono mt-1">
                 {warpHistory.filter(w => w.rarity === 5).length}
               </div>
             </div>
-            <div className="p-5 rounded-2xl bg-[#1f172e] border border-[#3d2b4f]">
+            <div className="p-5 rounded-2xl glass-panel border border-white/15">
               <div className="text-xs text-gray-400 font-bold uppercase">Гарант 5★ / Next Pity</div>
               <div className="text-3xl font-black text-emerald-400 font-mono mt-1">{90 - pity5}</div>
             </div>
           </div>
 
+          {/* Query Cache Quick Access Banner */}
+          <div className="p-4 rounded-2xl glass-panel border border-cyan-500/30 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                <Calculator size={20} />
+              </div>
+              <div>
+                <h5 className="text-sm font-bold text-white">
+                  {lang === 'ru' ? 'Кэш Запросов & Калькулятор Варпа в Local Storage' : 'Warp Query Cache & Calculation Matrix'}
+                </h5>
+                <p className="text-xs text-gray-300">
+                  {lang === 'ru'
+                    ? 'Мгновенный отзыв сохраненных расчётов гаранта, вероятностей и симуляций (0ms).'
+                    : 'Instantly recall saved pity computations, probabilities, and batch simulations.'}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                soundEngine.playClick();
+                setActiveTab('cache');
+              }}
+              className="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-black font-black text-xs uppercase tracking-wider rounded-xl transition-all active:scale-95 cursor-pointer flex items-center gap-1.5"
+            >
+              <span>{lang === 'ru' ? 'Открыть Кэш Запросов' : 'Open Query Cache'}</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+
           {/* History List */}
-          <div className="p-6 rounded-2xl bg-[#1f172e] border border-[#3d2b4f] space-y-3">
+          <div className="p-6 rounded-2xl glass-panel border border-white/15 space-y-3">
             <h4 className="font-black text-white text-base mb-4 flex items-center gap-2">
-              <History size={18} className="text-[#ff4d4d]" />
+              <History size={18} className="text-[#e04343]" />
               {lang === 'ru' ? 'Журнал выпадений персонажей и конусов:' : 'Recent Warp Drops Journal:'}
             </h4>
 
             {warpHistory.length === 0 ? (
-              <div className="text-center py-8 text-gray-500 text-sm">
+              <div className="text-center py-8 text-gray-400 text-sm">
                 {lang === 'ru' ? 'Пока нет истории круток. Сделайте свой первый варп!' : 'No warp history yet. Make your first pull!'}
               </div>
             ) : (
@@ -1508,10 +1567,10 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                     key={idx}
                     className={`p-3.5 rounded-xl border flex items-center justify-between text-xs sm:text-sm ${
                       item.rarity === 5
-                        ? 'bg-yellow-500/10 border-yellow-500/40 text-yellow-300 font-bold'
+                        ? 'bg-amber-500/15 border-amber-500/40 text-amber-300 font-bold'
                         : item.rarity === 4
-                        ? 'bg-purple-500/10 border-purple-500/40 text-purple-300'
-                        : 'bg-[#15101e]/60 border-[#3d2b4f] text-gray-400'
+                        ? 'bg-purple-500/15 border-purple-500/40 text-purple-300'
+                        : 'glass-pill border-white/10 text-gray-300'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -1519,7 +1578,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                       <span className="text-lg">{item.iconSymbol}</span>
                       <span>{item.name[lang] || item.name.en}</span>
                     </div>
-                    <div className="flex items-center gap-1 font-mono text-xs text-yellow-400">
+                    <div className="flex items-center gap-1 font-mono text-xs text-amber-400">
                       {Array.from({ length: item.rarity }).map((_, i) => (
                         <Star key={i} size={11} fill="currentColor" />
                       ))}
@@ -1532,24 +1591,33 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
         </div>
       )}
 
+      {/* TAB 5: WARP AHI QUERY MATRIX & LOCAL STORAGE CACHE */}
+      {activeTab === 'cache' && (
+        <WarpQueryCacheView
+          lang={lang}
+          currentJades={jades}
+          currentPity5={pity5}
+        />
+      )}
+
       {/* CHARACTER DETAIL MODAL */}
       <AnimatePresence>
         {selectedCharDetail && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xl flex items-center justify-center p-4">
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="w-full max-w-2xl bg-[#1c1228] border-2 border-yellow-500/50 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden"
+              className="w-full max-w-2xl glass-panel border border-amber-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-2xl"
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-16 h-16 rounded-2xl bg-yellow-500/20 border border-yellow-500/40 flex items-center justify-center text-4xl shadow-inner">
+                  <div className="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-4xl shadow-inner">
                     {selectedCharDetail.iconSymbol}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded bg-yellow-500/20 text-yellow-400 text-[10px] font-black uppercase font-mono">
+                      <span className="px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black uppercase font-mono border border-amber-500/30">
                         5★ {selectedCharDetail.element} • {selectedCharDetail.path}
                       </span>
                     </div>
@@ -1564,19 +1632,19 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
 
                 <button
                   onClick={() => setSelectedCharDetail(null)}
-                  className="p-2 text-gray-400 hover:text-white rounded-xl bg-black/40 hover:bg-black/60 transition-colors cursor-pointer"
+                  className="p-2 text-gray-400 hover:text-white rounded-xl glass-pill border border-white/10 hover:bg-white/20 transition-colors cursor-pointer"
                 >
                   ✕
                 </button>
               </div>
 
               <div className="mt-6 space-y-4">
-                <div className="p-4 rounded-2xl bg-black/40 border border-[#3d2b4f] text-xs sm:text-sm text-gray-200 leading-relaxed italic">
+                <div className="p-4 rounded-2xl glass-panel border border-white/10 text-xs sm:text-sm text-gray-200 leading-relaxed italic">
                   {selectedCharDetail.quote[lang] || selectedCharDetail.quote.ru}
                 </div>
 
                 <div>
-                  <h5 className="text-xs font-black uppercase text-yellow-400 tracking-wider mb-1">
+                  <h5 className="text-xs font-black uppercase text-amber-400 tracking-wider mb-1">
                     {lang === 'ru' ? 'Описание героя' : 'Lore Overview'}
                   </h5>
                   <p className="text-xs sm:text-sm text-gray-300 leading-relaxed">
@@ -1584,7 +1652,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#15101e] border border-yellow-500/30">
+                <div className="p-4 rounded-2xl glass-panel border border-amber-500/30">
                   <h5 className="text-xs font-black uppercase text-cyan-400 tracking-wider mb-1">
                     {lang === 'ru' ? 'Сверхспособность (Ultimate)' : 'Ultimate Ability'}
                   </h5>
@@ -1597,7 +1665,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
               <div className="mt-6 flex justify-end">
                 <button
                   onClick={() => setSelectedCharDetail(null)}
-                  className="px-6 py-2.5 bg-yellow-500 hover:bg-yellow-400 text-black font-black text-xs uppercase rounded-xl transition-all cursor-pointer"
+                  className="px-6 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black text-xs uppercase rounded-xl transition-all cursor-pointer shadow-md"
                 >
                   {lang === 'ru' ? 'Понятно' : 'Close'}
                 </button>
@@ -1610,15 +1678,15 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
       {/* PULL REVEAL MODAL */}
       <AnimatePresence>
         {showPullModal && (
-          <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-2xl flex items-center justify-center p-4">
             <motion.div
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
-              className="w-full max-w-4xl bg-gradient-to-b from-[#1c1228] to-[#0d0817] border-2 border-[#ff4d4d]/60 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden"
+              className="w-full max-w-4xl glass-panel border border-red-500/50 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-2xl"
             >
               <h3 className="text-xl sm:text-2xl font-black text-white text-center mb-6 flex items-center justify-center gap-2">
-                <Sparkles size={20} className="text-yellow-400" />
+                <Sparkles size={20} className="text-amber-400" />
                 <span>{lang === 'ru' ? 'Результаты Астрального Варпа' : 'Astral Warp Results'}</span>
               </h3>
 
@@ -1629,23 +1697,23 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                     initial={{ y: 30, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ delay: idx * 0.06 }}
-                    className={`p-4 rounded-2xl border-2 flex flex-col items-center text-center relative ${
+                    className={`p-4 rounded-2xl border flex flex-col items-center text-center relative ${
                       pull.rarity === 5
-                        ? 'bg-gradient-to-b from-yellow-500/25 via-amber-950/40 to-black/60 border-yellow-400 shadow-xl shadow-yellow-500/30'
+                        ? 'bg-gradient-to-b from-amber-500/25 via-amber-950/40 to-black/60 border-amber-400 shadow-xl shadow-amber-500/30'
                         : pull.rarity === 4
                         ? 'bg-purple-950/40 border-purple-500/60 text-purple-200'
-                        : 'bg-[#15101e] border-[#3d2b4f] text-gray-300'
+                        : 'glass-panel border-white/10 text-gray-300'
                     }`}
                   >
-                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl mb-2 bg-black/50 shadow-inner">
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl mb-2 bg-black/50 shadow-inner border border-white/10">
                       {pull.iconSymbol}
                     </div>
 
-                    <div className={`text-xs font-black line-clamp-1 ${pull.rarity === 5 ? 'text-yellow-300' : 'text-white'}`}>
+                    <div className={`text-xs font-black line-clamp-1 ${pull.rarity === 5 ? 'text-amber-300' : 'text-white'}`}>
                       {pull.name[lang] || pull.name.en}
                     </div>
 
-                    <div className="flex gap-0.5 text-yellow-400 my-1.5">
+                    <div className="flex gap-0.5 text-amber-400 my-1.5">
                       {Array.from({ length: pull.rarity }).map((_, i) => (
                         <Star key={i} size={10} fill="currentColor" />
                       ))}
@@ -1664,7 +1732,7 @@ export const WarpSection: React.FC<WarpSectionProps> = ({ lang }) => {
                     setShowPullModal(false);
                     soundEngine.playClick();
                   }}
-                  className="px-8 py-3.5 bg-gradient-to-r from-[#ff4d4d] to-[#ff2e63] hover:from-[#ff6666] hover:to-[#ff4777] text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg active:scale-95 cursor-pointer"
+                  className="px-8 py-3.5 bg-gradient-to-r from-red-600 via-[#e04343] to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg active:scale-95 cursor-pointer"
                 >
                   {lang === 'ru' ? 'Забрать добычу & Закрыть' : 'Collect & Dismiss'}
                 </button>

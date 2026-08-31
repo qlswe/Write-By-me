@@ -8,6 +8,8 @@ interface MediaViewerProps {
   url?: string;
   className?: string;
   maxHeight?: string;
+  aspectRatio?: string | number;
+  priority?: boolean;
   isProtected?: boolean;
   title?: string;
   isCompact?: boolean;
@@ -68,6 +70,8 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
   url,
   className = "",
   maxHeight = "max-h-[500px]",
+  aspectRatio,
+  priority = false,
   isProtected = false,
   title = "attachment",
   isCompact = false,
@@ -131,6 +135,8 @@ export const MediaViewer: React.FC<MediaViewerProps> = ({
       <LazyImage
         src={resolved}
         alt={title}
+        priority={priority}
+        aspectRatio={aspectRatio}
         className={`relative z-10 w-full ${maxHeight} object-contain rounded-xl mx-auto ${isProtected ? 'select-none pointer-events-none' : ''}`}
         containerClassName="w-full relative z-10"
         onContextMenu={isProtected ? (e: React.MouseEvent) => e.preventDefault() : undefined}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import {
   Route, ArrowRight, CheckCircle2, AlertTriangle, XCircle,
   Send, RefreshCw, Lock, Globe, Server, Shield, Sparkles, Terminal, Layers
@@ -131,17 +131,17 @@ export const CdnTracerouteVisualizer: React.FC<CdnTracerouteVisualizerProps> = (
   };
 
   return (
-    <div className="bg-[#150d26] border border-[#3d2b4f] rounded-2xl p-5 shadow-lg space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#3d2b4f] pb-3">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
-            <Route size={18} />
+    <div className="glass-panel rounded-3xl p-6 md:p-8 border border-white/15 backdrop-blur-2xl shadow-xl space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-2xl glass-pill bg-cyan-500/20 border border-cyan-500/30 text-cyan-300">
+            <Route size={20} />
           </div>
           <div>
             <h4 className="text-xs font-black text-white uppercase tracking-wider">
               {lang === 'ru' ? 'ДИАГНОСТИКА МАРШРУТА: MULTI-HOP TRACEROUTE' : 'LIVE MULTI-HOP TRACEROUTE & ROUTE DIAGNOSTIC'}
             </h4>
-            <p className="text-[11px] text-gray-400">
+            <p className="text-xs text-white/60 mt-0.5">
               {lang === 'ru'
                 ? `Пошаговая трассировка пакетов через узел: ${activeNode.flag} ${activeNode.name}`
                 : `Hop-by-hop packet trace through active edge: ${activeNode.flag} ${activeNode.name}`}
@@ -149,14 +149,14 @@ export const CdnTracerouteVisualizer: React.FC<CdnTracerouteVisualizerProps> = (
           </div>
         </div>
 
-        {/* Target URL input & Presets */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Target URL Presets */}
+        <div className="flex flex-wrap items-center gap-1.5">
           {presets.map(p => (
             <button
               key={p.name}
               type="button"
               onClick={() => setTargetUrl(p.url)}
-              className="px-2 py-1 bg-[#1c1130] hover:bg-[#251c35] text-gray-300 hover:text-white border border-[#3d2b4f] rounded-lg text-[10px] font-mono transition-colors cursor-pointer"
+              className="px-2.5 py-1 glass-pill text-white/70 hover:text-white border-white/10 hover:bg-white/15 rounded-lg text-[10px] font-mono transition-colors cursor-pointer"
             >
               {p.name}
             </button>
@@ -171,14 +171,14 @@ export const CdnTracerouteVisualizer: React.FC<CdnTracerouteVisualizerProps> = (
           value={targetUrl}
           onChange={(e) => setTargetUrl(e.target.value)}
           placeholder="https://example.com/api/data"
-          className="flex-1 px-4 py-2.5 bg-[#1c1130] border border-[#3d2b4f] focus:border-cyan-400 rounded-xl text-white text-xs font-mono outline-none"
+          className="flex-1 px-4 py-3 glass-panel bg-white/5 border border-white/15 focus:border-cyan-400 rounded-xl text-white text-xs font-mono outline-none"
         />
 
         <button
           type="button"
           onClick={handleRunTraceroute}
           disabled={isTracing || !targetUrl}
-          className="px-5 py-2.5 bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-[#0c1f24] font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer active:scale-95 shrink-0"
+          className="px-5 py-3 bg-gradient-to-r from-cyan-600 via-cyan-500 to-teal-500 hover:from-cyan-500 hover:to-teal-400 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-cyan-600/30 border border-white/20 transition-all flex items-center gap-2 cursor-pointer active:scale-95 shrink-0"
         >
           <RefreshCw size={14} className={isTracing ? 'animate-spin' : ''} />
           <span>{isTracing ? (lang === 'ru' ? 'Трассировка...' : 'Tracing...') : (lang === 'ru' ? 'Запустить Трассировку' : 'Run Traceroute')}</span>
@@ -189,7 +189,7 @@ export const CdnTracerouteVisualizer: React.FC<CdnTracerouteVisualizerProps> = (
       {traceResult && (
         <div className="space-y-4 pt-2">
           {/* Latency Breakdown Bar */}
-          <div className="bg-[#1c1130] p-4 rounded-xl border border-[#3d2b4f] space-y-2.5">
+          <div className="glass-panel p-5 rounded-2xl border border-white/10 space-y-3">
             <div className="flex flex-wrap items-center justify-between text-xs">
               <span className="font-black text-white uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles size={14} className="text-cyan-400" />
@@ -201,7 +201,7 @@ export const CdnTracerouteVisualizer: React.FC<CdnTracerouteVisualizerProps> = (
             </div>
 
             {/* Segmented Timeline Bar */}
-            <div className="h-3 w-full bg-[#150d26] rounded-full overflow-hidden flex border border-[#3d2b4f]/60">
+            <div className="h-3.5 w-full glass-panel bg-black/40 rounded-full overflow-hidden flex border border-white/10">
               <div
                 style={{ width: `${Math.max(5, (traceResult.dnsLookupMs / traceResult.totalDurationMs) * 100)}%` }}
                 className="bg-blue-500 h-full"
@@ -230,7 +230,7 @@ export const CdnTracerouteVisualizer: React.FC<CdnTracerouteVisualizerProps> = (
             </div>
 
             {/* Timing Legend Pills */}
-            <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono text-gray-300 pt-1">
+            <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono text-white/70 pt-1">
               <span className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-blue-500" /> DNS: {traceResult.dnsLookupMs}ms
               </span>
@@ -238,7 +238,7 @@ export const CdnTracerouteVisualizer: React.FC<CdnTracerouteVisualizerProps> = (
                 <span className="w-2 h-2 rounded-full bg-purple-500" /> TCP: {traceResult.tcpHandshakeMs}ms
               </span>
               <span className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-cyan-400" /> TLS Handshake: {traceResult.tlsHandshakeMs}ms
+                <span className="w-2 h-2 rounded-full bg-cyan-400" /> TLS: {traceResult.tlsHandshakeMs}ms
               </span>
               <span className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-emerald-400" /> TTFB: {traceResult.ttfbMs}ms
@@ -254,32 +254,32 @@ export const CdnTracerouteVisualizer: React.FC<CdnTracerouteVisualizerProps> = (
 
           {/* Hop By Hop Step Matrix */}
           <div className="space-y-2">
-            <h5 className="text-[11px] font-black text-gray-400 uppercase tracking-widest">
+            <h5 className="text-[11px] font-black text-white/60 uppercase tracking-widest">
               {lang === 'ru' ? 'МАРШРУТ ПАКЕТА (6 ХОПОВ)' : 'PACKET ROUTE PATH (6 HOPS)'}
             </h5>
 
-            <div className="grid grid-cols-1 gap-2">
+            <div className="grid grid-cols-1 gap-2.5">
               {traceResult.hops.map((hop, index) => (
                 <motion.div
                   key={hop.hopNumber}
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.08 }}
-                  className="bg-[#1c1130] p-3 rounded-xl border border-[#3d2b4f] hover:border-cyan-500/40 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="glass-panel p-3.5 rounded-2xl border border-white/10 hover:border-cyan-400/40 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-7 h-7 rounded-lg bg-[#150d26] border border-[#3d2b4f] font-mono font-black text-xs text-cyan-400 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-xl glass-pill font-mono font-black text-xs text-cyan-300 flex items-center justify-center shrink-0 border border-white/10">
                       {hop.hopNumber}
                     </div>
 
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-white font-black text-xs">{hop.name}</span>
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-[#150d26] text-gray-400 border border-[#3d2b4f]/60">
+                        <span className="px-2 py-0.5 rounded text-[9px] font-mono glass-pill text-white/60 border border-white/10">
                           {hop.protocol}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-[10px] text-gray-400 font-mono mt-0.5">
+                      <div className="flex flex-wrap items-center gap-2 text-[10px] text-white/50 font-mono mt-0.5">
                         <span>{hop.host}</span>
                         <span>•</span>
                         <span className="text-cyan-300">{hop.ip}</span>
@@ -292,10 +292,10 @@ export const CdnTracerouteVisualizer: React.FC<CdnTracerouteVisualizerProps> = (
                   <div className="flex items-center gap-3 self-end sm:self-center">
                     <div className="text-right font-mono">
                       <span className="text-xs font-black text-emerald-400">{hop.latencyMs} ms</span>
-                      <span className="text-[9px] text-gray-500 block">{hop.details}</span>
+                      <span className="text-[9px] text-white/40 block">{hop.details}</span>
                     </div>
 
-                    <div className="p-1 rounded-full bg-emerald-500/10 text-emerald-400">
+                    <div className="p-1.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                       <CheckCircle2 size={16} />
                     </div>
                   </div>

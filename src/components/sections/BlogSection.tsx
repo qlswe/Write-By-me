@@ -282,7 +282,14 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
 
             {selectedPost.mediaUrl && (
               <div className="mb-8">
-                <MediaViewer url={selectedPost.mediaUrl} maxHeight="max-h-[550px]" title={selectedPost.title[lang] || 'Blog Media'} isCompact={false} />
+                <MediaViewer
+                  url={selectedPost.mediaUrl}
+                  maxHeight="max-h-[550px]"
+                  priority={true}
+                  aspectRatio="16/9"
+                  title={selectedPost.title[lang] || 'Blog Media'}
+                  isCompact={false}
+                />
               </div>
             )}
 

@@ -115,6 +115,8 @@ export const TheoryCard: React.FC<TheoryCardProps> = React.memo(({
           <MediaViewer
             url={theory.mediaUrl}
             maxHeight="max-h-[220px]"
+            aspectRatio="16/9"
+            priority={index < 2}
             title={sanitizeBeforeRender(theory.title?.[lang] || 'Theory Media')}
             isCompact={true}
             showExpandOverlay={true}
