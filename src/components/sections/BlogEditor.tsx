@@ -15,6 +15,7 @@ import { MarkdownEditorToolbar } from '../ui/MarkdownEditorToolbar';
 import { MarkdownRenderer } from '../ui/MarkdownRenderer';
 import { sanitizeBlogPost } from '../../utils/sanitizer';
 import { calculateReadingStats } from '../../utils/time';
+import { pickLang, getIntlLocale } from '../../utils/i18nHelpers';
 
 interface BlogEditorProps {
   post?: any;
@@ -109,7 +110,16 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 50 * 1024 * 1024) {
-      alert(lang === 'ru' ? 'Размер файла превышает 50 МБ' : 'File size exceeds 50MB');
+      window.dispatchEvent(new CustomEvent('aha_toast', {
+        detail: pickLang(lang, {
+          ru: 'Размер файла превышает 50 МБ',
+          en: 'File size exceeds 50MB',
+          by: 'Памер файла перавышае 50 МБ',
+          de: 'Dateigröße überschreitet 50 MB',
+          fr: 'La taille du fichier dépasse 50 Mo',
+          zh: '文件大小超过 50MB',
+        }),
+      }));
       return;
     }
     setIsUploading(true);
@@ -118,7 +128,16 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
       setMediaUrl(uploadedUrl);
     } catch (err: any) {
       console.error(err);
-      alert(err.message || 'Error uploading file');
+      window.dispatchEvent(new CustomEvent('aha_toast', {
+        detail: err.message || pickLang(lang, {
+          ru: 'Ошибка загрузки файла',
+          en: 'Error uploading file',
+          by: 'Памылка загрузкі файла',
+          de: 'Fehler beim Hochladen der Datei',
+          fr: 'Erreur lors du téléversement du fichier',
+          zh: '文件上传失败',
+        }),
+      }));
     } finally {
       setIsUploading(false);
     }
@@ -151,7 +170,7 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
 
   const handleSave = async () => {
     if (!title[currentLang] || !summary[currentLang] || !content[currentLang]) {
-      alert(`${t.fillAllFields}${currentLang}`);
+      window.dispatchEvent(new CustomEvent('aha_toast', { detail: `${t.fillAllFields}${currentLang}` }));
       return;
     }
 
@@ -321,7 +340,14 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-2">
                 <Video className="text-[#ff4d4d]" size={16} />
-                {lang === 'ru' ? 'Медиа-файлы (Видео / Фото)' : 'Media Attachment (Video / Photo)'}
+                {pickLang(lang, {
+                  ru: 'Медиа-файлы (Видео / Фото)',
+                  en: 'Media Attachment (Video / Photo)',
+                  by: 'Медыя-файлы (Відэа / Фота)',
+                  de: 'Medienanhang (Video / Foto)',
+                  fr: 'Médias joints (Vidéo / Photo)',
+                  zh: '媒体附件（视频 / 图片）',
+                })}
               </span>
 
               <div className="flex flex-wrap gap-2">
@@ -338,16 +364,30 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
                   className={`bg-[#251c35] border border-[#3d2b4f]/60 hover:border-[#ff4d4d]/50 text-white hover:text-[#ff4d4d] px-4 py-2 rounded-xl text-xs font-black cursor-pointer flex items-center gap-2 transition-all ${isUploading ? 'opacity-50 pointer-events-none' : ''}`}
                 >
                   <Camera size={14} />
-                  {lang === 'ru' ? 'Загрузить видео/фото' : 'Upload Video/Photo'}
+                  {pickLang(lang, {
+                    ru: 'Загрузить видео/фото',
+                    en: 'Upload Video/Photo',
+                    by: 'Загрузіць відэа/фота',
+                    de: 'Video/Foto hochladen',
+                    fr: 'Importer vidéo/photo',
+                    zh: '上传视频/图片',
+                  })}
                 </label>
 
                 <button
                   type="button"
                   onClick={() => setShowUrlInput(!showUrlInput)}
-                  className="bg-[#251c35] border border-[#3d2b4f]/60 hover:border-[#ff4d4d]/50 text-white hover:text-[#ff4d4d] px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition-all"
+                  className="bg-[#251c35] border border-[#3d2b4f]/60 hover:border-[#ff4d4d]/50 text-white hover:text-[#ff4d4d] px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition-all cursor-pointer"
                 >
                   <LinkIcon size={14} />
-                  {lang === 'ru' ? 'Ссылка (YouTube/MP4)' : 'Video/Photo URL'}
+                  {pickLang(lang, {
+                    ru: 'Ссылка (YouTube/MP4)',
+                    en: 'Video/Photo URL',
+                    by: 'Спасылка (YouTube/MP4)',
+                    de: 'Video/Foto-URL',
+                    fr: 'Lien vidéo/photo',
+                    zh: '视频/图片链接',
+                  })}
                 </button>
 
                 {mediaUrl && (
@@ -357,27 +397,41 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
                     className="bg-[#ff4d4d]/20 border border-[#ff4d4d]/40 text-[#ff4d4d] hover:bg-[#ff4d4d] hover:text-white px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition-all cursor-pointer"
                   >
                     <Plus size={14} />
-                    {lang === 'ru' ? 'Вставить в текст' : 'Insert into Text'}
+                    {pickLang(lang, {
+                      ru: 'Вставить в текст',
+                      en: 'Insert into Text',
+                      by: 'Уставіць у тэкст',
+                      de: 'In Text einfügen',
+                      fr: 'Insérer dans le texte',
+                      zh: '插入正文',
+                    })}
                   </button>
                 )}
               </div>
             </div>
 
             {showUrlInput && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <input
                   type="url"
                   value={mediaUrlInput}
                   onChange={(e) => setMediaUrlInput(e.target.value)}
-                  placeholder={lang === 'ru' ? 'Вставьте ссылку на YouTube, MP4 или Фото' : 'Paste YouTube, MP4 or Photo URL'}
-                  className="flex-1 bg-[#0d0b14] border border-[#3d2b4f]/60 rounded-xl px-4 py-2 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-[#ff4d4d]"
+                  placeholder={pickLang(lang, {
+                    ru: 'Вставьте ссылку на YouTube, MP4 или Фото',
+                    en: 'Paste YouTube, MP4 or Photo URL',
+                    by: 'Устаўце спасылку на YouTube, MP4 або фота',
+                    de: 'YouTube-, MP4- oder Foto-URL einfügen',
+                    fr: 'Collez une URL YouTube, MP4 ou photo',
+                    zh: '粘贴 YouTube、MP4 或图片链接',
+                  })}
+                  className="flex-1 min-w-[200px] bg-[#0d0b14] border border-[#3d2b4f]/60 rounded-xl px-4 py-2 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-[#ff4d4d]"
                 />
                 <button
                   type="button"
                   onClick={handleApplyUrl}
                   className="bg-[#ff4d4d] text-white font-black text-xs px-4 py-2 rounded-xl hover:bg-white hover:text-[#15101e] transition-all cursor-pointer"
                 >
-                  ОК
+                  {pickLang(lang, { ru: 'ОК', en: 'OK', by: 'ОК', de: 'OK', fr: 'OK', zh: '确定' })}
                 </button>
               </div>
             )}
@@ -388,8 +442,8 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
                 <button
                   type="button"
                   onClick={() => setMediaUrl('')}
-                  className="absolute top-3 right-3 bg-red-600 text-white rounded-full p-2 shadow-xl hover:bg-red-700 transition-all z-10"
-                  title="Удалить медиа"
+                  className="absolute top-3 right-3 bg-red-600 text-white rounded-full p-2 shadow-xl hover:bg-red-700 transition-all z-10 cursor-pointer"
+                  title={pickLang(lang, { ru: 'Удалить медиа', en: 'Remove media', by: 'Выдаліць медыя', de: 'Medien entfernen', fr: 'Supprimer le média', zh: '移除媒体' })}
                 >
                   <Trash2 size={16} />
                 </button>
@@ -398,12 +452,19 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between ml-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 ml-4">
               <label className="text-[10px] font-black text-white/40 uppercase tracking-widest">
                 {t.contentLabel} <span className="text-[#ff4d4d]">[{currentLang.toUpperCase()}]</span>
               </label>
               <span className="text-[10px] text-white/40 font-mono">
-                {lang === 'ru' ? 'Поддерживается Markdown и HTML' : 'Markdown & HTML supported'}
+                {pickLang(lang, {
+                  ru: 'Поддерживается Markdown и HTML',
+                  en: 'Markdown & HTML supported',
+                  by: 'Падтрымліваецца Markdown і HTML',
+                  de: 'Markdown & HTML unterstützt',
+                  fr: 'Markdown et HTML pris en charge',
+                  zh: '支持 Markdown 与 HTML',
+                })}
               </span>
             </div>
 
@@ -429,7 +490,14 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
                   value={content[currentLang] || ''}
                   onChange={(e) => handleContentChange(e.target.value)}
                   className="w-full bg-[#1A1528]/50 border border-[#3d2b4f]/30 rounded-3xl px-6 py-6 text-white font-mono text-sm leading-relaxed focus:outline-none focus:border-[#ff4d4d] transition-all min-h-[350px] placeholder:text-white/40 custom-scrollbar"
-                  placeholder={t.placeholderContent || '# Заголовок\n\n**Жирный текст** и *курсив*.\n\n- Пункт 1\n- Пункт 2'}
+                  placeholder={t.placeholderContent || pickLang(lang, {
+                    ru: '# Заголовок\n\n**Жирный текст** и *курсив*.\n\n- Пункт 1\n- Пункт 2',
+                    en: '# Title\n\n**Bold text** and *italic*.\n\n- Item 1\n- Item 2',
+                    by: '# Загаловак\n\n**Тлусты тэкст** і *курсіў*.\n\n- Пункт 1\n- Пункт 2',
+                    de: '# Titel\n\n**Fetter Text** und *Kursiv*.\n\n- Punkt 1\n- Punkt 2',
+                    fr: '# Titre\n\n**Texte en gras** et *italique*.\n\n- Point 1\n- Point 2',
+                    zh: '# 标题\n\n**粗体文本**与*斜体*。\n\n- 项目 1\n- 项目 2',
+                  })}
                 />
               )}
 
@@ -439,7 +507,14 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
                     <MarkdownRenderer content={content[currentLang]} />
                   ) : (
                     <p className="text-white/30 text-center py-16 italic text-sm">
-                      {lang === 'ru' ? 'Здесь появится оформленный текст...' : 'Formatted preview will appear here...'}
+                      {pickLang(lang, {
+                        ru: 'Здесь появится оформленный текст...',
+                        en: 'Formatted preview will appear here...',
+                        by: 'Тут з’явіцца аформлены тэкст...',
+                        de: 'Die formatierte Vorschau erscheint hier...',
+                        fr: 'L’aperçu formaté apparaîtra ici...',
+                        zh: '排版预览将在此显示...',
+                      })}
                     </p>
                   )}
                 </div>
@@ -459,7 +534,14 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
                       <MarkdownRenderer content={content[currentLang]} />
                     ) : (
                       <p className="text-white/30 text-center py-16 italic text-xs">
-                        {lang === 'ru' ? 'Здесь появится оформленный текст...' : 'Formatted preview will appear here...'}
+                        {pickLang(lang, {
+                          ru: 'Здесь появится оформленный текст...',
+                          en: 'Formatted preview will appear here...',
+                          by: 'Тут з’явіцца аформлены тэкст...',
+                          de: 'Die formatierte Vorschau erscheint hier...',
+                          fr: 'L’aperçu formaté apparaîtra ici...',
+                          zh: '排版预览将在此显示...',
+                        })}
                       </p>
                     )}
                   </div>
@@ -472,7 +554,7 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
         {/* Footer */}
         <div className="p-4 sm:p-8 bg-[#251c35]/50 border-t border-[#3d2b4f]/30 flex flex-col sm:flex-row justify-between items-center gap-4 sm:gap-6 shrink-0">
           <div
-            className="flex items-center gap-3 text-xs bg-[#15101e]/60 px-4 py-2 rounded-2xl border border-white/10"
+            className="flex flex-wrap items-center gap-3 text-xs bg-[#15101e]/60 px-4 py-2 rounded-2xl border border-white/10"
             title={readingStats.tooltip}
           >
             <div className="flex items-center gap-1.5 font-bold text-[#ff4d4d]">
@@ -482,11 +564,11 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
             <span className="text-white/20">•</span>
             <div className="flex items-center gap-1.5 text-white/70 font-medium">
               <BookOpen size={14} className="text-purple-400" />
-              <span>{readingStats.wordCount.toLocaleString()} {readingStats.wordsLabel}</span>
+              <span>{readingStats.wordCount.toLocaleString(getIntlLocale(lang))} {readingStats.wordsLabel}</span>
             </div>
             <span className="text-white/20 hidden md:inline">•</span>
             <span className="text-[11px] text-white/40 font-mono hidden md:inline">
-              {readingStats.charCount.toLocaleString()} {lang === 'ru' ? 'симв.' : 'chars'}
+              {readingStats.charCount.toLocaleString(getIntlLocale(lang))} {pickLang(lang, { ru: 'симв.', en: 'chars', by: 'сімв.', de: 'Zeichen', fr: 'car.', zh: '字符' })}
             </span>
           </div>
 

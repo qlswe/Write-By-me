@@ -9,6 +9,7 @@ import { useContent, parseContentVersion, parseContentTimestamp } from '../../ho
 import { TimeAgo } from './TimeAgo';
 import { calculateReadTime, calculateReadingStats } from '../../utils/time';
 import { getLocalizedCategory } from '../../utils/categories';
+import { pickLang, getIntlLocale } from '../../utils/i18nHelpers';
 
 export interface ContentModalPayload {
   id?: string;
@@ -197,8 +198,8 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
         >
           {/* Header */}
           <div className="p-5 sm:p-7 border-b border-white/10 flex flex-col gap-3 glass-panel">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1 min-w-0 space-y-2">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex-1 min-w-[200px] space-y-2">
                 {/* Meta Badges & Versioning Indicators */}
                 <div className="flex items-center gap-2 flex-wrap">
                   {liveContent.category && (
@@ -214,9 +215,9 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
                     title={readingStats.tooltip}
                   >
                     <Clock size={12} className="text-[#ff4d4d]" />
-                    <span>{readingStats.minutes} {t.minRead || (lang === 'ru' ? 'мин чтения' : 'min read')}</span>
+                    <span>{readingStats.minutes} {t.minRead || pickLang(lang, { ru: 'мин чтения', en: 'min read', by: 'хв чытання', de: 'Min. Lesezeit', fr: 'min de lecture', zh: '分钟阅读' })}</span>
                     <span className="text-white/25">•</span>
-                    <span className="text-white/50 font-medium">{readingStats.wordCount.toLocaleString()} {readingStats.wordsLabel}</span>
+                    <span className="text-white/50 font-medium">{readingStats.wordCount.toLocaleString(getIntlLocale(lang))} {readingStats.wordsLabel}</span>
                   </div>
                   {currentUpdatedAt && (
                     <div className="flex items-center gap-1 text-white/40 text-[11px]">
@@ -232,24 +233,40 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
               </div>
 
               {/* Actions & Close Buttons */}
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
                 {/* Force Cache-Busting Refresh Button */}
                 <button
                   onClick={() => performCacheBustCheck(true)}
                   disabled={isCheckingFreshness}
-                  title={lang === 'ru' ? 'Проверить обновления статьи (Сброс кэша)' : 'Check article updates (Bust Cache)'}
+                  title={pickLang(lang, {
+                    ru: 'Проверить обновления статьи (Сброс кэша)',
+                    en: 'Check article updates (Bust Cache)',
+                    by: 'Праверыць абнаўленні артыкула (Скід кэшу)',
+                    de: 'Artikel-Updates prüfen (Cache leeren)',
+                    fr: 'Vérifier les mises à jour (Vider le cache)',
+                    zh: '检查文章更新（清除缓存）',
+                  })}
                   className="p-2.5 hover:bg-[#251c35] text-white/60 hover:text-white rounded-xl transition-all border border-white/5 hover:border-white/20 active:scale-95 cursor-pointer flex items-center gap-1.5"
                 >
                   <RefreshCw size={16} className={isCheckingFreshness ? 'animate-spin text-[#ff4d4d]' : ''} />
                   <span className="hidden sm:inline text-[10px] font-black uppercase tracking-wider">
-                    {isCheckingFreshness ? (lang === 'ru' ? 'Проверка...' : 'Checking...') : (lang === 'ru' ? 'Свежая версия' : 'Bust Cache')}
+                    {isCheckingFreshness
+                      ? pickLang(lang, { ru: 'Проверка...', en: 'Checking...', by: 'Праверка...', de: 'Prüfung...', fr: 'Vérification...', zh: '检查中...' })
+                      : pickLang(lang, { ru: 'Свежая версия', en: 'Bust Cache', by: 'Свежая версія', de: 'Cache leeren', fr: 'Actualiser', zh: '刷新版本' })}
                   </span>
                 </button>
 
                 <button
                   onClick={handleShare}
                   className="p-2.5 hover:bg-[#251c35] text-white/60 hover:text-white rounded-xl transition-all border border-white/5 hover:border-white/20 active:scale-95 cursor-pointer"
-                  title="Share"
+                  title={pickLang(lang, {
+                    ru: 'Поделиться',
+                    en: 'Share',
+                    by: 'Падзяліцца',
+                    de: 'Teilen',
+                    fr: 'Partager',
+                    zh: '分享',
+                  })}
                 >
                   {copied ? <Check size={18} className="text-emerald-400" /> : <Share2 size={18} />}
                 </button>
@@ -257,7 +274,14 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
                 <button
                   onClick={() => setModalContent(null)}
                   className="p-2.5 hover:bg-[#ff4d4d]/20 text-white/60 hover:text-[#ff4d4d] rounded-xl transition-colors shrink-0 cursor-pointer"
-                  title="Close"
+                  title={pickLang(lang, {
+                    ru: 'Закрыть',
+                    en: 'Close',
+                    by: 'Закрыць',
+                    de: 'Schließen',
+                    fr: 'Fermer',
+                    zh: '关闭',
+                  })}
                 >
                   <X size={20} />
                 </button>
@@ -276,9 +300,14 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
                   <div className="flex items-center gap-2">
                     <Sparkles size={14} className="text-emerald-400 animate-spin" />
                     <span>
-                      {lang === 'ru'
-                        ? `Контент обновлён до актуальной версии v${currentVersion} без перезагрузки!`
-                        : `Content auto-synced to latest version v${currentVersion} without refresh!`}
+                      {pickLang(lang, {
+                        ru: `Контент обновлён до актуальной версии v${currentVersion} без перезагрузки!`,
+                        en: `Content auto-synced to latest version v${currentVersion} without refresh!`,
+                        by: `Кантэнт абноўлены да актуальнай версіі v${currentVersion} без перазагрузкі!`,
+                        de: `Inhalt automatisch auf Version v${currentVersion} aktualisiert!`,
+                        fr: `Contenu synchronisé automatiquement vers la version v${currentVersion} !`,
+                        zh: `内容已自动同步至最新版本 v${currentVersion}，无需刷新！`,
+                      })}
                     </span>
                   </div>
                   <span className="text-[10px] bg-emerald-500/20 px-2 py-0.5 rounded text-emerald-200 font-mono">
@@ -309,7 +338,14 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
           <div className="p-4 border-t border-[#3d2b4f]/40 bg-[#15101e] flex flex-wrap items-center justify-between gap-3 text-xs text-white/40">
             <div className="flex items-center gap-2">
               <CheckCircle2 size={13} className="text-emerald-400" />
-              <span>{lang === 'ru' ? 'Проверено AHA Versioning Engine' : 'Verified by AHA Versioning Engine'}</span>
+              <span>{pickLang(lang, {
+                ru: 'Проверено AHA Versioning Engine',
+                en: 'Verified by AHA Versioning Engine',
+                by: 'Праверана AHA Versioning Engine',
+                de: 'Geprüft von AHA Versioning Engine',
+                fr: 'Vérifié par AHA Versioning Engine',
+                zh: '由 AHA 版本引擎验证',
+              })}</span>
             </div>
             <div className="flex items-center gap-3 font-mono text-[11px]">
               <span>ID: {docId || 'local'}</span>

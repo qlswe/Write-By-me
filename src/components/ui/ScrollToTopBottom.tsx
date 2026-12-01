@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { ArrowUp, ArrowDown } from 'lucide-react';
 import { Language } from '../../data/translations';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface ScrollToTopBottomProps {
   lang: Language;
@@ -91,7 +92,14 @@ export const ScrollToTopBottom: React.FC<ScrollToTopBottomProps> = ({ lang }) =>
         id="global-scroll-nav-group"
         className="fixed bottom-[84px] sm:bottom-[92px] right-3 sm:right-5 z-30 flex flex-col items-center p-0.5 glass-island rounded-2xl border border-white/20 shadow-[0_12px_32px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.25)] select-none print:hidden transition-all duration-300 backdrop-blur-xl"
         role="group"
-        aria-label={lang === 'ru' ? 'Навигация по странице' : 'Page Scroll Navigation'}
+        aria-label={pickLang(lang, {
+          ru: 'Навигация по странице',
+          en: 'Page Scroll Navigation',
+          by: 'Навігацыя па старонцы',
+          de: 'Seitennavigation',
+          fr: 'Navigation sur la page',
+          zh: '页面滚动导航',
+        })}
       >
         {/* Scroll to Top Button */}
         <motion.button

@@ -27,6 +27,7 @@ import { getLocalizedCategory } from '../../utils/categories';
 import { PullToRefresh } from '../ui/PullToRefresh';
 import { useContent } from '../../hooks/useContent';
 import { DailyMissionsBanner } from '../gamification/DailyMissionsBanner';
+import { pickLang, getIntlLocale } from '../../utils/i18nHelpers';
 
 interface TheoriesSectionProps {
   lang: Language;
@@ -188,10 +189,10 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
             <div className="hidden print-cover-page">
               <div className="print-cover-header">
                 <div className="print-cover-logo">
-                  🏛️ AHA PLATFORM | {lang === 'ru' ? 'МИНИСТЕРСТВО АХАХИ' : 'MINISTRY OF AHA'}
+                  🏛️ AHA PLATFORM | {pickLang(lang, { ru: 'МИНИСТЕРСТВО АХАХИ', en: 'MINISTRY OF AHA', by: 'МІНІСТЭРСТВА АХАХІ', de: 'MINISTERIUM FÜR AHA', fr: 'MINISTÈRE D’AHA', zh: '啊哈部' })}
                 </div>
                 <div className="print-cover-doc-type">
-                  {lang === 'ru' ? 'ОФИЦИАЛЬНАЯ ТЕОРИЯ / ARCHIVE' : 'OFFICIAL THEORY / ARCHIVE'}
+                  {pickLang(lang, { ru: 'ОФИЦИАЛЬНАЯ ТЕОРИЯ / АРХИВ', en: 'OFFICIAL THEORY / ARCHIVE', by: 'АФІЦЫЙНАЯ ТЭОРЫЯ / АРХІЎ', de: 'OFFIZIELLE THEORIE / ARCHIV', fr: 'THÉORIE OFFICIELLE / ARCHIVE', zh: '官方理论 / 档案' })}
                 </div>
               </div>
 
@@ -204,7 +205,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                 </h1>
                 {(selectedTheory.summary?.[lang] || selectedTheory.summary?.['en']) && (
                   <div className="print-cover-summary">
-                    <strong>{lang === 'ru' ? 'Аннотация:' : 'Abstract:'}</strong>{' '}
+                    <strong>{pickLang(lang, { ru: 'Аннотация:', en: 'Abstract:', by: 'Анатацыя:', de: 'Zusammenfassung:', fr: 'Résumé :', zh: '摘要：' })}</strong>{' '}
                     {selectedTheory.summary[lang] || selectedTheory.summary['en']}
                   </div>
                 )}
@@ -212,10 +213,10 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
 
               <div className="print-cover-footer">
                 <div className="print-cover-meta-grid">
-                  <div><strong>{lang === 'ru' ? 'Автор / Источник:' : 'Author / Source:'}</strong> AHA Research Department</div>
-                  <div><strong>{lang === 'ru' ? 'Дата публикации:' : 'Published:'}</strong> {new Date(selectedTheory.createdAt || Date.now()).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US')}</div>
-                  <div><strong>{lang === 'ru' ? 'Идентификатор:' : 'ID:'}</strong> {selectedTheory.id}</div>
-                  <div><strong>{lang === 'ru' ? 'Гриф:' : 'Classification:'}</strong> UNCLASSIFIED / PUBLIC</div>
+                  <div><strong>{pickLang(lang, { ru: 'Автор / Источник:', en: 'Author / Source:', by: 'Аўтар / Крыніца:', de: 'Autor / Quelle:', fr: 'Auteur / Source :', zh: '作者 / 来源：' })}</strong> AHA Research Department</div>
+                  <div><strong>{pickLang(lang, { ru: 'Дата публикации:', en: 'Published:', by: 'Дата публікацыі:', de: 'Veröffentlicht:', fr: 'Publié :', zh: '发布日期：' })}</strong> {new Date(selectedTheory.createdAt || Date.now()).toLocaleDateString(getIntlLocale(lang))}</div>
+                  <div><strong>{pickLang(lang, { ru: 'Идентификатор:', en: 'ID:', by: 'Ідэнтыфікатар:', de: 'Kennung:', fr: 'Identifiant :', zh: '编号：' })}</strong> {selectedTheory.id}</div>
+                  <div><strong>{pickLang(lang, { ru: 'Гриф:', en: 'Classification:', by: 'Грыф:', de: 'Freigabe:', fr: 'Classification :', zh: '密级：' })}</strong> UNCLASSIFIED / PUBLIC</div>
                 </div>
                 <div className="print-cover-stamp">
                   AHA VERIFIED
@@ -277,7 +278,14 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                 <button
                   onClick={() => setShowCiteModal(true)}
                   className="p-4 rounded-2xl bg-[#3d2b4f]/30 text-white/40 hover:text-purple-400 hover:bg-purple-400/10 hover:border-purple-400/30 transition-all border border-transparent cursor-pointer flex items-center justify-center"
-                  title={lang === 'ru' ? 'Академическое цитирование (ГОСТ / APA / BibTeX)' : 'Cite Article (GOST / APA / BibTeX)'}
+                  title={pickLang(lang, {
+                    ru: 'Академическое цитирование (ГОСТ / APA / BibTeX)',
+                    en: 'Cite Article (GOST / APA / BibTeX)',
+                    by: 'Акадэмічнае цытаванне (ГОСТ / APA / BibTeX)',
+                    de: 'Artikel zitieren (GOST / APA / BibTeX)',
+                    fr: 'Citer l’article (GOST / APA / BibTeX)',
+                    zh: '学术引用 (GOST / APA / BibTeX)'
+                  })}
                 >
                   <Quote size={18} />
                 </button>
@@ -287,14 +295,28 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                     window.dispatchEvent(new CustomEvent('aha_pdf_exported', { detail: { id: selectedTheory.id, section: 'theories' } }));
                   }}
                   className="p-4 rounded-2xl bg-[#3d2b4f]/30 text-white/40 hover:text-emerald-400 hover:bg-emerald-400/10 hover:border-emerald-400/30 transition-all border border-transparent cursor-pointer flex items-center justify-center"
-                  title={lang === 'ru' ? 'Предпросмотр и экспорт в PDF (jsPDF + html2canvas)' : 'PDF Preview & Export (jsPDF + html2canvas)'}
+                  title={pickLang(lang, {
+                    ru: 'Предпросмотр и экспорт в PDF',
+                    en: 'PDF Preview & Export',
+                    by: 'Папярэдні прагляд і экспарт у PDF',
+                    de: 'PDF-Vorschau & Export',
+                    fr: 'Aperçu et export PDF',
+                    zh: 'PDF 预览与导出'
+                  })}
                 >
                   <FileDown size={18} />
                 </button>
                 <button
                   onClick={() => window.print()}
                   className="p-4 rounded-2xl bg-[#3d2b4f]/30 text-white/40 hover:text-cyan-400 hover:bg-cyan-400/10 hover:border-cyan-400/30 transition-all border border-transparent cursor-pointer flex items-center justify-center"
-                  title={lang === 'ru' ? 'Печать статьи (Printer-friendly layout)' : 'Print Article (Printer-friendly layout)'}
+                  title={pickLang(lang, {
+                    ru: 'Печать статьи',
+                    en: 'Print Article',
+                    by: 'Друк артыкула',
+                    de: 'Artikel drucken',
+                    fr: 'Imprimer l’article',
+                    zh: '打印文章'
+                  })}
                 >
                   <Printer size={18} />
                 </button>
@@ -305,7 +327,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                     selectedTheory.summary[lang] || selectedTheory.summary['en']
                   )}
                   className={`p-4 rounded-2xl bg-[#3d2b4f]/30 transition-all border border-transparent cursor-pointer ${copied ? 'text-green-400 border-green-400/30 bg-green-400/10' : 'text-white/40 hover:text-[#ff4d4d] hover:border-[#ff4d4d]/30 hover:bg-[#ff4d4d]/10'}`}
-                  title="Share"
+                  title={t.shareBtn}
                 >
                   {copied ? <Check size={18} /> : <Share2 size={18} />}
                 </button>
@@ -389,7 +411,14 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                 category: selectedTheory.category,
                 createdAt: selectedTheory.createdAt,
                 mediaUrl: selectedTheory.mediaUrl,
-                sectionName: lang === 'ru' ? 'Теория / Архив' : 'Theory / Archive',
+                sectionName: pickLang(lang, {
+                  ru: 'Теория / Архив',
+                  en: 'Theory / Archive',
+                  by: 'Тэорыя / Архіў',
+                  de: 'Theorie / Archiv',
+                  fr: 'Théorie / Archive',
+                  zh: '理论 / 档案'
+                }),
                 version: selectedTheory.version,
               }}
             />
@@ -429,7 +458,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
               </div>
 
               <div className="flex flex-col lg:flex-row gap-6 mb-10">
-                <div className="flex gap-2 p-2 glass-island rounded-full border border-white/20 overflow-x-auto no-scrollbar ml-0 lg:ml-6 shadow-inner">
+                <div className="flex flex-wrap gap-2 p-2 glass-island rounded-3xl border border-white/20 shadow-inner">
                   {['all', 'lore', 'characters', 'gameplay', 'infrastructure', 'favorites'].map((cat) => (
                     <button
                       key={cat}
@@ -444,7 +473,14 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                        cat === 'lore' ? t.filterLore :
                        cat === 'characters' ? t.filterCharacters :
                        cat === 'gameplay' ? t.filterGameplay :
-                       cat === 'infrastructure' ? (lang === 'ru' ? 'Инфраструктура' : 'Infrastructure') : t.filterFavorites}
+                       cat === 'infrastructure' ? pickLang(lang, {
+                         ru: 'Инфраструктура',
+                         en: 'Infrastructure',
+                         by: 'Інфраструктура',
+                         de: 'Infrastruktur',
+                         fr: 'Infrastructure',
+                         zh: '基础设施'
+                       }) : t.filterFavorites}
                     </button>
                   ))}
                 </div>

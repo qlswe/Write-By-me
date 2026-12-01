@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { STORY_GRADIENTS } from '../../hooks/useStories';
 import { uploadMediaFile, compressImageBase64 } from '../../utils/mediaUploader';
 import { sdk } from '../../sdk';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface CreateStoryModalProps {
   isOpen: boolean;
@@ -93,9 +94,14 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
   const handleAiInspiration = async () => {
     setIsGeneratingAi(true);
     try {
-      const prompt = lang === 'ru'
-        ? 'Напиши супер-короткую (1-2 предложения), яркую, веселую цитату или мысль для сторис в Honkai Star Rail про Радость, удачу в крутках или Масок Недотёп. С эмодзи.'
-        : 'Write a super short (1-2 sentences), vibrant, witty quote for Honkai Star Rail story about Joy, warp luck, or Masked Fools. With emojis.';
+      const prompt = pickLang(lang, {
+        ru: 'Напиши супер-короткую (1-2 предложения), яркую, веселую цитату или мысль для сторис в Honkai Star Rail про Радость, удачу в крутках или Масок Недотёп. С эмодзи.',
+        en: 'Write a super short (1-2 sentences), vibrant, witty quote for Honkai Star Rail story about Joy, warp luck, or Masked Fools. With emojis.',
+        by: 'Напішы супер-кароткую (1-2 сказы), яркую і вясёлую цытату для сторыс у Honkai Star Rail пра Радасць, поспех у крутках або Масак Дурняў. З эмодзі.',
+        de: 'Schreibe ein sehr kurzes (1-2 Sätze), witziges Zitat für eine Honkai Star Rail Story über Freude, Warp-Glück oder die Maskierten Narren. Mit Emojis.',
+        fr: 'Écris une très courte citation (1-2 phrases), drôle et vive pour une story Honkai Star Rail sur la Joie, la chance aux sauts ou les Fous Masqués. Avec des émojis.',
+        zh: '为《崩坏：星穹铁道》动态写一句简短（1-2句）、幽默有活力的台词，主题关于欢愉、抽卡欧气或假面愚者。带表情符号。',
+      });
 
       const res = await sdk.genai.generate(prompt, lang);
       if (res) {
@@ -150,7 +156,7 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
                   <Sparkles size={16} />
                 </div>
                 <h3 className="text-base font-black text-white">
-                  {lang === 'ru' ? 'Создать историю' : 'Create Story'}
+                  {pickLang(lang, { ru: 'Создать историю', en: 'Create Story', by: 'Стварыць гісторыю', de: 'Story erstellen', fr: 'Créer une story', zh: '创建快拍' })}
                 </h3>
               </div>
               <button
@@ -188,7 +194,14 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
 
                   <div className="relative z-10 my-auto text-center px-1.5">
                     <p className="text-xs sm:text-sm font-black text-white drop-shadow-md leading-relaxed break-words line-clamp-5">
-                      {text || (lang === 'ru' ? 'Ваш текст истории появится здесь...' : 'Your story text will appear here...')}
+                      {text || pickLang(lang, {
+                        ru: 'Ваш текст истории появится здесь...',
+                        en: 'Your story text will appear here...',
+                        by: 'Ваш тэкст гісторыі з’явіцца тут...',
+                        de: 'Dein Story-Text erscheint hier...',
+                        fr: 'Le texte de votre story apparaîtra ici...',
+                        zh: '你的快拍文字将显示在这里...',
+                      })}
                     </p>
                   </div>
 
@@ -210,7 +223,7 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
                   }`}
                 >
                   <Type size={15} />
-                  <span>{lang === 'ru' ? 'Текст и Фон' : 'Text & Gradient'}</span>
+                  <span>{pickLang(lang, { ru: 'Текст и Фон', en: 'Text & Gradient', by: 'Тэкст і Фон', de: 'Text & Farbverlauf', fr: 'Texte & Dégradé', zh: '文字与渐变' })}</span>
                 </button>
                 <button
                   type="button"
@@ -222,7 +235,7 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
                   }`}
                 >
                   <ImageIcon size={15} />
-                  <span>{lang === 'ru' ? 'Фото + Текст' : 'Photo + Text'}</span>
+                  <span>{pickLang(lang, { ru: 'Фото + Текст', en: 'Photo + Text', by: 'Фота + Тэкст', de: 'Foto + Text', fr: 'Photo + Texte', zh: '图片 + 文字' })}</span>
                 </button>
               </div>
 
@@ -239,7 +252,7 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-white/70">
-                    {lang === 'ru' ? 'Текст истории:' : 'Story text:'}
+                    {pickLang(lang, { ru: 'Текст истории:', en: 'Story text:', by: 'Тэкст гісторыі:', de: 'Story-Text:', fr: 'Texte de la story :', zh: '快拍内容：' })}
                   </label>
                   <button
                     type="button"
@@ -248,13 +261,34 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
                     className="flex items-center gap-1 text-xs font-bold text-fuchsia-400 hover:text-fuchsia-300 transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     <Wand2 size={13} className={isGeneratingAi ? 'animate-spin' : ''} />
-                    <span>{isGeneratingAi ? (lang === 'ru' ? 'ИИ пишет...' : 'AI writing...') : (lang === 'ru' ? 'Аха-Идея' : 'Aha Idea')}</span>
+                    <span>{isGeneratingAi ? pickLang(lang, {
+                      ru: 'ИИ пишет...',
+                      en: 'AI writing...',
+                      by: 'ШІ піша...',
+                      de: 'KI schreibt...',
+                      fr: 'IA écrit...',
+                      zh: 'AI 生成中...',
+                    }) : pickLang(lang, {
+                      ru: 'Аха-Идея',
+                      en: 'Aha Idea',
+                      by: 'Аха-Ідэя',
+                      de: 'Aha-Idee',
+                      fr: 'Idée Aha',
+                      zh: '阿哈灵感',
+                    })}</span>
                   </button>
                 </div>
                 <textarea
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder={lang === 'ru' ? 'О чём вы думаете? Поделитесь с сообществом...' : 'What is on your mind? Share with the community...'}
+                  placeholder={pickLang(lang, {
+                    ru: 'О чём вы думаете? Поделитесь с сообществом...',
+                    en: 'What is on your mind? Share with the community...',
+                    by: 'Пра што вы думаеце? Падзяліцеся з супольнасцю...',
+                    de: 'Woran denkst du? Teile es mit der Community...',
+                    fr: 'À quoi pensez-vous ? Partagez avec la communauté...',
+                    zh: '此刻在想什么？与社区分享吧...',
+                  })}
                   maxLength={240}
                   className="w-full bg-[#0d0917] border border-[#3d2b4f]/60 rounded-2xl p-3 text-sm text-white placeholder-white/40 focus:outline-none focus:border-[#ff4d4d] min-h-[75px] resize-none"
                 />
@@ -268,7 +302,7 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-white/70 flex items-center gap-1.5">
                     <Palette size={14} className="text-[#ff4d4d]" />
-                    <span>{lang === 'ru' ? 'Космический фон:' : 'Cosmic Theme:'}</span>
+                    <span>{pickLang(lang, { ru: 'Космический фон:', en: 'Cosmic Theme:', by: 'Касмічны фон:', de: 'Kosmischer Hintergrund:', fr: 'Thème cosmique :', zh: '宇宙背景：' })}</span>
                   </label>
                   <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                     {STORY_GRADIENTS.map((grad) => (
@@ -296,7 +330,7 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
                   <div className="flex items-center gap-2.5">
                     <img src={mediaUrl} alt="Attached" className="w-10 h-10 rounded-xl object-cover border border-white/20" />
                     <span className="text-xs font-bold text-fuchsia-200">
-                      {lang === 'ru' ? 'Изображение прикреплено' : 'Image attached'}
+                      {pickLang(lang, { ru: 'Изображение прикреплено', en: 'Image attached', by: 'Відарыс прымацаваны', de: 'Bild angehängt', fr: 'Image jointe', zh: '已附加图片' })}
                     </span>
                   </div>
                   <button
@@ -317,7 +351,7 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
                 onClick={onClose}
                 className="px-4 py-2.5 rounded-xl text-xs font-bold text-white/60 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
               >
-                {lang === 'ru' ? 'Отмена' : 'Cancel'}
+                {pickLang(lang, { ru: 'Отмена', en: 'Cancel', by: 'Адмена', de: 'Abbrechen', fr: 'Annuler', zh: '取消' })}
               </button>
               <button
                 type="button"
@@ -328,12 +362,12 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
                 {isPublishing ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>{lang === 'ru' ? 'Публикация...' : 'Publishing...'}</span>
+                    <span>{pickLang(lang, { ru: 'Публикация...', en: 'Publishing...', by: 'Публікацыя...', de: 'Veröffentliche...', fr: 'Publication...', zh: '发布中...' })}</span>
                   </>
                 ) : (
                   <>
                     <Sparkles size={15} />
-                    <span>{lang === 'ru' ? 'Опубликовать историю' : 'Share Story'}</span>
+                    <span>{pickLang(lang, { ru: 'Опубликовать историю', en: 'Share Story', by: 'Апублікаваць гісторыю', de: 'Story teilen', fr: 'Publier la story', zh: '发布快拍' })}</span>
                   </>
                 )}
               </button>

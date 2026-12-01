@@ -34,6 +34,7 @@ import { applyFontSizeToDocument } from './hooks/useFontSize';
 import { safeStorage } from './utils/securityStorage';
 import { sanitizeFeedback } from './utils/sanitizer';
 import { logUserTelemetry } from './utils/telemetry';
+import { pickLang, getLocalizedSectionLabel } from './utils/i18nHelpers';
 
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
@@ -329,7 +330,16 @@ export default function App() {
       try {
         await enableNetwork(db);
       } catch {}
-      setToast(lang === 'ru' ? 'Данные обновлены' : 'Content synced');
+      setToast(
+        pickLang(lang, {
+          ru: 'Данные обновлены',
+          en: 'Content synced',
+          by: 'Даныя абноўлены',
+          de: 'Daten synchronisiert',
+          fr: 'Données synchronisées',
+          zh: '内容已同步',
+        })
+      );
     } catch {}
   };
 
@@ -343,10 +353,28 @@ export default function App() {
         setIsOffline(false);
         localStorage.removeItem('aha_quota_fallback');
         setOfflineMode(false);
-        setToast(lang === 'ru' ? 'Соединение восстановлено' : 'Connection restored');
+        setToast(
+          pickLang(lang, {
+            ru: 'Соединение восстановлено',
+            en: 'Connection restored',
+            by: 'Злучэнне адноўлена',
+            de: 'Verbindung wiederhergestellt',
+            fr: 'Connexion rétablie',
+            zh: '连接已恢复',
+          })
+        );
       }
     } catch {
-      setToast(lang === 'ru' ? 'Нет подключения к сети' : 'Network unavailable');
+      setToast(
+        pickLang(lang, {
+          ru: 'Нет подключения к сети',
+          en: 'Network unavailable',
+          by: 'Няма падключэння да сеткі',
+          de: 'Netzwerk nicht verfügbar',
+          fr: 'Réseau indisponible',
+          zh: '网络不可用',
+        })
+      );
     } finally {
       setTimeout(() => setIsSyncing(false), 500);
     }
@@ -354,15 +382,15 @@ export default function App() {
 
   const isPrivilegedAnalytics = role === 'admin' || role === 'moderator';
   const navItems = [
-    { id: 'home', label: t.navHome, icon: Home },
-    { id: 'forum', label: t.navForum, icon: MessageCircle },
-    { id: 'canvas', label: t.navCanvas || (lang === 'ru' ? 'Холст' : 'Canvas'), icon: Palette },
-    { id: 'theories', label: t.navTheories, icon: BookOpen },
-    { id: 'blog', label: t.navBlog, icon: FileText },
-    { id: 'promo', label: t.navPromo || 'Промокоды', icon: Ticket },
-    { id: 'users', label: t.navUsers, icon: User },
+    { id: 'home', label: t.navHome || getLocalizedSectionLabel('home', lang), icon: Home },
+    { id: 'forum', label: t.navForum || getLocalizedSectionLabel('forum', lang), icon: MessageCircle },
+    { id: 'canvas', label: t.navCanvas || getLocalizedSectionLabel('canvas', lang), icon: Palette },
+    { id: 'theories', label: t.navTheories || getLocalizedSectionLabel('theories', lang), icon: BookOpen },
+    { id: 'blog', label: t.navBlog || getLocalizedSectionLabel('blog', lang), icon: FileText },
+    { id: 'promo', label: t.navPromo || getLocalizedSectionLabel('promo', lang), icon: Ticket },
+    { id: 'users', label: t.navUsers || getLocalizedSectionLabel('users', lang), icon: User },
     ...(isPrivilegedAnalytics
-      ? [{ id: 'telemetry', label: lang === 'ru' ? 'Аналитика' : 'Analytics', icon: BarChart2 }]
+      ? [{ id: 'telemetry', label: getLocalizedSectionLabel('telemetry', lang), icon: BarChart2 }]
       : []),
   ];
 
@@ -426,9 +454,9 @@ export default function App() {
         await setDoc(doc(db, 'system_content', 'home_page'), payload, { merge: true });
       }
       setIsEditingHome(false);
-      setToast(lang === 'ru' ? 'Сохранено' : 'Saved');
+      setToast(pickLang(lang, { ru: 'Сохранено', en: 'Saved', by: 'Захавана', de: 'Gespeichert', fr: 'Enregistré', zh: '已保存' }));
     } catch {
-      setToast('Error saving changes');
+      setToast(pickLang(lang, { ru: 'Ошибка сохранения', en: 'Error saving changes', by: 'Памылка захавання', de: 'Fehler beim Speichern', fr: 'Erreur lors de la sauvegarde', zh: '保存失败' }));
     }
   };
 
@@ -445,9 +473,9 @@ export default function App() {
         await setDoc(doc(db, 'system_content', 'home_page'), payload, { merge: true });
       }
       setIsEditingChangelog(false);
-      setToast(lang === 'ru' ? 'Сохранено' : 'Saved');
+      setToast(pickLang(lang, { ru: 'Сохранено', en: 'Saved', by: 'Захавана', de: 'Gespeichert', fr: 'Enregistré', zh: '已保存' }));
     } catch {
-      setToast('Error saving changes');
+      setToast(pickLang(lang, { ru: 'Ошибка сохранения', en: 'Error saving changes', by: 'Памылка захавання', de: 'Fehler beim Speichern', fr: 'Erreur lors de la sauvegarde', zh: '保存失败' }));
     }
   };
 
@@ -492,38 +520,73 @@ export default function App() {
   const quickNavCards = [
     {
       id: 'forum' as const,
-      title: t.navForum,
-      desc: lang === 'ru' ? 'Обсуждения, посты и реакции' : 'Discussions & community feed',
+      title: t.navForum || getLocalizedSectionLabel('forum', lang),
+      desc: pickLang(lang, {
+        ru: 'Обсуждения, посты и реакции',
+        en: 'Discussions & community feed',
+        by: 'Абмеркаванні, пасты і рэакцыі',
+        de: 'Diskussionen & Community-Feed',
+        fr: 'Discussions et fil communautaire',
+        zh: '讨论、帖子与互动',
+      }),
       icon: MessageCircle,
     },
     {
       id: 'canvas' as const,
-      title: t.navCanvas || (lang === 'ru' ? 'Холст' : 'Canvas'),
-      desc: lang === 'ru' ? 'Пиксель-арт студия и экспорт' : 'Pixel art studio & export',
+      title: t.navCanvas || getLocalizedSectionLabel('canvas', lang),
+      desc: pickLang(lang, {
+        ru: 'Пиксель-арт студия и экспорт',
+        en: 'Pixel art studio & export',
+        by: 'Піксель-арт студыя і экспарт',
+        de: 'Pixel-Art-Studio & Export',
+        fr: 'Studio Pixel Art & export',
+        zh: '像素画工作室与导出',
+      }),
       icon: Palette,
     },
     {
       id: 'theories' as const,
-      title: t.navTheories,
-      desc: lang === 'ru' ? 'Гипотезы и лор вселенной' : 'Lore hypotheses & analysis',
+      title: t.navTheories || getLocalizedSectionLabel('theories', lang),
+      desc: pickLang(lang, {
+        ru: 'Гипотезы и лор вселенной',
+        en: 'Lore hypotheses & analysis',
+        by: 'Гіпотэзы і лор сусвету',
+        de: 'Lore-Hypothesen & Analyse',
+        fr: 'Hypothèses et analyse du lore',
+        zh: '背景推论与解析',
+      }),
       icon: BookOpen,
     },
     {
       id: 'blog' as const,
-      title: t.navBlog,
-      desc: lang === 'ru' ? 'Статьи, гайды и новости' : 'Articles, guides & news',
+      title: t.navBlog || getLocalizedSectionLabel('blog', lang),
+      desc: pickLang(lang, {
+        ru: 'Статьи, гайды и новости',
+        en: 'Articles, guides & news',
+        by: 'Артыкулы, гайды і навіны',
+        de: 'Artikel, Guides & Neuigkeiten',
+        fr: 'Articles, guides et actualités',
+        zh: '文章、攻略与资讯',
+      }),
       icon: FileText,
     },
     {
       id: 'promo' as const,
-      title: t.navPromo || 'Промокоды',
-      desc: lang === 'ru' ? 'Актуальные промокоды' : 'Active promo codes',
+      title: t.navPromo || getLocalizedSectionLabel('promo', lang),
+      desc: pickLang(lang, {
+        ru: 'Актуальные промокоды',
+        en: 'Active promo codes',
+        by: 'Актуальныя промакоды',
+        de: 'Aktuelle Gutscheincodes',
+        fr: 'Codes promo actifs',
+        zh: '最新兑换码',
+      }),
       icon: Ticket,
     },
   ];
 
   return (
-    <div className="min-h-[100dvh] flex flex-col relative overflow-x-hidden font-sans text-white/90">
+    <div className="min-h-[100dvh] flex flex-col relative overflow-x-clip font-sans text-white/90">
       <LoadingScreen isLoading={isLoading} lang={lang as Language} lowPerfMode={effectiveLowPerf} />
       <Starfield lowPerfMode={effectiveLowPerf} />
 
@@ -555,7 +618,11 @@ export default function App() {
             className="px-3 py-1 bg-yellow-400 text-black font-semibold text-xs rounded-lg cursor-pointer flex items-center gap-1.5"
           >
             <RefreshCw size={12} className={isSyncing ? 'animate-spin' : ''} />
-            <span>{isSyncing ? (lang === 'ru' ? 'Проверка...' : 'Checking...') : (lang === 'ru' ? 'Повторить' : 'Retry')}</span>
+            <span>
+              {isSyncing
+                ? pickLang(lang, { ru: 'Проверка...', en: 'Checking...', by: 'Праверка...', de: 'Prüfung...', fr: 'Vérification...', zh: '检查中...' })
+                : pickLang(lang, { ru: 'Повторить', en: 'Retry', by: 'Паўтарыць', de: 'Erneut', fr: 'Réessayer', zh: '重试' })}
+            </span>
           </button>
         </div>
       )}
@@ -570,7 +637,7 @@ export default function App() {
             disabled={isSyncing}
             className="px-2.5 py-1 glass-pill rounded-lg text-white text-xs cursor-pointer"
           >
-            {lang === 'ru' ? 'Синхронизировать' : 'Sync'}
+            {pickLang(lang, { ru: 'Синхронизировать', en: 'Sync', by: 'Сінхранізаваць', de: 'Sync', fr: 'Synchroniser', zh: '同步' })}
           </button>
         </div>
       )}

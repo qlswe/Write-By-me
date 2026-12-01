@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Plus, X, BookOpen, FileText, Calendar, Sparkles } from 'lucide-react';
 import { Language } from '../../data/translations';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface QuickActionsMenuProps {
   lang: Language;
@@ -27,23 +28,56 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const quickActionsLabel = pickLang(lang, {
+    ru: 'Быстрые действия',
+    en: 'Quick Actions',
+    by: 'Хуткія дзеянні',
+    de: 'Schnellaktionen',
+    fr: 'Actions rapides',
+    zh: '快捷操作',
+  });
+
   const actions = [
     {
       id: 'theory',
-      titleRu: 'Создать теорию',
-      titleEn: 'Create Theory',
-      descRu: 'Гипотеза или сюжетный лор',
-      descEn: 'Lore or story hypothesis',
+      title: pickLang(lang, {
+        ru: 'Создать теорию',
+        en: 'Create Theory',
+        by: 'Стварыць тэорыю',
+        de: 'Theorie erstellen',
+        fr: 'Créer une théorie',
+        zh: '创建理论',
+      }),
+      desc: pickLang(lang, {
+        ru: 'Гипотеза или сюжетный лор',
+        en: 'Lore or story hypothesis',
+        by: 'Гіпотэза ці сюжэтны лор',
+        de: 'Lore- oder Story-Hypothese',
+        fr: 'Hypothèse de lore ou d’histoire',
+        zh: '设定考据或剧情猜想',
+      }),
       icon: BookOpen,
       color: '#ff4d4d',
       action: onCreateTheory
     },
     {
       id: 'blog',
-      titleRu: 'Написать статью',
-      titleEn: 'New Blog Post',
-      descRu: 'Новость, патчноут или гайд',
-      descEn: 'News, patch note or guide',
+      title: pickLang(lang, {
+        ru: 'Написать статью',
+        en: 'New Blog Post',
+        by: 'Напісаць артыкул',
+        de: 'Neuer Beitrag',
+        fr: 'Nouvel article',
+        zh: '撰写文章',
+      }),
+      desc: pickLang(lang, {
+        ru: 'Новость, патчноут или гайд',
+        en: 'News, patch note or guide',
+        by: 'Навіна, патчноўт ці гайд',
+        de: 'Neuigkeit, Patchnote oder Guide',
+        fr: 'Actualité, note de patch ou guide',
+        zh: '新闻、更新说明或指南',
+      }),
       icon: FileText,
       color: '#00f0ff',
       action: onCreateBlog
@@ -65,7 +99,7 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
             <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10 px-1">
               <span className="text-[11px] font-black uppercase tracking-wider text-white/60 flex items-center gap-1.5">
                 <Sparkles size={13} className="text-[#ff4d4d]" />
-                {lang === 'ru' ? 'Быстрые действия' : 'Quick Actions'}
+                {quickActionsLabel}
               </span>
               <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 bg-[#ff4d4d]/15 text-[#ff4d4d] border border-[#ff4d4d]/30 rounded-lg">
                 FAST
@@ -98,10 +132,10 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-xs font-bold text-gray-100 group-hover:text-white transition-colors truncate">
-                        {lang === 'ru' ? act.titleRu : act.titleEn}
+                        {act.title}
                       </div>
                       <div className="text-[10px] text-gray-400 truncate">
-                        {lang === 'ru' ? act.descRu : act.descEn}
+                        {act.desc}
                       </div>
                     </div>
                   </motion.button>
@@ -130,7 +164,7 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
         </motion.div>
 
         <span className="font-extrabold tracking-wide hidden sm:inline text-white/90 group-hover:text-white">
-          {lang === 'ru' ? 'Быстрые действия' : 'Quick Actions'}
+          {quickActionsLabel}
         </span>
       </motion.button>
     </div>

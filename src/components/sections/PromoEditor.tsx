@@ -8,6 +8,7 @@ import { ConfirmModal } from '../ui/ConfirmModal';
 import { Plus, Trash2, Edit2, X, Check, Gift, Calendar, Tag } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { vercelFallback } from '../../utils/vercelFallback';
+import { getIntlLocale, pickLang } from '../../utils/i18nHelpers';
 
 interface PromoCode {
   id: string;
@@ -297,14 +298,23 @@ export const PromoEditor: React.FC<PromoEditorProps> = ({ lang, role, onClose, i
                     <div className="flex items-center gap-3 mb-1">
                       <span className="font-black text-xl text-white tracking-widest uppercase italic">{promo.code}</span>
                       {!promo.isActive && (
-                        <span className="text-[8px] bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full uppercase font-black tracking-tighter">Inactive</span>
+                        <span className="text-[8px] bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full uppercase font-black tracking-tighter">
+                          {pickLang(lang, {
+                            ru: 'Неактивен',
+                            en: 'Inactive',
+                            by: 'Неактыўны',
+                            de: 'Inaktiv',
+                            fr: 'Inactif',
+                            zh: '已停用',
+                          })}
+                        </span>
                       )}
                     </div>
                     <p className="text-sm text-[#ff4d4d] font-bold">{promo.reward}</p>
                     {promo.expiresAt && (
                       <div className="flex items-center gap-2 mt-2 text-[10px] text-gray-500 font-black uppercase tracking-widest">
                         <Calendar size={12} />
-                        {t.expirationLabel}: {new Date(promo.expiresAt).toLocaleDateString()}
+                        {t.expirationLabel}: {new Date(promo.expiresAt).toLocaleDateString(getIntlLocale(lang))}
                       </div>
                     )}
                   </div>

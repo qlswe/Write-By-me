@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useUsers, UserData } from '../../hooks/useUsers';
 import { useAuth } from '../../hooks/useAuth';
 import { translations, Language } from '../../data/translations';
+import { pickLang, getIntlLocale } from '../../utils/i18nHelpers';
 import { Shield, User, UserCheck, ChevronDown, Search, X, Settings, Lock, Trash2, Ban, ImageOff, Plus, Mail, Smartphone, Copy, Check, Megaphone, Bell, Send, AlertTriangle, CheckCircle2, Sparkles, AlertOctagon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { doc, onSnapshot, updateDoc, setDoc } from 'firebase/firestore';
@@ -189,13 +190,13 @@ const UserListItem = React.memo(({
             <span className="truncate">{user.displayName}</span>
             {user.isBlocked && (
               <span className="bg-red-500/20 text-red-400 text-[10px] px-2.5 py-0.5 rounded-lg border border-red-500/30 uppercase tracking-wider font-black">
-                {lang === 'ru' ? 'Заблокирован' : 'Blocked'}
+                {pickLang(lang, { ru: 'Заблокирован', en: 'Blocked', by: 'Заблакаваны', de: 'Gesperrt', fr: 'Bloqué', zh: '已封禁' })}
               </span>
             )}
             {isDeviceBlocked && (
               <span className="bg-purple-500/20 text-purple-300 text-[10px] px-2.5 py-0.5 rounded-lg border border-purple-500/40 uppercase tracking-wider font-black flex items-center gap-1">
                 <Smartphone size={10} />
-                {lang === 'ru' ? 'Устройство заблокировано' : 'Device Blocked'}
+                {pickLang(lang, { ru: 'Устройство заблокировано', en: 'Device Blocked', by: 'Прылада заблакавана', de: 'Gerät gesperrt', fr: 'Appareil bloqué', zh: '设备已封禁' })}
               </span>
             )}
             {user.isVerified && <UserCheck className="w-4 h-4 text-emerald-400 shrink-0" />}
@@ -204,9 +205,9 @@ const UserListItem = React.memo(({
           <div className="flex items-center gap-2.5 flex-wrap mt-1">
             {isAdmin && user.email && <p className="text-[10px] text-white/40 truncate font-mono">{user.email}</p>}
             {isAdmin && user.deviceId && (
-              <div className="flex items-center gap-1.5 text-[10px] font-mono text-purple-300/90 bg-purple-950/40 border border-purple-500/30 px-2 py-0.5 rounded-lg">
+              <div className="flex items-center gap-1.5 text-[10px] font-mono text-purple-300/90 bg-purple-950/40 border border-purple-500/30 px-2 py-0.5 rounded-lg max-w-full">
                 <Smartphone size={10} className="text-purple-400 shrink-0" />
-                <span className="font-bold text-cyan-300">{extractRegionFromDeviceId(user.deviceId)}</span>
+                <span className="font-bold text-cyan-300 shrink-0">{extractRegionFromDeviceId(user.deviceId)}</span>
                 <span className="text-white/30">·</span>
                 <span className="truncate max-w-[150px]">{user.deviceId}</span>
                 <button
@@ -217,7 +218,7 @@ const UserListItem = React.memo(({
                     setTimeout(() => setCopiedDevice(false), 2000);
                   }}
                   className="hover:text-white transition-colors ml-1 cursor-pointer shrink-0"
-                  title={lang === 'ru' ? 'Скопировать ID устройства' : 'Copy Device ID'}
+                  title={pickLang(lang, { ru: 'Скопировать ID устройства', en: 'Copy Device ID', by: 'Скапіяваць ID прылады', de: 'Geräte-ID kopieren', fr: 'Copier l’ID appareil', zh: '复制设备 ID' })}
                 >
                   {copiedDevice ? <Check size={10} className="text-emerald-400" /> : <Copy size={10} />}
                 </button>
@@ -231,10 +232,26 @@ const UserListItem = React.memo(({
                   if (user.deviceId) onFilterByDeviceId?.(user.deviceId);
                 }}
                 className="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[10px] px-2 py-0.5 rounded-lg border border-amber-500/40 font-mono flex items-center gap-1 transition-all cursor-pointer"
-                title={lang === 'ru' ? 'Нажмите для фильтрации всех аккаунтов с этим устройством' : 'Click to filter accounts sharing this device ID'}
+                title={pickLang(lang, {
+                  ru: 'Нажмите для фильтрации всех аккаунтов с этим устройством',
+                  en: 'Click to filter accounts sharing this device ID',
+                  by: 'Націсніце для фільтрацыі ўсіх акаўнтаў з гэтай прыладай',
+                  de: 'Klicken, um Konten mit dieser Geräte-ID zu filtern',
+                  fr: 'Cliquer pour filtrer les comptes avec cet appareil',
+                  zh: '点击筛选共享此设备 ID 的账号',
+                })}
               >
                 <AlertTriangle size={10} className="text-amber-400" />
-                <span>{lang === 'ru' ? `Дубликат (${duplicateDeviceCount} акк.)` : `Duplicate (${duplicateDeviceCount} accs)`}</span>
+                <span>
+                  {pickLang(lang, {
+                    ru: `Дубликат (${duplicateDeviceCount} акк.)`,
+                    en: `Duplicate (${duplicateDeviceCount} accs)`,
+                    by: `Дублікат (${duplicateDeviceCount} ак.)`,
+                    de: `Duplikat (${duplicateDeviceCount})`,
+                    fr: `Doublon (${duplicateDeviceCount})`,
+                    zh: `重复 (${duplicateDeviceCount} 账号)`,
+                  })}
+                </span>
               </button>
             )}
           </div>
@@ -258,7 +275,9 @@ const UserListItem = React.memo(({
                 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 hover:bg-emerald-500 hover:text-black'
                 : 'glass-pill text-white/80 border-white/10 hover:border-emerald-500/40 hover:text-emerald-400'
             }`}
-            title={user.isVerified ? (lang === 'ru' ? 'Отменить верификацию' : 'Revoke verification') : (lang === 'ru' ? 'Верифицировать' : 'Verify user')}
+            title={user.isVerified
+              ? pickLang(lang, { ru: 'Отменить верификацию', en: 'Revoke verification', by: 'Скасаваць верыфікацыю', de: 'Verifizierung widerrufen', fr: 'Révoquer la vérification', zh: '取消认证' })
+              : pickLang(lang, { ru: 'Верифицировать', en: 'Verify user', by: 'Верыфікаваць', de: 'Verifizieren', fr: 'Vérifier', zh: '认证用户' })}
           >
             <UserCheck className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
@@ -277,7 +296,7 @@ const UserListItem = React.memo(({
                     }}
                     className="bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs uppercase px-2.5 py-1.5 rounded-xl transition-all cursor-pointer"
                   >
-                    {lang === 'ru' ? 'Удалить' : 'Delete'}
+                    {pickLang(lang, { ru: 'Удалить', en: 'Delete', by: 'Выдаліць', de: 'Löschen', fr: 'Supprimer', zh: '删除' })}
                   </button>
                   <button
                     onClick={(e) => {
@@ -296,7 +315,7 @@ const UserListItem = React.memo(({
                     setConfirmAvatar(true);
                   }}
                   className="p-2.5 sm:p-3 bg-amber-500/10 hover:bg-amber-500 text-amber-400 hover:text-white rounded-2xl transition-all active:scale-95 border border-amber-500/30 shadow-md cursor-pointer"
-                  title={lang === 'ru' ? 'Удалить аватарку' : 'Delete Avatar'}
+                  title={pickLang(lang, { ru: 'Удалить аватарку', en: 'Delete Avatar', by: 'Выдаліць аватар', de: 'Avatar löschen', fr: 'Supprimer l’avatar', zh: '删除头像' })}
                 >
                   <ImageOff className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
@@ -313,7 +332,9 @@ const UserListItem = React.memo(({
                   ? 'bg-red-600 text-white border-red-500'
                   : 'bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white border-red-500/30'
               }`}
-              title={user.isBlocked ? (lang === 'ru' ? 'Разблокировать аккаунт' : 'Unblock Account') : (lang === 'ru' ? 'Заблокировать аккаунт' : 'Block Account')}
+              title={user.isBlocked
+                ? pickLang(lang, { ru: 'Разблокировать аккаунт', en: 'Unblock Account', by: 'Разблакаваць акаўнт', de: 'Konto entsperren', fr: 'Débloquer le compte', zh: '解封账号' })
+                : pickLang(lang, { ru: 'Заблокировать аккаунт', en: 'Block Account', by: 'Заблакаваць акаўнт', de: 'Konto sperren', fr: 'Bloquer le compte', zh: '封禁账号' })}
             >
               <Ban className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
@@ -334,8 +355,8 @@ const UserListItem = React.memo(({
                     : 'bg-purple-500/10 hover:bg-purple-600 text-purple-400 hover:text-white border-purple-500/30'
                 }`}
                 title={isDeviceBlocked
-                  ? (lang === 'ru' ? 'Разблокировать устройство' : 'Unblock Device')
-                  : (lang === 'ru' ? 'Заблокировать устройство (Device ID)' : 'Block Device ID')}
+                  ? pickLang(lang, { ru: 'Разблокировать устройство', en: 'Unblock Device', by: 'Разблакаваць прыладу', de: 'Gerät entsperren', fr: 'Débloquer l’appareil', zh: '解封设备' })
+                  : pickLang(lang, { ru: 'Заблокировать устройство (Device ID)', en: 'Block Device ID', by: 'Заблакаваць прыладу (Device ID)', de: 'Geräte-ID sperren', fr: 'Bloquer l’ID appareil', zh: '封禁设备 ID' })}
               >
                 <Smartphone className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
@@ -352,7 +373,7 @@ const UserListItem = React.memo(({
                     }}
                     className="bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase px-3 py-2 rounded-xl transition-all cursor-pointer shadow-md"
                   >
-                    {lang === 'ru' ? 'Да, удалить' : 'Confirm'}
+                    {pickLang(lang, { ru: 'Да, удалить', en: 'Confirm', by: 'Так, выдаліць', de: 'Bestätigen', fr: 'Confirmer', zh: '确认删除' })}
                   </button>
                   <button
                     onClick={(e) => {
@@ -360,7 +381,7 @@ const UserListItem = React.memo(({
                       setConfirmDelete(false);
                     }}
                     className="p-2 bg-white/10 hover:bg-white/20 text-white/80 rounded-xl cursor-pointer"
-                    title="Cancel"
+                    title={pickLang(lang, { ru: 'Отмена', en: 'Cancel', by: 'Адмена', de: 'Abbrechen', fr: 'Annuler', zh: '取消' })}
                   >
                     <X size={14} />
                   </button>
@@ -372,7 +393,7 @@ const UserListItem = React.memo(({
                     setConfirmDelete(true);
                   }}
                   className="p-2.5 sm:p-3 bg-red-500/20 hover:bg-red-600 text-red-400 hover:text-white rounded-2xl transition-all active:scale-95 border border-red-500/40 shadow-md cursor-pointer"
-                  title={lang === 'ru' ? 'Удалить пользователя' : 'Delete User'}
+                  title={pickLang(lang, { ru: 'Удалить пользователя', en: 'Delete User', by: 'Выдаліць карыстальніка', de: 'Benutzer löschen', fr: 'Supprimer l’utilisateur', zh: '删除用户' })}
                 >
                   <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
@@ -531,10 +552,24 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
     try {
       const broadcastObj = {
         id: `broadcast_${Date.now()}`,
-        title: broadcastTitle.trim() || (lang === 'ru' ? 'Системное оповещение' : 'System Announcement'),
+        title: broadcastTitle.trim() || pickLang(lang, {
+          ru: 'Системное оповещение',
+          en: 'System Announcement',
+          by: 'Сістэмнае апавяшчэнне',
+          de: 'Systemankündigung',
+          fr: 'Annonce système',
+          zh: '系统公告',
+        }),
         message: broadcastMessage.trim(),
         type: broadcastType,
-        sender: currentUser?.displayName || (lang === 'ru' ? 'Администрация' : 'Admin Staff'),
+        sender: currentUser?.displayName || pickLang(lang, {
+          ru: 'Администрация',
+          en: 'Admin Staff',
+          by: 'Адміністрацыя',
+          de: 'Verwaltung',
+          fr: 'Administration',
+          zh: '管理团队',
+        }),
         timestamp: Date.now()
       };
 
@@ -543,13 +578,27 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
         lastUpdated: Date.now()
       }, { merge: true });
 
-      setBroadcastStatusMsg(lang === 'ru' ? '🚀 Уведомление мгновенно отправлено всем онлайн пользователям!' : '🚀 Instant notification broadcasted to all users!');
+      setBroadcastStatusMsg(pickLang(lang, {
+        ru: '🚀 Уведомление мгновенно отправлено всем онлайн пользователям!',
+        en: '🚀 Instant notification broadcasted to all users!',
+        by: '🚀 Апавяшчэнне імгненна адпраўлена ўсім анлайн-карыстальнікам!',
+        de: '🚀 Sofortbenachrichtigung an alle Benutzer gesendet!',
+        fr: '🚀 Notification diffusée instantanément à tous les utilisateurs !',
+        zh: '🚀 即时通知已广播给所有在线用户！',
+      }));
       setBroadcastTitle('');
       setBroadcastMessage('');
       setTimeout(() => setBroadcastStatusMsg(''), 4000);
     } catch (err) {
       console.error("Error sending broadcast notification:", err);
-      setBroadcastStatusMsg(lang === 'ru' ? 'Ошибка отправки уведомления' : 'Error sending broadcast');
+      setBroadcastStatusMsg(pickLang(lang, {
+        ru: 'Ошибка отправки уведомления',
+        en: 'Error sending broadcast',
+        by: 'Памылка адпраўкі апавяшчэння',
+        de: 'Fehler beim Senden der Rundnachricht',
+        fr: 'Erreur lors de la diffusion',
+        zh: '广播通知发送失败',
+      }));
     } finally {
       setIsSendingBroadcast(false);
     }
@@ -562,7 +611,14 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
         activeBroadcast: null,
         lastUpdated: Date.now()
       }, { merge: true });
-      setBroadcastStatusMsg(lang === 'ru' ? 'Активное вещание снято' : 'Broadcast cleared');
+      setBroadcastStatusMsg(pickLang(lang, {
+        ru: 'Активное вещание снято',
+        en: 'Broadcast cleared',
+        by: 'Актыўнае вяшчанне знята',
+        de: 'Rundnachricht entfernt',
+        fr: 'Diffusion effacée',
+        zh: '已清除当前广播',
+      }));
       setTimeout(() => setBroadcastStatusMsg(''), 2500);
     } catch (err) {
       console.error("Error clearing broadcast:", err);
@@ -638,16 +694,30 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
               </div>
               <div>
                 <h3 className="font-black text-white uppercase tracking-wider text-sm">
-                  {lang === 'ru' ? 'Блокировка по Email' : 'Email Address Blocking'}
+                  {pickLang(lang, {
+                    ru: 'Блокировка по Email',
+                    en: 'Email Address Blocking',
+                    by: 'Блакаванне па Email',
+                    de: 'E-Mail-Adresse sperren',
+                    fr: 'Blocage par e-mail',
+                    zh: '邮箱地址封禁',
+                  })}
                 </h3>
                 <p className="text-xs text-white/50">
-                  {lang === 'ru' ? 'Введите email для полной блокировки аккаунта пользователя' : 'Enter an email address to block/ban users'}
+                  {pickLang(lang, {
+                    ru: 'Введите email для полной блокировки аккаунта пользователя',
+                    en: 'Enter an email address to block/ban users',
+                    by: 'Увядзіце email для поўнага блакавання акаўнта карыстальніка',
+                    de: 'Geben Sie eine E-Mail-Adresse ein, um Benutzer zu sperren',
+                    fr: 'Saisissez une adresse e-mail pour bloquer un utilisateur',
+                    zh: '输入邮箱地址以封禁用户账号',
+                  })}
                 </p>
               </div>
             </div>
 
-            <form onSubmit={handleAddBlockEmail} className="flex gap-2">
-              <div className="relative flex-1">
+            <form onSubmit={handleAddBlockEmail} className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1 min-w-0">
                 <Mail className="absolute left-4 top-3.5 h-4 w-4 text-white/40" />
                 <input
                   type="email"
@@ -660,17 +730,17 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
               <button
                 type="submit"
                 disabled={!newBlockEmailInput.trim()}
-                className="bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase tracking-wider px-5 py-3 rounded-2xl transition-all disabled:opacity-40 cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-md"
+                className="bg-red-600 hover:bg-red-500 text-white font-black text-xs uppercase tracking-wider px-5 py-3 rounded-2xl transition-all disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 shadow-md shrink-0"
               >
                 <Plus size={16} />
-                {lang === 'ru' ? 'Заблокировать Email' : 'Block Email'}
+                {pickLang(lang, { ru: 'Заблокировать Email', en: 'Block Email', by: 'Заблакаваць Email', de: 'E-Mail sperren', fr: 'Bloquer l’e-mail', zh: '封禁邮箱' })}
               </button>
             </form>
 
             {blockedEmails.length > 0 && (
               <div className="pt-2 border-t border-white/10">
                 <p className="text-[11px] font-bold text-white/50 uppercase tracking-wider mb-2">
-                  {lang === 'ru' ? 'Заблокированные адреса:' : 'Blocked addresses:'} ({blockedEmails.length})
+                  {pickLang(lang, { ru: 'Заблокированные адреса:', en: 'Blocked addresses:', by: 'Заблакаваныя адрасы:', de: 'Gesperrte Adressen:', fr: 'Adresses bloquées :', zh: '已封禁地址：' })} ({blockedEmails.length})
                 </p>
                 <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto no-scrollbar">
                   {blockedEmails.map((email) => (
@@ -679,7 +749,7 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
                       <button
                         onClick={() => unblockEmail(email)}
                         className="text-white/40 hover:text-white transition-colors cursor-pointer"
-                        title="Unblock email"
+                        title={pickLang(lang, { ru: 'Разблокировать email', en: 'Unblock email', by: 'Разблакаваць email', de: 'E-Mail entsperren', fr: 'Débloquer l’e-mail', zh: '解封邮箱' })}
                       >
                         <X size={14} />
                       </button>
@@ -697,18 +767,30 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
               </div>
               <div>
                 <h3 className="font-black text-white uppercase tracking-wider text-sm">
-                  {lang === 'ru' ? 'Блокировка по ID Устройства (Device ID)' : 'Device ID Blocking'}
+                  {pickLang(lang, {
+                    ru: 'Блокировка по ID Устройства (Device ID)',
+                    en: 'Device ID Blocking',
+                    by: 'Блакаванне па ID Прылады (Device ID)',
+                    de: 'Geräte-ID-Sperrung',
+                    fr: 'Blocage par ID d’appareil',
+                    zh: '按设备 ID 封禁',
+                  })}
                 </h3>
                 <p className="text-xs text-white/50">
-                  {lang === 'ru'
-                    ? 'Блокировка доступа по уникальному идентификатору устройства с сохранением в Firestore'
-                    : 'Block access by unique device identifier with state saved in Firestore'}
+                  {pickLang(lang, {
+                    ru: 'Блокировка доступа по уникальному идентификатору устройства с сохранением в Firestore',
+                    en: 'Block access by unique device identifier with state saved in Firestore',
+                    by: 'Блакаванне доступу па ўнікальным ідэнтыфікатары прылады з захаваннем у Firestore',
+                    de: 'Zugriff über eindeutige Geräte-ID sperren (in Firestore gespeichert)',
+                    fr: 'Bloquer l’accès par identifiant d’appareil unique enregistré dans Firestore',
+                    zh: '按唯一设备标识符封禁访问并保存至 Firestore',
+                  })}
                 </p>
               </div>
             </div>
 
-            <form onSubmit={handleAddBlockDeviceId} className="flex gap-2">
-              <div className="relative flex-1">
+            <form onSubmit={handleAddBlockDeviceId} className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1 min-w-0">
                 <Smartphone className="absolute left-4 top-3.5 h-4 w-4 text-white/40" />
                 <input
                   type="text"
@@ -721,17 +803,17 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
               <button
                 type="submit"
                 disabled={!newBlockDeviceIdInput.trim()}
-                className="bg-purple-600 hover:bg-purple-500 text-white font-black text-xs uppercase tracking-wider px-5 py-3 rounded-2xl transition-all disabled:opacity-40 cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95 shadow-md"
+                className="bg-purple-600 hover:bg-purple-500 text-white font-black text-xs uppercase tracking-wider px-5 py-3 rounded-2xl transition-all disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5 shrink-0 active:scale-95 shadow-md"
               >
                 <Plus size={16} />
-                {lang === 'ru' ? 'Заблокировать ID' : 'Block Device'}
+                {pickLang(lang, { ru: 'Заблокировать ID', en: 'Block Device', by: 'Заблакаваць ID', de: 'Gerät sperren', fr: 'Bloquer l’appareil', zh: '封禁设备' })}
               </button>
             </form>
 
             {blockedDeviceIds.length > 0 && (
               <div className="pt-2 border-t border-white/10">
                 <p className="text-[11px] font-bold text-purple-300 uppercase tracking-wider mb-2">
-                  {lang === 'ru' ? 'Заблокированные устройства:' : 'Blocked devices:'} ({blockedDeviceIds.length})
+                  {pickLang(lang, { ru: 'Заблокированные устройства:', en: 'Blocked devices:', by: 'Заблакаваныя прылады:', de: 'Gesperrte Geräte:', fr: 'Appareils bloqués :', zh: '已封禁设备：' })} ({blockedDeviceIds.length})
                 </p>
                 <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto no-scrollbar">
                   {blockedDeviceIds.map((devId) => (
@@ -741,7 +823,7 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
                       <button
                         onClick={() => unblockDeviceId(devId)}
                         className="text-white/40 hover:text-white transition-colors cursor-pointer shrink-0"
-                        title="Unblock device ID"
+                        title={pickLang(lang, { ru: 'Разблокировать ID устройства', en: 'Unblock device ID', by: 'Разблакаваць ID прылады', de: 'Geräte-ID entsperren', fr: 'Débloquer l’ID appareil', zh: '解封设备 ID' })}
                       >
                         <X size={14} />
                       </button>
@@ -752,22 +834,36 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
             )}
 
             <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="text-white/50">
-                  {lang === 'ru' ? 'Аудит уникальности устройств:' : 'Device Uniqueness Audit:'}
+                  {pickLang(lang, {
+                    ru: 'Аудит уникальности устройств:',
+                    en: 'Device Uniqueness Audit:',
+                    by: 'Аўдыт унікальнасці прылад:',
+                    de: 'Geräte-Eindeutigkeitsprüfung:',
+                    fr: 'Audit d’unicité des appareils :',
+                    zh: '设备唯一性审计：',
+                  })}
                 </span>
-                <span className="font-mono text-cyan-300 font-bold">
-                  {deviceAudit.uniqueCount} {lang === 'ru' ? 'уник.' : 'unique'} / {deviceAudit.total} {lang === 'ru' ? 'всего' : 'total'}
+                <span className="font-mono text-cyan-300 font-bold tabular-nums">
+                  {deviceAudit.uniqueCount} {pickLang(lang, { ru: 'уник.', en: 'unique', by: 'унік.', de: 'eindeutig', fr: 'uniques', zh: '唯一' })} / {deviceAudit.total} {pickLang(lang, { ru: 'всего', en: 'total', by: 'усяго', de: 'gesamt', fr: 'total', zh: '总计' })}
                 </span>
                 {deviceAudit.duplicateCount > 0 ? (
                   <span className="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-lg text-[10px] font-bold flex items-center gap-1 font-mono">
                     <AlertTriangle size={11} />
-                    {deviceAudit.duplicateCount} {lang === 'ru' ? 'дубликатов' : 'duplicates'}
+                    {deviceAudit.duplicateCount} {pickLang(lang, { ru: 'дубликатов', en: 'duplicates', by: 'дублікатаў', de: 'Duplikate', fr: 'doublons', zh: '个重复' })}
                   </span>
                 ) : (
                   <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-lg text-[10px] font-bold flex items-center gap-1 font-mono">
                     <Check size={11} />
-                    {lang === 'ru' ? '100% уникальность (коллизий нет)' : '100% unique (zero collisions)'}
+                    {pickLang(lang, {
+                      ru: '100% уникальность (коллизий нет)',
+                      en: '100% unique (zero collisions)',
+                      by: '100% унікальнасць (калізій няма)',
+                      de: '100 % eindeutig (keine Kollisionen)',
+                      fr: '100 % unique (zéro collision)',
+                      zh: '100% 唯一（无冲突）',
+                    })}
                   </span>
                 )}
               </div>
@@ -775,7 +871,7 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
               {Object.keys(deviceAudit.duplicateMap).length > 0 && (
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="text-[10px] text-white/40 uppercase tracking-wider font-mono">
-                    {lang === 'ru' ? 'Связанные группы:' : 'Clustered IDs:'}
+                    {pickLang(lang, { ru: 'Связанные группы:', en: 'Clustered IDs:', by: 'Звязаныя групы:', de: 'Verknüpfte IDs:', fr: 'IDs liés :', zh: '关联设备：' })}
                   </span>
                   {Object.entries(deviceAudit.duplicateMap).slice(0, 3).map(([dupId, count]) => (
                     <button
@@ -783,9 +879,16 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
                       type="button"
                       onClick={() => setSearchQuery(dupId)}
                       className="bg-amber-950/60 hover:bg-amber-900/80 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-lg text-[10px] font-mono transition-colors cursor-pointer"
-                      title={lang === 'ru' ? 'Показать все аккаунты с этим ID устройства' : 'Show all accounts with this device ID'}
+                      title={pickLang(lang, {
+                        ru: 'Показать все аккаунты с этим ID устройства',
+                        en: 'Show all accounts with this device ID',
+                        by: 'Паказаць усе акаўнты з гэтым ID прылады',
+                        de: 'Alle Konten mit dieser Geräte-ID anzeigen',
+                        fr: 'Afficher tous les comptes avec cet ID',
+                        zh: '显示使用此设备 ID 的所有账号',
+                      })}
                     >
-                      {dupId.slice(0, 14)}... ({count} {lang === 'ru' ? 'акк.' : 'accs'})
+                      {dupId.slice(0, 14)}... ({count} {pickLang(lang, { ru: 'акк.', en: 'accs', by: 'ак.', de: 'Konten', fr: 'comptes', zh: '账号' })})
                     </button>
                   ))}
                 </div>
@@ -794,18 +897,34 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
           </div>
 
           <div className="glass-panel bg-gradient-to-br from-white/[0.07] via-white/[0.02] to-transparent border border-[#ff4d4d]/30 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 relative overflow-hidden backdrop-blur-xl">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-2xl bg-[#ff4d4d]/20 text-[#ff4d4d] border border-[#ff4d4d]/30 shadow-md">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2.5 rounded-2xl bg-[#ff4d4d]/20 text-[#ff4d4d] border border-[#ff4d4d]/30 shadow-md shrink-0">
                   <Megaphone size={22} />
                 </div>
-                <div>
-                  <h3 className="font-black text-white uppercase tracking-wider text-base flex items-center gap-2">
-                    <span>{lang === 'ru' ? 'Системное Моментальное Вещание' : 'System Instant Broadcast'}</span>
+                <div className="min-w-0">
+                  <h3 className="font-black text-white uppercase tracking-wider text-base flex items-center gap-2 flex-wrap">
+                    <span>
+                      {pickLang(lang, {
+                        ru: 'Системное Моментальное Вещание',
+                        en: 'System Instant Broadcast',
+                        by: 'Сістэмнае Імгненнае Вяшчанне',
+                        de: 'Systemweite Sofort-Durchsage',
+                        fr: 'Diffusion système instantanée',
+                        zh: '系统即时广播',
+                      })}
+                    </span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] bg-red-500/20 text-red-400 border border-red-500/30 font-mono">LIVE</span>
                   </h3>
                   <p className="text-xs text-white/50">
-                    {lang === 'ru' ? 'Отправляйте всплывающие уведомления всем онлайн-пользователям без задержек и лимитов.' : 'Send instant popup alerts to all online users without hourly limits.'}
+                    {pickLang(lang, {
+                      ru: 'Отправляйте всплывающие уведомления всем онлайн-пользователям без задержек и лимитов.',
+                      en: 'Send instant popup alerts to all online users without hourly limits.',
+                      by: 'Адпраўляйце ўсплывальныя апавяшчэнні ўсім анлайн-карыстальнікам без затрымак і лімітаў.',
+                      de: 'Senden Sie sofortige Popup-Benachrichtigungen an alle Online-Benutzer ohne Limits.',
+                      fr: 'Envoyez des alertes instantanées à tous les utilisateurs en ligne sans limite.',
+                      zh: '向所有在线用户无延迟、无限制发送即时弹窗通知。',
+                    })}
                   </p>
                 </div>
               </div>
@@ -815,24 +934,47 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
                   type="button"
                   onClick={handleClearBroadcast}
                   className="px-3 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
-                  title="Снять активное уведомление"
+                  title={pickLang(lang, { ru: 'Снять активное уведомление', en: 'Clear active notification', by: 'Зняць актыўнае апавяшчэнне', de: 'Aktive Durchsage entfernen', fr: 'Effacer la notification active', zh: '清除当前广播' })}
                 >
                   <Trash2 size={13} />
-                  <span>{lang === 'ru' ? 'Снять вещание' : 'Clear Alert'}</span>
+                  <span>{pickLang(lang, { ru: 'Снять вещание', en: 'Clear Alert', by: 'Зняць вяшчанне', de: 'Löschen', fr: 'Effacer', zh: '清除广播' })}</span>
                 </button>
               )}
             </div>
 
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold text-white/50 uppercase tracking-wider font-mono">
-                {lang === 'ru' ? 'Быстрые шаблоны уведомлений:' : 'Quick Notification Templates:'}
+                {pickLang(lang, {
+                  ru: 'Быстрые шаблоны уведомлений:',
+                  en: 'Quick Notification Templates:',
+                  by: 'Хуткія шаблоны апавяшчэнняў:',
+                  de: 'Schnellvorlagen:',
+                  fr: 'Modèles rapides :',
+                  zh: '快捷通知模板：',
+                })}
               </label>
               <div className="flex items-center gap-2 flex-wrap">
                 {[
-                  { title: lang === 'ru' ? '🛠️ Технические работы' : '🛠️ Scheduled Maintenance', msg: lang === 'ru' ? 'Ведутся профилактические работы на серверах. Сайт может перезагружаться.' : 'Maintenance in progress. System might reload temporarily.', type: 'warning' },
-                  { title: lang === 'ru' ? '🚀 Глобальное Обновление 6.0' : '🚀 Global Update 6.0 Released', msg: lang === 'ru' ? 'Выпущено обновление! Обновите страницу для получения новых функций.' : 'New update live! Refresh to access new features.', type: 'success' },
-                  { title: lang === 'ru' ? '📢 Важное Объявление' : '📢 Important Announcement', msg: lang === 'ru' ? 'Пожалуйста, ознакомьтесь с новыми правилами и материалами.' : 'Please read the latest updates and announcements.', type: 'info' },
-                  { title: lang === 'ru' ? '⚠️ Внимание всем пользователям' : '⚠️ Attention All Users', msg: lang === 'ru' ? 'В связи с высокими нагрузками включен режим оптимизации.' : 'High traffic optimization mode is currently active.', type: 'alert' }
+                  {
+                    title: pickLang(lang, { ru: '🛠️ Технические работы', en: '🛠️ Scheduled Maintenance', by: '🛠️ Тэхнічныя работы', de: '🛠️ Geplante Wartung', fr: '🛠️ Maintenance prévue', zh: '🛠️ 计划维护' }),
+                    msg: pickLang(lang, { ru: 'Ведутся профилактические работы на серверах. Сайт может перезагружаться.', en: 'Maintenance in progress. System might reload temporarily.', by: 'Вядуцца прафілактычныя работы на серверах. Сайт можа перазагружацца.', de: 'Wartungsarbeiten laufen. Die Seite kann vorübergehend neu laden.', fr: 'Maintenance en cours. Le système peut redémarrer temporairement.', zh: '服务器维护中，系统可能会短暂重新加载。' }),
+                    type: 'warning',
+                  },
+                  {
+                    title: pickLang(lang, { ru: '🚀 Глобальное Обновление 6.0', en: '🚀 Global Update 6.0 Released', by: '🚀 Глабальнае Абнаўленне 6.0', de: '🚀 Globales Update 6.0', fr: '🚀 Mise à jour 6.0 déployée', zh: '🚀 全局更新 6.0 已发布' }),
+                    msg: pickLang(lang, { ru: 'Выпущено обновление! Обновите страницу для получения новых функций.', en: 'New update live! Refresh to access new features.', by: 'Выпушчана абнаўленне! Абнавіце старонку для атрымання новых функцый.', de: 'Neues Update verfügbar! Seite aktualisieren, um neue Funktionen zu nutzen.', fr: 'Nouvelle mise à jour en ligne ! Actualisez la page.', zh: '新版本已上线！刷新页面即可体验新功能。' }),
+                    type: 'success',
+                  },
+                  {
+                    title: pickLang(lang, { ru: '📢 Важное Объявление', en: '📢 Important Announcement', by: '📢 Важнае Аб’яўленне', de: '📢 Wichtige Ankündigung', fr: '📢 Annonce importante', zh: '📢 重要公告' }),
+                    msg: pickLang(lang, { ru: 'Пожалуйста, ознакомьтесь с новыми правилами и материалами.', en: 'Please read the latest updates and announcements.', by: 'Калі ласка, азнаёмцеся з новымі правіламі і матэрыяламі.', de: 'Bitte lesen Sie die neuesten Regeln und Ankündigungen.', fr: 'Veuillez consulter les dernières annonces et règles.', zh: '请查看最新规则和公告内容。' }),
+                    type: 'info',
+                  },
+                  {
+                    title: pickLang(lang, { ru: '⚠️ Внимание всем пользователям', en: '⚠️ Attention All Users', by: '⚠️ Увага ўсім карыстальнікам', de: '⚠️ Achtung an alle Benutzer', fr: '⚠️ Attention à tous', zh: '⚠️ 全体用户注意' }),
+                    msg: pickLang(lang, { ru: 'В связи с высокими нагрузками включен режим оптимизации.', en: 'High traffic optimization mode is currently active.', by: 'У сувязі з высокімі нагрузкамі ўключаны рэжым аптымізацыі.', de: 'Aufgrund hoher Auslastung ist der Optimierungsmodus aktiv.', fr: 'En raison d’une forte affluence, le mode d’optimisation est actif.', zh: '由于当前访问量较大，已开启性能优化模式。' }),
+                    type: 'alert',
+                  },
                 ].map((tmpl, idx) => (
                   <button
                     key={idx}
@@ -857,7 +999,7 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
                     type="text"
                     value={broadcastTitle}
                     onChange={(e) => setBroadcastTitle(e.target.value)}
-                    placeholder={lang === 'ru' ? 'Заголовок уведомления (например: 🚀 Релиз 6.0)' : 'Notification Title'}
+                    placeholder={pickLang(lang, { ru: 'Заголовок уведомления (например: 🚀 Релиз 6.0)', en: 'Notification Title', by: 'Загаловак апавяшчэння', de: 'Benachrichtigungstitel', fr: 'Titre de la notification', zh: '通知标题' })}
                     className="w-full bg-white/5 border border-white/10 focus:border-[#ff4d4d]/60 text-white text-xs rounded-xl px-3.5 py-2.5 outline-none transition-all"
                   />
                 </div>
@@ -867,10 +1009,10 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
                     onChange={(val) => setBroadcastType(val as 'info' | 'warning' | 'alert' | 'success')}
                     className="!glass-input !border-white/15 !text-xs !rounded-xl !px-3 !py-2.5 font-mono"
                     options={[
-                      { value: 'info', label: lang === 'ru' ? 'Info / Информация' : 'Info' },
-                      { value: 'warning', label: lang === 'ru' ? 'Warning / Предупреждение' : 'Warning' },
-                      { value: 'alert', label: lang === 'ru' ? 'Alert / Важное' : 'Alert' },
-                      { value: 'success', label: lang === 'ru' ? 'Success / Успех' : 'Success' },
+                      { value: 'info', label: pickLang(lang, { ru: 'Info / Информация', en: 'Info', by: 'Info / Інфармацыя', de: 'Info', fr: 'Info', zh: '信息' }) },
+                      { value: 'warning', label: pickLang(lang, { ru: 'Warning / Предупреждение', en: 'Warning', by: 'Warning / Папярэджанне', de: 'Warnung', fr: 'Avertissement', zh: '警告' }) },
+                      { value: 'alert', label: pickLang(lang, { ru: 'Alert / Важное', en: 'Alert', by: 'Alert / Важнае', de: 'Alarm', fr: 'Alerte', zh: '紧急警报' }) },
+                      { value: 'success', label: pickLang(lang, { ru: 'Success / Успех', en: 'Success', by: 'Success / Поспех', de: 'Erfolg', fr: 'Succès', zh: '成功' }) },
                     ]}
                   />
                 </div>
@@ -879,19 +1021,33 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
               <textarea
                 value={broadcastMessage}
                 onChange={(e) => setBroadcastMessage(e.target.value)}
-                placeholder={lang === 'ru' ? 'Текст моментального системного уведомления...' : 'Instant system broadcast message...'}
+                placeholder={pickLang(lang, {
+                  ru: 'Текст моментального системного уведомления...',
+                  en: 'Instant system broadcast message...',
+                  by: 'Тэкст імгненнага сістэмнага апавяшчэння...',
+                  de: 'Text der Sofort-Systemnachricht...',
+                  fr: 'Texte de la notification système...',
+                  zh: '输入即时系统广播内容...',
+                })}
                 rows={2}
                 className="w-full glass-input border border-white/15 focus:border-[#ff4d4d]/60 text-white text-xs rounded-xl p-3 outline-none transition-all leading-relaxed resize-none"
               />
 
-              <div className="flex items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 {broadcastStatusMsg ? (
                   <span className="text-xs font-bold text-emerald-400 font-mono">
                     {broadcastStatusMsg}
                   </span>
                 ) : (
                   <span className="text-[11px] text-white/40">
-                    {lang === 'ru' ? 'Уведомление придет всем в реальном времени со звуком' : 'Broadcast triggers instantly with sound on all screens'}
+                    {pickLang(lang, {
+                      ru: 'Уведомление придет всем в реальном времени со звуком',
+                      en: 'Broadcast triggers instantly with sound on all screens',
+                      by: 'Апавяшчэнне прыйдзе ўсім у рэальным часе са гукам',
+                      de: 'Benachrichtigung erscheint sofort mit Ton auf allen Bildschirmen',
+                      fr: 'La diffusion apparaît instantanément avec son sur tous les écrans',
+                      zh: '通知将伴随提示音实时推送至所有在线屏幕',
+                    })}
                   </span>
                 )}
 
@@ -901,7 +1057,11 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
                   className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-[#ff4d4d] hover:from-[#ff4d4d] hover:to-red-600 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider shadow-lg transition-all cursor-pointer flex items-center gap-2 active:scale-95 shrink-0"
                 >
                   <Send size={14} />
-                  <span>{isSendingBroadcast ? (lang === 'ru' ? 'Отправка...' : 'Sending...') : (lang === 'ru' ? 'Отправить всем моментально' : 'Broadcast Now')}</span>
+                  <span>
+                    {isSendingBroadcast
+                      ? pickLang(lang, { ru: 'Отправка...', en: 'Sending...', by: 'Адпраўка...', de: 'Senden...', fr: 'Envoi...', zh: '发送中...' })
+                      : pickLang(lang, { ru: 'Отправить всем моментально', en: 'Broadcast Now', by: 'Адправіць усім імгненна', de: 'Jetzt senden', fr: 'Diffuser maintenant', zh: '立即广播' })}
+                  </span>
                 </button>
               </div>
             </form>
@@ -909,8 +1069,8 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
             {activeBroadcast && (
               <div className="mt-3 p-3.5 rounded-2xl glass-panel border border-white/10 text-xs space-y-1">
                 <div className="flex items-center justify-between text-[#ff4d4d] font-bold font-mono text-[10px] uppercase">
-                  <span>{lang === 'ru' ? 'Активное системное вещание:' : 'Currently Active Broadcast:'}</span>
-                  <span>{activeBroadcast.sender} • {new Date(activeBroadcast.timestamp || Date.now()).toLocaleTimeString()}</span>
+                  <span>{pickLang(lang, { ru: 'Активное системное вещание:', en: 'Currently Active Broadcast:', by: 'Актыўнае сістэмнае вяшчанне:', de: 'Aktuelle Durchsage:', fr: 'Diffusion active :', zh: '当前活跃广播：' })}</span>
+                  <span>{activeBroadcast.sender} • {new Date(activeBroadcast.timestamp || Date.now()).toLocaleTimeString(getIntlLocale(lang))}</span>
                 </div>
                 <div className="font-bold text-white text-sm">{activeBroadcast.title}</div>
                 <div className="text-white/80">{activeBroadcast.message}</div>
@@ -919,22 +1079,29 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
           </div>
 
           <div className="glass-panel border border-white/10 rounded-3xl p-5 sm:p-6 shadow-lg space-y-4 backdrop-blur-xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className={`p-2.5 rounded-2xl ${maintenanceMode ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-white/10 text-[#ff4d4d]'}`}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`p-2.5 rounded-2xl shrink-0 ${maintenanceMode ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-white/10 text-[#ff4d4d]'}`}>
                   <Settings size={22} />
                 </div>
-                <div>
-                  <h3 className="font-black text-white uppercase tracking-wider text-sm flex items-center gap-2">
+                <div className="min-w-0">
+                  <h3 className="font-black text-white uppercase tracking-wider text-sm flex items-center gap-2 flex-wrap">
                     <span>{t.adminMaintenanceMode}</span>
                     {maintenanceMode && (
                       <span className="px-2 py-0.5 rounded-full text-[10px] bg-red-500/20 text-red-400 border border-red-500/30 font-mono font-bold">
-                        {lang === 'ru' ? 'САЙТ ЗАКРЫТ' : 'SITE CLOSED'}
+                        {pickLang(lang, { ru: 'САЙТ ЗАКРЫТ', en: 'SITE CLOSED', by: 'САЙТ ЗАКРЫТЫ', de: 'SEITE GESPERRT', fr: 'SITE FERMÉ', zh: '网站已关闭' })}
                       </span>
                     )}
                   </h3>
                   <p className="text-xs text-white/50">
-                    {(t as any).adminMaintenanceDesc || (lang === 'ru' ? 'Блокирует доступ к сайту для всех пользователей, кроме администраторов.' : 'Locks site access for standard users.')}
+                    {(t as any).adminMaintenanceDesc || pickLang(lang, {
+                      ru: 'Блокирует доступ к сайту для всех пользователей, кроме администраторов.',
+                      en: 'Locks site access for standard users.',
+                      by: 'Блакуе доступ да сайта для ўсіх карыстальнікаў, акрамя адміністратараў.',
+                      de: 'Sperrt den Website-Zugriff für reguläre Benutzer.',
+                      fr: 'Verrouille l’accès au site pour les utilisateurs standard.',
+                      zh: '对除管理员外的所有用户锁定网站访问。',
+                    })}
                   </p>
                 </div>
               </div>
@@ -955,26 +1122,49 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
             <form onSubmit={handleSaveMaintenanceReason} className="space-y-2 pt-2 border-t border-white/10">
               <label className="text-xs font-bold text-white/80 flex items-center gap-1.5">
                 <AlertOctagon size={14} className="text-[#ff4d4d]" />
-                <span>{lang === 'ru' ? 'Кастомная причина закрытия сайта (отображается на экране):' : 'Custom Site Closure Reason (Shown on Screen):'}</span>
+                <span>
+                  {pickLang(lang, {
+                    ru: 'Кастомная причина закрытия сайта (отображается на экране):',
+                    en: 'Custom Site Closure Reason (Shown on Screen):',
+                    by: 'Кастомная прычына закрыцця сайта (адлюстроўваецца на экране):',
+                    de: 'Benutzerdefinierter Wartungsgrund (auf dem Bildschirm angezeigt):',
+                    fr: 'Motif personnalisé de fermeture (affiché à l’écran) :',
+                    zh: '自定义停机维护原因（显示在锁定屏幕上）：',
+                  })}
+                </span>
               </label>
 
               <textarea
                 value={maintenanceReasonInput}
                 onChange={(e) => setMaintenanceReasonInput(e.target.value)}
-                placeholder={lang === 'ru' ? 'Введите причину (например: Проводятся плановые технические работы до 18:00. Скоро вернемся!)...' : 'Type closure reason...'}
+                placeholder={pickLang(lang, {
+                  ru: 'Введите причину (например: Проводятся плановые технические работы до 18:00. Скоро вернемся!)...',
+                  en: 'Type closure reason...',
+                  by: 'Увядзіце прычыну закрыцця...',
+                  de: 'Wartungsgrund eingeben...',
+                  fr: 'Saisissez la raison...',
+                  zh: '输入关闭或维护原因...',
+                })}
                 rows={3}
                 className="w-full bg-white/5 border border-white/10 focus:border-[#ff4d4d]/60 text-white text-xs rounded-xl p-3 outline-none transition-all leading-relaxed resize-none"
               />
 
-              <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 {reasonSavedMsg ? (
                   <span className="text-xs font-bold text-emerald-400 font-mono flex items-center gap-1">
                     <CheckCircle2 size={14} />
-                    {lang === 'ru' ? 'Причина сохранена!' : 'Reason saved!'}
+                    {pickLang(lang, { ru: 'Причина сохранена!', en: 'Reason saved!', by: 'Прычына захавана!', de: 'Grund gespeichert!', fr: 'Motif enregistré !', zh: '原因已保存！' })}
                   </span>
                 ) : (
                   <span className="text-[11px] text-white/40">
-                    {lang === 'ru' ? 'Эта причина будет крупно показана на заблокированном экране.' : 'Will be displayed prominently on locked maintenance screen.'}
+                    {pickLang(lang, {
+                      ru: 'Эта причина будет крупно показана на заблокированном экране.',
+                      en: 'Will be displayed prominently on locked maintenance screen.',
+                      by: 'Гэтая прычына будзе буйна паказана на заблакаваным экране.',
+                      de: 'Wird gut sichtbar auf dem Wartungsbildschirm angezeigt.',
+                      fr: 'Sera affiché bien en vue sur l’écran de maintenance.',
+                      zh: '该原因将在锁定维护页面上醒目显示。',
+                    })}
                   </span>
                 )}
 
@@ -984,23 +1174,41 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
                   className="px-4 py-2 rounded-xl glass-pill hover:bg-[#ff4d4d] text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 border border-white/10"
                 >
                   <Check size={14} />
-                  <span>{isSavingReason ? (lang === 'ru' ? 'Сохранение...' : 'Saving...') : (lang === 'ru' ? 'Сохранить причину' : 'Save Reason')}</span>
+                  <span>
+                    {isSavingReason
+                      ? pickLang(lang, { ru: 'Сохранение...', en: 'Saving...', by: 'Захаванне...', de: 'Speichern...', fr: 'Enregistrement...', zh: '保存中...' })
+                      : pickLang(lang, { ru: 'Сохранить причину', en: 'Save Reason', by: 'Захаваць прычыну', de: 'Grund speichern', fr: 'Enregistrer le motif', zh: '保存原因' })}
+                  </span>
                 </button>
               </div>
             </form>
           </div>
 
-          <div className="glass-panel border border-white/10 rounded-3xl p-5 flex items-center justify-between shadow-lg backdrop-blur-xl">
-            <div className="flex items-center gap-3">
+          <div className="glass-panel border border-white/10 rounded-3xl p-5 flex items-center justify-between gap-3 shadow-lg backdrop-blur-xl">
+            <div className="flex items-center gap-3 min-w-0">
               <div className={`p-2.5 rounded-2xl shrink-0 flex items-center justify-center ${securityHidden ? 'bg-white/10 text-white/40' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'}`}>
                 <Shield size={20} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="font-black text-white uppercase tracking-wider text-sm">
-                  Hide Aha Security
+                  {pickLang(lang, {
+                    ru: 'Скрыть Aha Security',
+                    en: 'Hide Aha Security',
+                    by: 'Схаваць Aha Security',
+                    de: 'Aha Security ausblenden',
+                    fr: 'Masquer Aha Security',
+                    zh: '隐藏 Aha Security',
+                  })}
                 </h3>
                 <p className="text-xs text-white/50">
-                  Globally hide the Aha Security badge for all users
+                  {pickLang(lang, {
+                    ru: 'Глобально скрывает значок Aha Security для всех пользователей',
+                    en: 'Globally hide the Aha Security badge for all users',
+                    by: 'Глабальна хавае значок Aha Security для ўсіх карыстальнікаў',
+                    de: 'Blendet das Aha Security-Abzeichen global für alle Benutzer aus',
+                    fr: 'Masquer globalement le badge Aha Security pour tous les utilisateurs',
+                    zh: '为所有用户全局隐藏 Aha Security 徽章',
+                  })}
                 </p>
               </div>
             </div>
@@ -1018,19 +1226,31 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => 
             </button>
           </div>
 
-          <div className="glass-panel border border-white/10 rounded-3xl p-5 flex items-center justify-between shadow-lg backdrop-blur-xl">
-            <div className="flex items-center gap-3">
+          <div className="glass-panel border border-white/10 rounded-3xl p-5 flex items-center justify-between gap-3 shadow-lg backdrop-blur-xl">
+            <div className="flex items-center gap-3 min-w-0">
               <div className={`p-2.5 rounded-2xl shrink-0 flex items-center justify-center ${protectedViewFeatureEnabled ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-red-500/20 text-red-400 border border-red-500/30'}`}>
                 <Lock size={20} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="font-black text-white uppercase tracking-wider text-sm">
-                  {lang === 'ru' ? 'Функция защищенного просмотра' : 'Protected View Feature'}
+                  {pickLang(lang, {
+                    ru: 'Функция защищенного просмотра',
+                    en: 'Protected View Feature',
+                    by: 'Функцыя абароненага прагляду',
+                    de: 'Geschützte Ansicht',
+                    fr: 'Affichage protégé',
+                    zh: '受保护视图功能',
+                  })}
                 </h3>
                 <p className="text-xs text-white/50">
-                  {lang === 'ru'
-                    ? 'Включить/выключить функцию защищенного просмотра для холста'
-                    : 'Enable/disable protected viewing controls for canvas drawings'}
+                  {pickLang(lang, {
+                    ru: 'Включить/выключить функцию защищенного просмотра для холста',
+                    en: 'Enable/disable protected viewing controls for canvas drawings',
+                    by: 'Уключыць/выключыць функцыю абароненага прагляду для палатна',
+                    de: 'Geschützte Ansicht für Leinwandzeichnungen aktivieren/deaktivieren',
+                    fr: 'Activer/désactiver la protection d’affichage pour les dessins du canevas',
+                    zh: '启用或禁用画布作品的受保护视图控制',
+                  })}
                 </p>
               </div>
             </div>

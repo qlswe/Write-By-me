@@ -8,6 +8,7 @@ import { safeStorage } from '../../utils/securityStorage';
 import { useStories, UserStory } from '../../hooks/useStories';
 import { CreateStoryModal } from './CreateStoryModal';
 import { StoryViewerModal } from './StoryViewerModal';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface StoriesBarProps {
   lang: Language;
@@ -59,8 +60,17 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
+  const defaultVibe = pickLang(lang, {
+    ru: '🎭 На волне Радости',
+    en: '🎭 Riding the Wave of Joy',
+    by: '🎭 На хвалі Радасці',
+    de: '🎭 Auf der Welle der Freude',
+    fr: '🎭 Sur la vague de la Joie',
+    zh: '🎭 乘着欢愉之浪',
+  });
+
   const [myVibe, setMyVibe] = useState(() => {
-    return safeStorage.getItem(`user_vibe_${user?.uid || 'guest'}`) || '🎭 На волне Радости';
+    return safeStorage.getItem(`user_vibe_${user?.uid || 'guest'}`) || defaultVibe;
   });
   const [isSettingVibe, setIsSettingVibe] = useState(false);
   const [newVibeText, setNewVibeText] = useState('');
@@ -83,12 +93,47 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
   };
 
   const quickVibes = [
-    '🎭 На волне Радости',
-    '🔥 Жду патч и крутки',
-    '💡 Строю безумные теории',
-    '☕ Отдыхаю на Экспрессе',
-    '🎮 Фармлю реликвии',
-    '🤡 Троллю КММ'
+    defaultVibe,
+    pickLang(lang, {
+      ru: '🔥 Жду патч и крутки',
+      en: '🔥 Waiting for patch & warps',
+      by: '🔥 Чакаю патч і круткі',
+      de: '🔥 Warte auf Patch & Warps',
+      fr: '🔥 En attente du patch & sauts',
+      zh: '🔥 期待版本与跃迁',
+    }),
+    pickLang(lang, {
+      ru: '💡 Строю безумные теории',
+      en: '💡 Crafting wild theories',
+      by: '💡 Будую вар’яцкія тэорыі',
+      de: '💡 Wilde Theorien schmieden',
+      fr: '💡 Élaborer des théories folles',
+      zh: '💡 构思疯狂理论',
+    }),
+    pickLang(lang, {
+      ru: '☕ Отдыхаю на Экспрессе',
+      en: '☕ Chilling on the Express',
+      by: '☕ Адпачываю на Экспрэсе',
+      de: '☕ Chillen im Express',
+      fr: '☕ Pause dans l’Express',
+      zh: '☕ 在列车上休息',
+    }),
+    pickLang(lang, {
+      ru: '🎮 Фармлю реликвии',
+      en: '🎮 Farming relics',
+      by: '🎮 Фармлю рэліквіі',
+      de: '🎮 Relikte farmen',
+      fr: '🎮 Farm de reliques',
+      zh: '🎮 刷取遗器中',
+    }),
+    pickLang(lang, {
+      ru: '🤡 Троллю КММ',
+      en: '🤡 Trolling the IPC',
+      by: '🤡 Тролю КММ',
+      de: '🤡 IPC trollen',
+      fr: '🤡 Troller la CPI',
+      zh: '🤡 整蛊星际和平公司',
+    }),
   ];
 
   const { myStories, otherStories } = React.useMemo(() => {
@@ -136,7 +181,21 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
             <div
               onClick={handleOpenMyStory}
               className="relative p-1 inline-flex items-center justify-center cursor-pointer group/avatar"
-              title={myStories.length > 0 ? (lang === 'ru' ? 'Смотреть мою историю' : 'View my story') : (lang === 'ru' ? 'Создать историю' : 'Create story')}
+              title={myStories.length > 0 ? pickLang(lang, {
+                ru: 'Смотреть мою историю',
+                en: 'View my story',
+                by: 'Глядзець маю гісторыю',
+                de: 'Meine Story ansehen',
+                fr: 'Voir ma story',
+                zh: '查看我的快拍',
+              }) : pickLang(lang, {
+                ru: 'Создать историю',
+                en: 'Create story',
+                by: 'Стварыць гісторыю',
+                de: 'Story erstellen',
+                fr: 'Créer une story',
+                zh: '创建快拍',
+              })}
             >
               {myStories.length > 0 && (
                 <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-amber-400 via-[#ff4d4d] to-fuchsia-500 p-0.5 shadow-md" />
@@ -151,7 +210,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
               <div
                 onClick={(e) => { e.stopPropagation(); setCreateStoryModalOpen(true); }}
                 className="absolute bottom-0 right-0 z-20 w-4 h-4 bg-[#ff4d4d] hover:bg-white text-white hover:text-[#15101e] rounded-full flex items-center justify-center shadow-lg border border-black/40 transition-transform group-hover/avatar:scale-110"
-                title={lang === 'ru' ? 'Создать историю' : 'Add story'}
+                title={pickLang(lang, { ru: 'Создать историю', en: 'Add story', by: 'Дадаць гісторыю', de: 'Story hinzufügen', fr: 'Ajouter une story', zh: '添加快拍' })}
               >
                 <Plus size={11} className="stroke-[3.5]" />
               </div>
@@ -162,13 +221,20 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
               onClick={(e) => { e.stopPropagation(); setIsSettingVibe(true); }}
               className="text-[10px] font-black uppercase tracking-wider text-[#ff6b6b] bg-[#ff4d4d]/15 hover:bg-[#ff4d4d]/25 border border-[#ff4d4d]/30 px-2 py-0.5 rounded-full shadow-sm transition-colors cursor-pointer"
             >
-              {lang === 'ru' ? 'Статус' : 'Status'}
+              {pickLang(lang, { ru: 'Статус', en: 'Status', by: 'Статус', de: 'Status', fr: 'Statut', zh: '状态' })}
             </button>
           </div>
 
           <div className="relative z-10 space-y-1.5 bg-black/60 border border-white/15 group-hover:border-[#ff4d4d]/50 rounded-xl p-2.5 transition-colors">
             <div className="text-xs font-black text-white leading-snug line-clamp-2">
-              {myStories.length > 0 ? (userActiveStory?.text || (lang === 'ru' ? '🔥 Ваша история активна' : '🔥 Story is active')) : myVibe}
+              {myStories.length > 0 ? (userActiveStory?.text || pickLang(lang, {
+                ru: '🔥 Ваша история активна',
+                en: '🔥 Story is active',
+                by: '🔥 Ваша гісторыя актыўная',
+                de: '🔥 Story ist aktiv',
+                fr: '🔥 Story active',
+                zh: '🔥 快拍已激活',
+              })) : myVibe}
             </div>
             <div className="text-[10px] text-white/50 font-bold flex items-center justify-between">
               <span
@@ -176,7 +242,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
                 className="flex items-center gap-1 text-[#ff6b6b] hover:underline cursor-pointer"
               >
                 <Plus size={11} className="stroke-[3]" />
-                {lang === 'ru' ? 'Создать историю' : 'Create story'}
+                {pickLang(lang, { ru: 'Создать историю', en: 'Create story', by: 'Стварыць гісторыю', de: 'Story erstellen', fr: 'Créer une story', zh: '创建快拍' })}
               </span>
             </div>
           </div>
@@ -219,7 +285,14 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
                 {story.authorName}
               </h4>
               <p className="text-[10px] text-white/85 font-medium line-clamp-2 leading-tight">
-                {story.text || (lang === 'ru' ? '📷 Фото-история' : '📷 Photo story')}
+                {story.text || pickLang(lang, {
+                  ru: '📷 Фото-история',
+                  en: '📷 Photo story',
+                  by: '📷 Фота-гісторыя',
+                  de: '📷 Foto-Story',
+                  fr: '📷 Story photo',
+                  zh: '📷 图片快拍',
+                })}
               </p>
             </div>
           </div>
@@ -235,19 +308,19 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
                 <Calendar size={18} />
               </div>
               <span className="text-[9px] font-black uppercase text-indigo-300 bg-indigo-500/20 border border-indigo-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-                <Clock size={10} /> {lang === 'ru' ? 'Ивент' : 'Event'}
+                <Clock size={10} /> {pickLang(lang, { ru: 'Ивент', en: 'Event', by: 'Івэнт', de: 'Event', fr: 'Événement', zh: '活动' })}
               </span>
             </div>
 
             <div className="relative z-10 space-y-1 bg-black/55 border border-indigo-500/30 rounded-xl p-2.5">
               <h4 className="text-xs font-black text-white line-clamp-1 leading-tight">
-                {nextEvent.title?.[lang] || nextEvent.title?.['en'] || 'Хроника событий'}
+                {nextEvent.title?.[lang] || nextEvent.title?.['en'] || pickLang(lang, { ru: 'Хроника событий', en: 'Event Chronicle', by: 'Хроніка падзей', de: 'Ereignis-Chronik', fr: 'Chronique', zh: '活动纪事' })}
               </h4>
               <div className="text-[9px] font-bold text-indigo-300/80 uppercase">
-                {lang === 'ru' ? 'До сброса:' : 'Resets in:'}
+                {pickLang(lang, { ru: 'До сброса:', en: 'Resets in:', by: 'Да скіду:', de: 'Reset in:', fr: 'Réinitialisation :', zh: '距离重置：' })}
               </div>
               <div className="text-xs font-black text-indigo-300 truncate font-mono">
-                {eventCountdown || 'Active'}
+                {eventCountdown || pickLang(lang, { ru: 'Активно', en: 'Active', by: 'Актыўна', de: 'Aktiv', fr: 'Actif', zh: '进行中' })}
               </div>
             </div>
           </div>
@@ -267,7 +340,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
                 <Ticket size={18} />
               </div>
               <span className="text-[9px] font-black uppercase text-amber-300 bg-amber-500/20 border border-amber-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-                <Sparkles size={10} /> {lang === 'ru' ? 'Промо' : 'Promo'}
+                <Sparkles size={10} /> {pickLang(lang, { ru: 'Промо', en: 'Promo', by: 'Прома', de: 'Promo', fr: 'Promo', zh: '兑换码' })}
               </span>
             </div>
 
@@ -286,7 +359,21 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
                 )}
               </div>
               <div className="text-[9px] text-white/40 font-medium truncate">
-                {copiedCode === nextPromo.code ? (lang === 'ru' ? 'Скопировано!' : 'Copied!') : (lang === 'ru' ? 'Клик для копирования' : 'Click to copy')}
+                {copiedCode === nextPromo.code ? pickLang(lang, {
+                  ru: 'Скопировано!',
+                  en: 'Copied!',
+                  by: 'Скапіявана!',
+                  de: 'Kopiert!',
+                  fr: 'Copié !',
+                  zh: '已复制！',
+                }) : pickLang(lang, {
+                  ru: 'Клик для копирования',
+                  en: 'Click to copy',
+                  by: 'Націсніце, каб скапіяваць',
+                  de: 'Zum Kopieren klicken',
+                  fr: 'Cliquer pour copier',
+                  zh: '点击复制',
+                })}
               </div>
             </div>
           </div>
@@ -328,7 +415,14 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-black text-white uppercase tracking-wider flex items-center gap-2">
                 <Smile className="text-[#ff4d4d]" size={20} />
-                {lang === 'ru' ? 'Ваш статус и настроение' : 'Set Your Status / Vibe'}
+                {pickLang(lang, {
+                  ru: 'Ваш статус и настроение',
+                  en: 'Set Your Status / Vibe',
+                  by: 'Ваш статус і настрой',
+                  de: 'Status & Stimmung festlegen',
+                  fr: 'Votre statut & humeur',
+                  zh: '设置你的状态 / 心情',
+                })}
               </h3>
               <button
                 onClick={() => setIsSettingVibe(false)}
@@ -339,7 +433,14 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
             </div>
 
             <p className="text-xs text-white/60">
-              {lang === 'ru' ? 'Выберите готовый статус или напишите свой для ленты:' : 'Choose a quick vibe or type your own for the community feed:'}
+              {pickLang(lang, {
+                ru: 'Выберите готовый статус или напишите свой для ленты:',
+                en: 'Choose a quick vibe or type your own for the community feed:',
+                by: 'Выберыце гатовы статус або напішыце свой для стужкі:',
+                de: 'Wähle eine Stimmung oder gib deinen eigenen Status für den Feed ein:',
+                fr: 'Choisissez une humeur ou saisissez votre propre statut :',
+                zh: '选择快捷状态或输入自定义动态签名：',
+              })}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -359,7 +460,14 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
                 type="text"
                 value={newVibeText}
                 onChange={(e) => setNewVibeText(e.target.value)}
-                placeholder={lang === 'ru' ? 'Или свой статус...' : 'Or enter custom status...'}
+                placeholder={pickLang(lang, {
+                  ru: 'Или свой статус...',
+                  en: 'Or enter custom status...',
+                  by: 'Або свой статус...',
+                  de: 'Oder eigener Status...',
+                  fr: 'Ou statut personnalisé...',
+                  zh: '或输入自定义状态...',
+                })}
                 maxLength={60}
                 className="w-full glass-input border border-white/15 rounded-xl p-3 text-sm text-white placeholder-white/40 focus:outline-none focus:border-[#ff4d4d]"
               />
@@ -368,7 +476,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
                   onClick={() => setIsSettingVibe(false)}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-white/50 hover:text-white cursor-pointer"
                 >
-                  {lang === 'ru' ? 'Отмена' : 'Cancel'}
+                  {pickLang(lang, { ru: 'Отмена', en: 'Cancel', by: 'Адмена', de: 'Abbrechen', fr: 'Annuler', zh: '取消' })}
                 </button>
                 <button
                   onClick={() => {
@@ -377,7 +485,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = React.memo(({
                   disabled={!newVibeText.trim()}
                   className="px-5 py-2 bg-[#ff4d4d] text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all disabled:opacity-50 hover:bg-white hover:text-[#15101e] cursor-pointer"
                 >
-                  {lang === 'ru' ? 'Сохранить' : 'Save'}
+                  {pickLang(lang, { ru: 'Сохранить', en: 'Save', by: 'Захаваць', de: 'Speichern', fr: 'Enregistrer', zh: '保存' })}
                 </button>
               </div>
             </div>

@@ -5,6 +5,7 @@ import { Language } from '../../data/translations';
 import { ModalPortal } from './ModalPortal';
 import { CustomReaction } from '../../hooks/useCustomReactions';
 import { useAuth } from '../../hooks/useAuth';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface CustomReactionModalProps {
   isOpen: boolean;
@@ -42,7 +43,6 @@ export const CustomReactionModal: React.FC<CustomReactionModalProps> = ({
   onSelectReaction,
 }) => {
   const { user, isAdmin } = useAuth();
-  const isRu = lang === 'ru' || lang === 'by';
 
   const [emoji, setEmoji] = useState('🗿');
   const [label, setLabel] = useState('');
@@ -53,7 +53,14 @@ export const CustomReactionModal: React.FC<CustomReactionModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!emoji.trim() || !label.trim()) {
-      setError(isRu ? 'Укажите эмодзи/текст и название реакции' : 'Enter emoji/symbol and reaction name');
+      setError(pickLang(lang, {
+        ru: 'Укажите эмодзи/текст и название реакции',
+        en: 'Enter emoji/symbol and reaction name',
+        by: 'Укажыце эмодзі/тэкст і назву рэакцыі',
+        de: 'Emoji/Symbol und Reaktionsname eingeben',
+        fr: 'Entrez un emoji/symbole et un nom de réaction',
+        zh: '请输入表情/符号和回应名称',
+      }));
       return;
     }
 
@@ -67,7 +74,14 @@ export const CustomReactionModal: React.FC<CustomReactionModalProps> = ({
       }
       onClose();
     } catch (err: any) {
-      setError(err?.message || (isRu ? 'Не удалось создать реакцию' : 'Failed to create reaction'));
+      setError(err?.message || pickLang(lang, {
+        ru: 'Не удалось создать реакцию',
+        en: 'Failed to create reaction',
+        by: 'Не ўдалося стварыць рэакцыю',
+        de: 'Reaktion konnte nicht erstellt werden',
+        fr: 'Impossible de créer la réaction',
+        zh: '创建回应失败',
+      }));
     } finally {
       setSubmitting(false);
     }
@@ -98,13 +112,27 @@ export const CustomReactionModal: React.FC<CustomReactionModalProps> = ({
 
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-bold tracking-tight">
-                  {isRu ? 'Кастомные реакции' : 'Custom Reactions'}
+                  {pickLang(lang, {
+                    ru: 'Кастомные реакции',
+                    en: 'Custom Reactions',
+                    by: 'Кастамныя рэакцыі',
+                    de: 'Eigene Reaktionen',
+                    fr: 'Réactions personnalisées',
+                    zh: '自定义回应',
+                  })}
                 </h3>
                 <button
                   type="button"
                   onClick={onClose}
                   className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full glass-pill text-white/70 hover:text-white cursor-pointer"
-                  aria-label="Close"
+                  aria-label={pickLang(lang, {
+                    ru: 'Закрыть',
+                    en: 'Close',
+                    by: 'Закрыць',
+                    de: 'Schließen',
+                    fr: 'Fermer',
+                    zh: '关闭',
+                  })}
                 >
                   <X size={18} />
                 </button>
@@ -114,7 +142,14 @@ export const CustomReactionModal: React.FC<CustomReactionModalProps> = ({
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-white/65 mb-2">
-                    {isRu ? 'Эмодзи или короткий текст (до 12 символов)' : 'Emoji or short text (max 12 chars)'}
+                    {pickLang(lang, {
+                      ru: 'Эмодзи или короткий текст (до 12 символов)',
+                      en: 'Emoji or short text (max 12 chars)',
+                      by: 'Эмодзі ці кароткі тэкст (да 12 сімвалаў)',
+                      de: 'Emoji oder kurzer Text (max. 12 Zeichen)',
+                      fr: 'Emoji ou texte court (max 12 car.)',
+                      zh: '表情符号或短文本（最多 12 个字符）',
+                    })}
                   </label>
                   <div className="flex items-center gap-2.5">
                     <input
@@ -130,8 +165,15 @@ export const CustomReactionModal: React.FC<CustomReactionModalProps> = ({
                       value={label}
                       onChange={(e) => setLabel(e.target.value.slice(0, 28))}
                       maxLength={28}
-                      placeholder={isRu ? 'Название (напр. База)' : 'Label (e.g. Based)'}
-                      className="flex-1 text-sm glass-input px-3.5 py-2.5 rounded-2xl"
+                      placeholder={pickLang(lang, {
+                        ru: 'Название (напр. База)',
+                        en: 'Label (e.g. Based)',
+                        by: 'Назва (напр. База)',
+                        de: 'Bezeichnung (z. B. Stark)',
+                        fr: 'Nom (ex. Solide)',
+                        zh: '名称（例如：太强了）',
+                      })}
+                      className="flex-1 min-w-0 text-sm glass-input px-3.5 py-2.5 rounded-2xl"
                     />
                   </div>
                 </div>
@@ -157,9 +199,16 @@ export const CustomReactionModal: React.FC<CustomReactionModalProps> = ({
                 {/* Color Picker */}
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-white/65">
-                    {isRu ? 'Цвет' : 'Accent'}
+                    {pickLang(lang, {
+                      ru: 'Цвет',
+                      en: 'Accent',
+                      by: 'Колер',
+                      de: 'Farbe',
+                      fr: 'Couleur',
+                      zh: '颜色',
+                    })}
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     {COLOR_OPTIONS.map((c) => (
                       <button
                         key={c}
@@ -178,7 +227,14 @@ export const CustomReactionModal: React.FC<CustomReactionModalProps> = ({
 
                 {/* Live Preview */}
                 <div className="flex items-center justify-between p-3 rounded-2xl glass-panel">
-                  <span className="text-xs text-white/55">{isRu ? 'Предпросмотр:' : 'Preview:'}</span>
+                  <span className="text-xs text-white/55">{pickLang(lang, {
+                    ru: 'Предпросмотр:',
+                    en: 'Preview:',
+                    by: 'Перадпрагляд:',
+                    de: 'Vorschau:',
+                    fr: 'Aperçu :',
+                    zh: '预览：',
+                  })}</span>
                   <span
                     className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border"
                     style={{
@@ -188,7 +244,14 @@ export const CustomReactionModal: React.FC<CustomReactionModalProps> = ({
                     }}
                   >
                     <span>{emoji || '✨'}</span>
-                    <span>{label || (isRu ? 'Реакция' : 'Reaction')}</span>
+                    <span>{label || pickLang(lang, {
+                      ru: 'Реакция',
+                      en: 'Reaction',
+                      by: 'Рэакцыя',
+                      de: 'Reaktion',
+                      fr: 'Réaction',
+                      zh: '回应',
+                    })}</span>
                   </span>
                 </div>
 
@@ -202,10 +265,31 @@ export const CustomReactionModal: React.FC<CustomReactionModalProps> = ({
                   <Plus size={16} />
                   <span>
                     {!user
-                      ? isRu ? 'Войдите, чтобы создать' : 'Sign in to create'
+                      ? pickLang(lang, {
+                          ru: 'Войдите, чтобы создать',
+                          en: 'Sign in to create',
+                          by: 'Увайдзіце, каб стварыць',
+                          de: 'Zum Erstellen anmelden',
+                          fr: 'Connectez-vous pour créer',
+                          zh: '登录后创建',
+                        })
                       : submitting
-                      ? isRu ? 'Сохранение...' : 'Saving...'
-                      : isRu ? 'Добавить реакцию' : 'Add Reaction'}
+                      ? pickLang(lang, {
+                          ru: 'Сохранение...',
+                          en: 'Saving...',
+                          by: 'Захаванне...',
+                          de: 'Speichern...',
+                          fr: 'Enregistrement...',
+                          zh: '保存中...',
+                        })
+                      : pickLang(lang, {
+                          ru: 'Добавить реакцию',
+                          en: 'Add Reaction',
+                          by: 'Дадаць рэакцыю',
+                          de: 'Reaktion hinzufügen',
+                          fr: 'Ajouter une réaction',
+                          zh: '添加回应',
+                        })}
                   </span>
                 </button>
               </form>
@@ -214,7 +298,14 @@ export const CustomReactionModal: React.FC<CustomReactionModalProps> = ({
               {customReactions.length > 0 && (
                 <div className="mt-6 pt-4 border-t border-white/10 space-y-2.5">
                   <div className="text-xs font-semibold text-white/60">
-                    {isRu ? 'Доступные кастомные реакции' : 'Available Custom Reactions'}
+                    {pickLang(lang, {
+                      ru: 'Доступные кастомные реакции',
+                      en: 'Available Custom Reactions',
+                      by: 'Даступныя кастамныя рэакцыі',
+                      de: 'Verfügbare eigene Reaktionen',
+                      fr: 'Réactions personnalisées disponibles',
+                      zh: '可用的自定义回应',
+                    })}
                   </div>
                   <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
                     {customReactions.map((cr) => {
@@ -244,7 +335,14 @@ export const CustomReactionModal: React.FC<CustomReactionModalProps> = ({
                               type="button"
                               onClick={() => onDelete(cr.id)}
                               className="p-1 text-white/50 hover:text-red-400 rounded-full cursor-pointer"
-                              title={isRu ? 'Удалить' : 'Delete'}
+                              title={pickLang(lang, {
+                                ru: 'Удалить',
+                                en: 'Delete',
+                                by: 'Выдаліць',
+                                de: 'Löschen',
+                                fr: 'Supprimer',
+                                zh: '删除',
+                              })}
                             >
                               <Trash2 size={12} />
                             </button>

@@ -13,6 +13,7 @@ import {
 import { NotificationItem } from '../../utils/notificationService';
 import { TimeAgo } from '../ui/TimeAgo';
 import { Language } from '../../data/translations';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface NotificationDrawerProps {
   isOpen: boolean;
@@ -129,16 +130,38 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
-                      {lang === 'ru' ? 'Уведомления' : 'Notifications'}
+                      {pickLang(lang, {
+                        ru: 'Уведомления',
+                        en: 'Notifications',
+                        by: 'Апавяшчэнні',
+                        de: 'Benachrichtigungen',
+                        fr: 'Notifications',
+                        zh: '通知',
+                      })}
                     </h2>
                     {unreadCount > 0 && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ff4d4d] text-white shadow-md shadow-[#ff4d4d]/25 shrink-0">
-                        {unreadCount} {lang === 'ru' ? 'новых' : 'new'}
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ff4d4d] text-white shadow-md shadow-[#ff4d4d]/25 shrink-0 tabular-nums">
+                        {unreadCount}{' '}
+                        {pickLang(lang, {
+                          ru: 'новых',
+                          en: 'new',
+                          by: 'новых',
+                          de: 'neu',
+                          fr: 'nouvelles',
+                          zh: '条新消息',
+                        })}
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-white/55 font-medium truncate">
-                    {lang === 'ru' ? 'Активность под вашими постами и аккаунтом' : 'Activity on your posts & account'}
+                    {pickLang(lang, {
+                      ru: 'Активность под вашими постами и аккаунтом',
+                      en: 'Activity on your posts & account',
+                      by: 'Актыўнасць пад вашымі пастамі і акаўнтам',
+                      de: 'Aktivität bei Ihren Beiträgen & Konto',
+                      fr: 'Activité sur vos posts et compte',
+                      zh: '您的帖子和账号动态',
+                    })}
                   </p>
                 </div>
               </div>
@@ -147,7 +170,14 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                 {unreadCount > 0 && (
                   <button
                     onClick={() => onMarkAllAsRead()}
-                    title={lang === 'ru' ? 'Отметить все как прочитанные' : 'Mark all as read'}
+                    title={pickLang(lang, {
+                      ru: 'Отметить все как прочитанные',
+                      en: 'Mark all as read',
+                      by: 'Пазначыць усе як прачытаныя',
+                      de: 'Alle als gelesen markieren',
+                      fr: 'Tout marquer comme lu',
+                      zh: '全部标为已读',
+                    })}
                     className="p-2 rounded-xl glass-pill hover:bg-white/15 text-white/85 hover:text-white border border-white/15 transition-all cursor-pointer"
                   >
                     <CheckCheck size={16} />
@@ -156,7 +186,14 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                 {notifications.length > 0 && (
                   <button
                     onClick={() => onClearAll()}
-                    title={lang === 'ru' ? 'Очистить все уведомления' : 'Clear all'}
+                    title={pickLang(lang, {
+                      ru: 'Очистить все уведомления',
+                      en: 'Clear all',
+                      by: 'Ачысціць усе апавяшчэнні',
+                      de: 'Alle löschen',
+                      fr: 'Tout effacer',
+                      zh: '清空全部',
+                    })}
                     className="p-2 rounded-xl glass-pill hover:bg-rose-500/20 text-white/85 hover:text-rose-300 border border-white/15 transition-all cursor-pointer"
                   >
                     <Trash2 size={16} />
@@ -174,10 +211,22 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             {/* Filter Tabs */}
             <div className="px-3.5 py-2.5 border-b border-white/10 flex items-center flex-wrap sm:flex-nowrap gap-1.5 bg-white/[0.03]">
               {[
-                { id: 'all', labelRu: 'Все', labelEn: 'All' },
-                { id: 'posts', labelRu: 'Посты', labelEn: 'Posts' },
-                { id: 'reactions', labelRu: 'Лайки', labelEn: 'Likes' },
-                { id: 'system', labelRu: 'Система', labelEn: 'System' },
+                {
+                  id: 'all',
+                  label: pickLang(lang, { ru: 'Все', en: 'All', by: 'Усе', de: 'Alle', fr: 'Tout', zh: '全部' }),
+                },
+                {
+                  id: 'posts',
+                  label: pickLang(lang, { ru: 'Посты', en: 'Posts', by: 'Пасты', de: 'Beiträge', fr: 'Posts', zh: '帖子' }),
+                },
+                {
+                  id: 'reactions',
+                  label: pickLang(lang, { ru: 'Лайки', en: 'Likes', by: 'Лайкі', de: 'Likes', fr: "J'aime", zh: '点赞' }),
+                },
+                {
+                  id: 'system',
+                  label: pickLang(lang, { ru: 'Система', en: 'System', by: 'Сістэма', de: 'System', fr: 'Système', zh: '系统' }),
+                },
               ].map((tab) => {
                 const isActive = activeTab === tab.id;
                 return (
@@ -190,7 +239,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                         : 'text-white/75 hover:text-white hover:bg-white/10 border border-white/5 hover:border-white/15'
                     }`}
                   >
-                    {lang === 'ru' ? tab.labelRu : tab.labelEn}
+                    {tab.label}
                   </button>
                 );
               })}
@@ -201,7 +250,16 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
               {loading ? (
                 <div className="p-8 text-center text-white/50 text-sm flex flex-col items-center justify-center gap-2">
                   <div className="w-6 h-6 border-2 border-[#ff4d4d] border-t-transparent rounded-full animate-spin" />
-                  <span>{lang === 'ru' ? 'Загрузка уведомлений...' : 'Loading notifications...'}</span>
+                  <span>
+                    {pickLang(lang, {
+                      ru: 'Загрузка уведомлений...',
+                      en: 'Loading notifications...',
+                      by: 'Загрузка апавяшчэнняў...',
+                      de: 'Benachrichtigungen werden geladen...',
+                      fr: 'Chargement des notifications...',
+                      zh: '正在加载通知...',
+                    })}
+                  </span>
                 </div>
               ) : filteredNotifications.length === 0 ? (
                 <div className="p-10 text-center flex flex-col items-center justify-center gap-3 text-white/45">
@@ -210,12 +268,24 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                   </div>
                   <div>
                     <h3 className="font-bold text-white/85 text-sm">
-                      {lang === 'ru' ? 'Нет уведомлений' : 'No notifications'}
+                      {pickLang(lang, {
+                        ru: 'Нет уведомлений',
+                        en: 'No notifications',
+                        by: 'Няма апавяшчэнняў',
+                        de: 'Keine Benachrichtigungen',
+                        fr: 'Aucune notification',
+                        zh: '暂无通知',
+                      })}
                     </h3>
                     <p className="text-xs text-white/50 mt-1 max-w-[240px]">
-                      {lang === 'ru'
-                        ? 'Когда кто-то поставит лайк вашему посту или поделится им, вы увидите это здесь!'
-                        : 'When someone likes or shares your posts, you will see it right here!'}
+                      {pickLang(lang, {
+                        ru: 'Когда кто-то поставит лайк вашему посту или поделится им, вы увидите это здесь!',
+                        en: 'When someone likes or shares your posts, you will see it right here!',
+                        by: 'Калі нехта паставіць лайк вашаму пасту або падзеліцца ім, вы ўбачыце гэта тут!',
+                        de: 'Wenn jemand Ihren Beitrag likt oder teilt, sehen Sie es hier!',
+                        fr: "Lorsque quelqu'un aime ou partage vos posts, vous le verrez ici !",
+                        zh: '当有人点赞或分享您的帖子时，会显示在这里！',
+                      })}
                     </p>
                   </div>
                 </div>
@@ -285,7 +355,14 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
                           onDeleteNotification(item.id);
                         }}
                         className="opacity-0 group-hover:opacity-100 p-1 text-white/45 hover:text-rose-400 transition-opacity rounded-lg cursor-pointer"
-                        title={lang === 'ru' ? 'Удалить' : 'Delete'}
+                        title={pickLang(lang, {
+                          ru: 'Удалить',
+                          en: 'Delete',
+                          by: 'Выдаліць',
+                          de: 'Löschen',
+                          fr: 'Supprimer',
+                          zh: '删除',
+                        })}
                       >
                         <X size={13} />
                       </button>
@@ -298,14 +375,29 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             {/* Footer */}
             {notifications.length > 0 && (
               <div className="p-3 border-t border-white/10 glass-panel rounded-b-3xl flex items-center justify-between text-xs text-white/55 px-4">
-                <span>
-                  {notifications.length} {lang === 'ru' ? 'уведомлений всего' : 'total'}
+                <span className="tabular-nums">
+                  {notifications.length}{' '}
+                  {pickLang(lang, {
+                    ru: 'уведомлений всего',
+                    en: 'total',
+                    by: 'апавяшчэнняў усяго',
+                    de: 'insgesamt',
+                    fr: 'au total',
+                    zh: '条通知',
+                  })}
                 </span>
                 <button
                   onClick={() => onMarkAllAsRead()}
                   className="text-[#ff6b6b] hover:text-white transition-colors font-bold cursor-pointer"
                 >
-                  {lang === 'ru' ? 'Отметить все прочитанными' : 'Mark all as read'}
+                  {pickLang(lang, {
+                    ru: 'Отметить все прочитанными',
+                    en: 'Mark all as read',
+                    by: 'Пазначыць усе прачытанымі',
+                    de: 'Alle als gelesen markieren',
+                    fr: 'Tout marquer comme lu',
+                    zh: '全部标为已读',
+                  })}
                 </button>
               </div>
             )}

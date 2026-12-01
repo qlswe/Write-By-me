@@ -8,6 +8,7 @@ import { sdk } from '../sdk';
 import { toast } from 'sonner';
 import { cachedJsonParse } from '../utils/performanceOptimizer';
 import { applyPrimaryAccentColor, getPrimaryAccentColor } from '../utils/theme';
+import { normalizeLanguage } from '../utils/i18nHelpers';
 
 interface UserData {
   favorites: string[];
@@ -55,10 +56,9 @@ export function useUserData(initialLang: string) {
       
       const localLang = localStorage.getItem('hsr_lang');
       if (localLang && !isDataLoaded) {
-        setLang(localLang);
+        setLang(normalizeLanguage(localLang));
       } else if (!isDataLoaded) {
-        // Use i18n detected language if no local storage
-        setLang(i18n.language.split('-')[0]);
+        setLang(normalizeLanguage(i18n.language));
       }
 
       const localPerf = localStorage.getItem('hsr_low_perf');
@@ -100,8 +100,9 @@ export function useUserData(initialLang: string) {
           localStorage.setItem('hsr_favorites', JSON.stringify(data.favorites));
         }
         if (data.lang) {
-          setLang(data.lang);
-          localStorage.setItem('hsr_lang', data.lang);
+          const normalized = normalizeLanguage(data.lang);
+          setLang(normalized);
+          localStorage.setItem('hsr_lang', normalized);
         }
         if (data.lowPerfMode !== undefined) {
           setLowPerfMode(data.lowPerfMode);

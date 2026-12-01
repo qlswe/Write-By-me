@@ -4,6 +4,7 @@ import { Megaphone, AlertTriangle, CheckCircle2, Info, Bell, X, ShieldAlert, Spa
 import { onSnapshot, doc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { Language } from '../../data/translations';
+import { pickLang, getIntlLocale } from '../../utils/i18nHelpers';
 
 export interface BroadcastData {
   id: string;
@@ -31,7 +32,6 @@ export const BroadcastBanner: React.FC<BroadcastBannerProps> = ({ lang = 'ru' })
   });
 
   const lastNotificationIdRef = useRef<string | null>(null);
-  const isRu = lang === 'ru';
 
   useEffect(() => {
 
@@ -170,7 +170,14 @@ export const BroadcastBanner: React.FC<BroadcastBannerProps> = ({ lang = 'ru' })
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${style.badgeBg}`}>
-                    {isRu ? 'Системное оповещение' : 'System Broadcast'}
+                    {pickLang(lang, {
+                      ru: 'Системное оповещение',
+                      en: 'System Broadcast',
+                      by: 'Сістэмнае абвяшчэнне',
+                      de: 'Systemmitteilung',
+                      fr: 'Annonce système',
+                      zh: '系统广播',
+                    })}
                   </span>
                   {activeBroadcast.sender && (
                     <span className="text-[11px] text-gray-400 font-mono">
@@ -179,7 +186,7 @@ export const BroadcastBanner: React.FC<BroadcastBannerProps> = ({ lang = 'ru' })
                   )}
                   {activeBroadcast.timestamp && (
                     <span className="text-[10px] text-gray-500 font-mono">
-                      ({new Date(activeBroadcast.timestamp).toLocaleTimeString(isRu ? 'ru-RU' : 'en-US', { hour: '2-digit', minute: '2-digit' })})
+                      ({new Date(activeBroadcast.timestamp).toLocaleTimeString(getIntlLocale(lang), { hour: '2-digit', minute: '2-digit' })})
                     </span>
                   )}
                 </div>
@@ -200,7 +207,14 @@ export const BroadcastBanner: React.FC<BroadcastBannerProps> = ({ lang = 'ru' })
             <button
               onClick={handleDismiss}
               className="p-1.5 rounded-xl bg-white/5 hover:bg-white/20 text-gray-400 hover:text-white transition-all shrink-0 cursor-pointer active:scale-90"
-              title={isRu ? 'Закрыть уведомление' : 'Dismiss notification'}
+              title={pickLang(lang, {
+                ru: 'Закрыть уведомление',
+                en: 'Dismiss notification',
+                by: 'Закрыць паведамленне',
+                de: 'Benachrichtigung schließen',
+                fr: 'Fermer la notification',
+                zh: '关闭通知',
+              })}
             >
               <X size={18} />
             </button>

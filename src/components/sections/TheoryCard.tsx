@@ -7,6 +7,7 @@ import { MediaViewer } from '../ui/MediaViewer';
 import { calculateReadTime, calculateReadingStats } from '../../utils/time';
 import { getLocalizedCategory } from '../../utils/categories';
 import { sanitizeBeforeRender } from '../../utils/sanitizer';
+import { pickLang, getIntlLocale } from '../../utils/i18nHelpers';
 
 interface TheoryCardProps {
   theory: any;
@@ -88,9 +89,9 @@ export const TheoryCard: React.FC<TheoryCardProps> = React.memo(({
             title={readingStats.tooltip}
           >
             <Clock size={11} className="text-[#e04343]" />
-            <span>{readingStats.minutes} {t.minRead || (lang === 'ru' ? 'мин чтения' : 'min read')}</span>
+            <span>{readingStats.minutes} {t.minRead || pickLang(lang, { ru: 'мин чтения', en: 'min read', by: 'хв чытання', de: 'Min. Lesezeit', fr: 'min de lecture', zh: '分钟阅读' })}</span>
             <span className="text-white/25">•</span>
-            <span className="text-white/60 font-medium">{readingStats.wordCount.toLocaleString()} {readingStats.wordsLabel}</span>
+            <span className="text-white/60 font-medium">{readingStats.wordCount.toLocaleString(getIntlLocale(lang))} {readingStats.wordsLabel}</span>
           </div>
         </div>
 
@@ -125,7 +126,14 @@ export const TheoryCard: React.FC<TheoryCardProps> = React.memo(({
             title={sanitizeBeforeRender(theory.title?.[lang] || 'Theory Media')}
             isCompact={true}
             showExpandOverlay={true}
-            expandLabel={lang === 'ru' ? 'Нажмите, чтобы открыть полностью' : 'Click to view full protocol'}
+            expandLabel={pickLang(lang, {
+              ru: 'Нажмите, чтобы открыть полностью',
+              en: 'Click to view full protocol',
+              by: 'Націсніце, каб адкрыць цалкам',
+              de: 'Zum vollständigen Protokoll klicken',
+              fr: 'Cliquer pour voir le protocole complet',
+              zh: '点击查看完整协议'
+            })}
             onOpenFull={() => onClick()}
           />
         </div>

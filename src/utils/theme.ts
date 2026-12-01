@@ -1,22 +1,25 @@
+import { LocalizedText } from './i18nHelpers';
+
 export interface AccentColorOption {
   name: string;
   nameRu: string;
+  names: LocalizedText;
   shortRu: string;
   shortEn: string;
   hex: string;
 }
 
 export const ACCENT_COLOR_PRESETS: AccentColorOption[] = [
-  { name: 'Cyber Red (Default)', nameRu: 'Кибер Красный (По умолчанию)', shortRu: 'Кибер', shortEn: 'Cyber', hex: '#ff4d4d' },
-  { name: 'Neon Cyan', nameRu: 'Неоновый Циан', shortRu: 'Циан', shortEn: 'Cyan', hex: '#00f0ff' },
-  { name: 'Cyber Purple', nameRu: 'Кибер Фиолетовый', shortRu: 'Фиолетовый', shortEn: 'Purple', hex: '#a855f7' },
-  { name: 'Emerald Green', nameRu: 'Изумрудный Зеленый', shortRu: 'Изумруд', shortEn: 'Emerald', hex: '#10b981' },
-  { name: 'Solar Amber', nameRu: 'Солнечный Янтарный', shortRu: 'Янтарь', shortEn: 'Amber', hex: '#f59e0b' },
-  { name: 'Electric Pink', nameRu: 'Электрический Розовый', shortRu: 'Электрик', shortEn: 'Pink', hex: '#ec4899' },
-  { name: 'Royal Blue', nameRu: 'Королевский Синий', shortRu: 'Королевский', shortEn: 'Royal', hex: '#3b82f6' },
-  { name: 'Plasma Violet', nameRu: 'Плазменный Индиго', shortRu: 'Индиго', shortEn: 'Indigo', hex: '#6366f1' },
-  { name: 'Mint Neon', nameRu: 'Неоновая Мята', shortRu: 'Мята', shortEn: 'Mint', hex: '#14b8a6' },
-  { name: 'Golden Stellar', nameRu: 'Звездное Золото', shortRu: 'Золото', shortEn: 'Gold', hex: '#eab308' },
+  { name: 'Cyber Red (Default)', nameRu: 'Кибер Красный (По умолчанию)', names: { ru: 'Кибер Красный (По умолчанию)', en: 'Cyber Red (Default)', by: 'Кібер Чырвоны (Прадвызначана)', de: 'Cyber-Rot (Standard)', fr: 'Rouge Cyber (Défaut)', zh: '赛博红（默认）' }, shortRu: 'Кибер', shortEn: 'Cyber', hex: '#ff4d4d' },
+  { name: 'Neon Cyan', nameRu: 'Неоновый Циан', names: { ru: 'Неоновый Циан', en: 'Neon Cyan', by: 'Неонавы Цыян', de: 'Neon-Cyan', fr: 'Cyan Néon', zh: '霓虹青' }, shortRu: 'Циан', shortEn: 'Cyan', hex: '#00f0ff' },
+  { name: 'Cyber Purple', nameRu: 'Кибер Фиолетовый', names: { ru: 'Кибер Фиолетовый', en: 'Cyber Purple', by: 'Кібер Фіялетавы', de: 'Cyber-Violett', fr: 'Violet Cyber', zh: '赛博紫' }, shortRu: 'Фиолетовый', shortEn: 'Purple', hex: '#a855f7' },
+  { name: 'Emerald Green', nameRu: 'Изумрудный Зеленый', names: { ru: 'Изумрудный Зелёный', en: 'Emerald Green', by: 'Ізумрудны Зялёны', de: 'Smaragdgrün', fr: 'Vert Émeraude', zh: '翡翠绿' }, shortRu: 'Изумруд', shortEn: 'Emerald', hex: '#10b981' },
+  { name: 'Solar Amber', nameRu: 'Солнечный Янтарный', names: { ru: 'Солнечный Янтарный', en: 'Solar Amber', by: 'Сонечны Бурштынавы', de: 'Solar-Bernstein', fr: 'Ambre Solaire', zh: '曜阳琥珀' }, shortRu: 'Янтарь', shortEn: 'Amber', hex: '#f59e0b' },
+  { name: 'Electric Pink', nameRu: 'Электрический Розовый', names: { ru: 'Электрический Розовый', en: 'Electric Pink', by: 'Электрычны Ружовы', de: 'Elektro-Pink', fr: 'Rose Électrique', zh: '电光粉' }, shortRu: 'Электрик', shortEn: 'Pink', hex: '#ec4899' },
+  { name: 'Royal Blue', nameRu: 'Королевский Синий', names: { ru: 'Королевский Синий', en: 'Royal Blue', by: 'Каралеўскі Сіні', de: 'Königsblau', fr: 'Bleu Royal', zh: '皇家蓝' }, shortRu: 'Королевский', shortEn: 'Royal', hex: '#3b82f6' },
+  { name: 'Plasma Violet', nameRu: 'Плазменный Индиго', names: { ru: 'Плазменный Индиго', en: 'Plasma Violet', by: 'Плазменны Індыга', de: 'Plasma-Indigo', fr: 'Violet Plasma', zh: '等离子靛紫' }, shortRu: 'Индиго', shortEn: 'Indigo', hex: '#6366f1' },
+  { name: 'Mint Neon', nameRu: 'Неоновая Мята', names: { ru: 'Неоновая Мята', en: 'Mint Neon', by: 'Неонавая Мята', de: 'Neon-Minze', fr: 'Menthe Néon', zh: '霓虹薄荷' }, shortRu: 'Мята', shortEn: 'Mint', hex: '#14b8a6' },
+  { name: 'Golden Stellar', nameRu: 'Звездное Золото', names: { ru: 'Звёздное Золото', en: 'Golden Stellar', by: 'Зорнае Золата', de: 'Sternengold', fr: 'Or Stellaire', zh: '星耀金' }, shortRu: 'Золото', shortEn: 'Gold', hex: '#eab308' },
 ];
 
 export function hexToRgb(hex: string): { r: number; g: number; b: number } | null {

@@ -7,6 +7,7 @@ import { deleteDoc, doc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { handleFirestoreError, OperationType } from '../../utils/errorHandlers';
 import { ConfirmModal } from '../ui/ConfirmModal';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface PromoSectionProps {
   lang: Language;
@@ -60,8 +61,6 @@ const PromoCard = React.memo(({
   const [isHovered, setIsHovered] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const loc = (ru: string, en: string) => lang === 'ru' ? ru : en;
-
   const onCopyClick = () => {
     handleCopy(promo.code);
     setCopied(true);
@@ -111,7 +110,7 @@ const PromoCard = React.memo(({
             {isClaimed && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-black uppercase tracking-wider">
                 <CheckCircle2 size={11} />
-                {loc('Использован', 'Claimed')}
+                {pickLang(lang, { ru: 'Использован', en: 'Claimed', by: 'Выкарыстаны', de: 'Eingelöst', fr: 'Utilisé', zh: '已领取' })}
               </span>
             )}
           </div>
@@ -143,7 +142,9 @@ const PromoCard = React.memo(({
                   ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/30'
                   : 'bg-white/5 border-white/10 text-white/40 hover:text-white hover:border-white/25 hover:bg-white/10'
               }`}
-              title={isClaimed ? loc('Снять отметку об активации', 'Mark as unclaimed') : loc('Отметить как активированный в игре', 'Mark as claimed in game')}
+              title={isClaimed
+                ? pickLang(lang, { ru: 'Снять отметку об активации', en: 'Mark as unclaimed', by: 'Зняць адзнаку', de: 'Als uneingelöst markieren', fr: 'Marquer non utilisé', zh: '标记为未领取' })
+                : pickLang(lang, { ru: 'Отметить как активированный в игре', en: 'Mark as claimed in game', by: 'Адзначыць актываваным', de: 'Als eingelöst markieren', fr: 'Marquer utilisé', zh: '标记为已领取' })}
             >
               <Check size={14} className={isClaimed ? 'text-emerald-400' : 'opacity-40'} />
             </button>
@@ -166,7 +167,7 @@ const PromoCard = React.memo(({
         <div className="space-y-2 mb-6 relative z-10">
           <div className="text-[10px] font-mono text-white/40 uppercase tracking-widest font-black flex items-center gap-1.5">
             <Gift size={12} className="text-[#ff4d4d]" />
-            <span>{t.rewards || 'Награды'}</span>
+            <span>{t.rewards || pickLang(lang, { ru: 'Награды', en: 'Rewards', by: 'Узнагароды', de: 'Belohnungen', fr: 'Récompenses', zh: '奖励' })}</span>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -193,10 +194,10 @@ const PromoCard = React.memo(({
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/25 text-white/90 text-xs font-black uppercase tracking-wider transition-all hover:scale-105 active:scale-95"
-          title={loc('Активировать на официальном сайте Hoyoverse', 'Redeem on official Hoyoverse website')}
+          title={pickLang(lang, { ru: 'Активировать на официальном сайте Hoyoverse', en: 'Redeem on official Hoyoverse website', by: 'Актываваць на сайце Hoyoverse', de: 'Auf Hoyoverse einlösen', fr: 'Activer sur Hoyoverse', zh: '前往官网兑换' })}
         >
           <ExternalLink size={13} className="text-[#ff4d4d]" />
-          <span>{loc('Активировать', 'Redeem Site')}</span>
+          <span>{pickLang(lang, { ru: 'Активировать', en: 'Redeem Site', by: 'Актываваць', de: 'Einlösen', fr: 'Activer', zh: '前往兑换' })}</span>
         </a>
 
         <motion.button
@@ -211,7 +212,11 @@ const PromoCard = React.memo(({
           title={t.copyToClipboard || 'Copy to clipboard'}
         >
           {copied ? <Check size={14} /> : <Copy size={14} />}
-          <span>{copied ? loc('Скопировано!', 'Copied!') : (t.copyCode || loc('Скопировать', 'Copy'))}</span>
+          <span>
+            {copied
+              ? pickLang(lang, { ru: 'Скопировано!', en: 'Copied!', by: 'Скапіявана!', de: 'Kopiert!', fr: 'Copié !', zh: '已复制！' })
+              : (t.copyCode || pickLang(lang, { ru: 'Скопировать', en: 'Copy', by: 'Скапіяваць', de: 'Kopieren', fr: 'Copier', zh: '复制' }))}
+          </span>
         </motion.button>
       </div>
     </motion.div>
@@ -247,7 +252,6 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
 
   trackRender();
   const isAdmin = role === 'admin';
-  const loc = (ru: string, en: string) => lang === 'ru' ? ru : en;
 
   const toggleClaim = (code: string) => {
     setClaimedCodes(prev => {
@@ -279,7 +283,14 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
     if (!matched) {
       setClaimFeedback({
         status: 'error',
-        message: loc('❌ Неизвестный или устаревший промокод.', '❌ Unknown or expired promo code.')
+        message: pickLang(lang, {
+          ru: '❌ Неизвестный или устаревший промокод.',
+          en: '❌ Unknown or expired promo code.',
+          by: '❌ Невядомы або састарэлы промакод.',
+          de: '❌ Unbekannter oder abgelaufener Code.',
+          fr: '❌ Code inconnu ou expiré.',
+          zh: '❌ 未知或已过期的兑换码。',
+        })
       });
       return;
     }
@@ -287,7 +298,14 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
     if (claimedCodes.includes(matched.code)) {
       setClaimFeedback({
         status: 'already',
-        message: loc(`ℹ️ Промокод "${matched.code}" уже отмечен как использованный.`, `ℹ️ Promo code "${matched.code}" is already marked as claimed.`)
+        message: pickLang(lang, {
+          ru: `ℹ️ Промокод "${matched.code}" уже отмечен как использованный.`,
+          en: `ℹ️ Promo code "${matched.code}" is already marked as claimed.`,
+          by: `ℹ️ Промакод "${matched.code}" ужо адзначаны як выкарыстаны.`,
+          de: `ℹ️ Code "${matched.code}" bereits als eingelöst markiert.`,
+          fr: `ℹ️ Le code "${matched.code}" est déjà marqué utilisé.`,
+          zh: `ℹ️ 兑换码 "${matched.code}" 已标记为已使用。`,
+        })
       });
       return;
     }
@@ -299,7 +317,14 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
 
     setClaimFeedback({
       status: 'success',
-      message: loc(`🎉 Код ${matched.code} успешно активирован! Награда: ${rawRewards}`, `🎉 Code ${matched.code} claimed! Rewards: ${rawRewards}`)
+      message: pickLang(lang, {
+        ru: `🎉 Код ${matched.code} успешно активирован! Награда: ${rawRewards}`,
+        en: `🎉 Code ${matched.code} claimed! Rewards: ${rawRewards}`,
+        by: `🎉 Код ${matched.code} актываваны! Узнагарода: ${rawRewards}`,
+        de: `🎉 Code ${matched.code} eingelöst! Belohnung: ${rawRewards}`,
+        fr: `🎉 Code ${matched.code} activé ! Récompenses : ${rawRewards}`,
+        zh: `🎉 兑换码 ${matched.code} 已标记！奖励：${rawRewards}`,
+      })
     });
     setClaimedTestCode('');
     setTimeout(() => {
@@ -379,7 +404,14 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
                 </span>
               </h2>
               <p className="text-white/50 font-semibold tracking-wide text-xs">
-                {t.promoCodesSubtitle || loc('Актуальные коды на Звёздный Нефрит, Топливо и Кредиты', 'Active codes for Stellar Jade, Fuel and Credits')}
+                {t.promoCodesSubtitle || pickLang(lang, {
+                  ru: 'Актуальные коды на Звёздный Нефрит, Топливо и Кредиты',
+                  en: 'Active codes for Stellar Jade, Fuel and Credits',
+                  by: 'Актуальныя коды на Зорны Нефрыт, Паліва і Крэдыты',
+                  de: 'Aktuelle Codes für Stellare Jade, Treibstoff & Credits',
+                  fr: 'Codes actifs pour Jade stellaire, Carburant et Crédits',
+                  zh: '星琼、燃料与信用点有效兑换码',
+                })}
               </p>
             </div>
           </div>
@@ -391,10 +423,14 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
             whileTap={{ scale: 0.97 }}
             onClick={handleCopyAll}
             className="inline-flex items-center gap-2 glass-pill text-white/90 hover:text-white px-4 py-2.5 rounded-2xl font-black uppercase tracking-wider text-xs border border-white/10 hover:border-white/25 transition-all shadow-md cursor-pointer"
-            title={loc('Скопировать все активные коды в буфер обмена', 'Copy all active promo codes')}
+            title={pickLang(lang, { ru: 'Скопировать все активные коды', en: 'Copy all active promo codes', by: 'Скапіяваць усе актыўныя коды', de: 'Alle aktiven Codes kopieren', fr: 'Copier tous les codes actifs', zh: '复制所有有效兑换码' })}
           >
             {copiedAll ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} className="text-[#ff4d4d]" />}
-            <span>{copiedAll ? loc('Все скопированы!', 'All Copied!') : loc('Скопировать все', 'Copy All')}</span>
+            <span>
+              {copiedAll
+                ? pickLang(lang, { ru: 'Все скопированы!', en: 'All Copied!', by: 'Усе скапіяваны!', de: 'Alle kopiert!', fr: 'Tous copiés !', zh: '已全部复制！' })
+                : pickLang(lang, { ru: 'Скопировать все', en: 'Copy All', by: 'Скапіяваць усе', de: 'Alle kopieren', fr: 'Tout copier', zh: '全部复制' })}
+            </span>
           </motion.button>
 
           <a
@@ -404,7 +440,7 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
             className="inline-flex items-center gap-2 bg-[#ff4d4d] hover:bg-white text-white hover:text-[#15101e] px-4 py-2.5 rounded-2xl font-black uppercase tracking-wider text-xs shadow-[0_0_20px_rgba(255,77,77,0.25)] transition-all hover:scale-105 active:scale-95 cursor-pointer"
           >
             <ExternalLink size={14} />
-            <span>{loc('Сайт Hoyoverse', 'Hoyoverse Site')}</span>
+            <span>{pickLang(lang, { ru: 'Сайт Hoyoverse', en: 'Hoyoverse Site', by: 'Сайт Hoyoverse', de: 'Hoyoverse-Seite', fr: 'Site Hoyoverse', zh: 'Hoyoverse 官网' })}</span>
           </a>
 
           {isAdmin && (
@@ -415,7 +451,7 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
               className="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-white/90 hover:text-white px-4 py-2.5 rounded-2xl font-black uppercase tracking-wider text-xs border border-white/10 hover:border-white/20 transition-all cursor-pointer glass-pill"
             >
               <Settings size={14} className="text-[#ff4d4d]" />
-              <span>{t.manageBtn || 'Управление'}</span>
+              <span>{t.manageBtn || pickLang(lang, { ru: 'Управление', en: 'Manage', by: 'Кіраванне', de: 'Verwalten', fr: 'Gérer', zh: '管理' })}</span>
             </motion.button>
           )}
         </div>
@@ -428,10 +464,10 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
           </div>
           <div>
             <div className="text-[10px] font-mono text-cyan-400 uppercase font-black tracking-wider">
-              {loc('Всего в кодах', 'Total In Codes')}
+              {pickLang(lang, { ru: 'Всего в кодах', en: 'Total In Codes', by: 'Усяго ў кодах', de: 'Gesamt in Codes', fr: 'Total en codes', zh: '兑换码总计' })}
             </div>
             <div className="text-xl sm:text-2xl font-black text-white font-mono">
-              +{totalStellarJade} <span className="text-xs text-cyan-300 font-sans font-normal">{loc('Нефрита', 'Jade')}</span>
+              +{totalStellarJade} <span className="text-xs text-cyan-300 font-sans font-normal">{pickLang(lang, { ru: 'Нефрита', en: 'Jade', by: 'Нефрыту', de: 'Jade', fr: 'Jade', zh: '星琼' })}</span>
             </div>
           </div>
         </div>
@@ -442,7 +478,7 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
           </div>
           <div className="flex-1">
             <div className="flex items-center justify-between text-[10px] font-mono text-emerald-400 uppercase font-black tracking-wider mb-1.5">
-              <span>{loc('Использовано вами', 'Claimed by you')}</span>
+              <span>{pickLang(lang, { ru: 'Использовано вами', en: 'Claimed by you', by: 'Выкарыстана вамі', de: 'Eingelöst', fr: 'Utilisés', zh: '您已领取' })}</span>
               <span>{claimedCount} / {promoCodes.length} ({progressPercent}%)</span>
             </div>
             <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden border border-white/10">
@@ -460,10 +496,17 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
           </div>
           <div>
             <div className="text-[10px] font-mono text-white/40 uppercase font-black tracking-wider">
-              {loc('Авто-Активация', 'Auto-Redeem')}
+              {pickLang(lang, { ru: 'Авто-Активация', en: 'Auto-Redeem', by: 'Аўта-Актывацыя', de: 'Auto-Einlösung', fr: 'Activation Auto', zh: '快捷兑换' })}
             </div>
             <div className="text-xs text-white/80 font-bold leading-relaxed">
-              {loc('Нажмите «Активировать» для перехода с кодом на Hoyoverse', 'Click "Redeem" for 1-click gift injection')}
+              {pickLang(lang, {
+                ru: 'Нажмите «Активировать» для перехода с кодом на Hoyoverse',
+                en: 'Click "Redeem" for 1-click gift injection',
+                by: 'Націсніце «Актываваць» для пераходу на Hoyoverse',
+                de: 'Klicken Sie "Einlösen" für die Weiterleitung zu Hoyoverse',
+                fr: 'Cliquez « Activer » pour accéder à Hoyoverse',
+                zh: '点击“前往兑换”即可一键跳转官网兑换',
+              })}
             </div>
           </div>
         </div>
@@ -477,7 +520,14 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
               type="text"
               value={claimedTestCode}
               onChange={(e) => setClaimedTestCode(e.target.value)}
-              placeholder={loc('Введите код для быстрой проверки и отметки (например, CREATIONNYMPH)...', 'Enter promo code to check and mark as claimed...')}
+              placeholder={pickLang(lang, {
+                ru: 'Введите код для быстрой проверки и отметки (напр., CREATIONNYMPH)...',
+                en: 'Enter promo code to check and mark as claimed...',
+                by: 'Увядзіце код для праверкі і адзнакі...',
+                de: 'Code zur Prüfung eingeben...',
+                fr: 'Saisissez un code à vérifier...',
+                zh: '输入兑换码进行验证并标记...',
+              })}
               className="w-full bg-white/5 border border-white/10 focus:border-[#ff4d4d] rounded-xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-white/40 outline-none uppercase font-mono tracking-wider transition-all"
             />
           </div>
@@ -486,7 +536,7 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
             className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#ff4d4d] hover:bg-white text-white hover:text-[#15101e] text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-md shrink-0 flex items-center justify-center gap-2"
           >
             <Sparkles size={14} />
-            <span>{loc('Проверить / Отметить', 'Verify & Claim')}</span>
+            <span>{pickLang(lang, { ru: 'Проверить / Отметить', en: 'Verify & Claim', by: 'Праверыць / Адзначыць', de: 'Prüfen & Einlösen', fr: 'Vérifier & Valider', zh: '验证并标记' })}</span>
           </button>
         </form>
 
@@ -510,10 +560,10 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
       <div className="flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           {[
-            { id: 'all' as const, labelRu: 'Все коды', labelEn: 'All Codes', count: promoCodes.length },
-            { id: 'active' as const, labelRu: 'Только активные', labelEn: 'Active Only', count: promoCodes.filter(p => p.isActive !== false).length },
-            { id: 'jade' as const, labelRu: '💎 С Нефритом', labelEn: '💎 With Jade' },
-            { id: 'unclaimed' as const, labelRu: 'Не использованные', labelEn: 'Unclaimed', count: promoCodes.length - claimedCount }
+            { id: 'all' as const, label: pickLang(lang, { ru: 'Все коды', en: 'All Codes', by: 'Усе коды', de: 'Alle Codes', fr: 'Tous les codes', zh: '全部兑换码' }), count: promoCodes.length },
+            { id: 'active' as const, label: pickLang(lang, { ru: 'Только активные', en: 'Active Only', by: 'Толькі актыўныя', de: 'Nur aktive', fr: 'Actifs uniquement', zh: '仅有效' }), count: promoCodes.filter(p => p.isActive !== false).length },
+            { id: 'jade' as const, label: pickLang(lang, { ru: '💎 С Нефритом', en: '💎 With Jade', by: '💎 З Нефрытам', de: '💎 Mit Jade', fr: '💎 Avec Jade', zh: '💎 含星琼' }) },
+            { id: 'unclaimed' as const, label: pickLang(lang, { ru: 'Не использованные', en: 'Unclaimed', by: 'Не выкарыстаныя', de: 'Nicht eingelöst', fr: 'Non utilisés', zh: '未领取' }), count: promoCodes.length - claimedCount }
           ].map(f => (
             <button
               key={f.id}
@@ -524,7 +574,7 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
                   : 'glass-pill border-white/10 text-white/60 hover:text-white hover:border-white/20'
               }`}
             >
-              <span>{loc(f.labelRu, f.labelEn)}</span>
+              <span>{f.label}</span>
               {f.count !== undefined && (
                 <span className={`ml-1.5 px-2 py-0.5 rounded-full text-[10px] ${activeFilter === f.id ? 'bg-black/25 text-white' : 'bg-white/10 text-white/60'}`}>
                   {f.count}
@@ -540,7 +590,14 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={loc('Поиск по коду или награде...', 'Search by code or reward...')}
+            placeholder={pickLang(lang, {
+              ru: 'Поиск по коду или награде...',
+              en: 'Search by code or reward...',
+              by: 'Пошук па кодзе або ўзнагародзе...',
+              de: 'Nach Code oder Belohnung suchen...',
+              fr: 'Rechercher par code ou récompense...',
+              zh: '按兑换码或奖励搜索...',
+            })}
             className="w-full bg-white/5 border border-white/10 focus:border-[#ff4d4d] rounded-2xl pl-10 pr-8 py-2 text-xs text-white placeholder-white/40 outline-none transition-all"
           />
           {searchQuery && (
@@ -578,16 +635,23 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
             <Ticket size={28} />
           </div>
           <h3 className="text-base font-black text-white">
-            {loc('Коды не найдены', 'No promo codes found')}
+            {pickLang(lang, { ru: 'Коды не найдены', en: 'No promo codes found', by: 'Коды не знойдзены', de: 'Keine Codes gefunden', fr: 'Aucun code trouvé', zh: '未找到兑换码' })}
           </h3>
           <p className="text-xs text-white/50 max-w-sm mx-auto">
-            {loc('Попробуйте изменить параметры поиска или фильтрации.', 'Try changing your search parameters or active filters.')}
+            {pickLang(lang, {
+              ru: 'Попробуйте изменить параметры поиска или фильтрации.',
+              en: 'Try changing your search parameters or active filters.',
+              by: 'Паспрабуйце змяніць параметры пошуку або фільтраў.',
+              de: 'Ändern Sie Ihre Such- oder Filterparameter.',
+              fr: 'Essayez de modifier vos filtres ou votre recherche.',
+              zh: '请尝试更改搜索词或筛选条件。',
+            })}
           </p>
           <button
             onClick={() => { setSearchQuery(''); setActiveFilter('all'); }}
             className="mt-2 px-4 py-2 rounded-xl bg-[#ff4d4d] text-white text-xs font-black uppercase tracking-wider cursor-pointer shadow-md"
           >
-            {loc('Сбросить фильтры', 'Reset filters')}
+            {pickLang(lang, { ru: 'Сбросить фильтры', en: 'Reset filters', by: 'Скінуць фільтры', de: 'Filter zurücksetzen', fr: 'Réinitialiser filtres', zh: '重置筛选' })}
           </button>
         </div>
       )}

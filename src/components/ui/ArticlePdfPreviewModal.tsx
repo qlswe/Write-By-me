@@ -27,6 +27,7 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 import { generatePdfFromElement } from '../../utils/pdfGenerator';
 import { getLocalizedCategory } from '../../utils/categories';
 import { sdk } from '../../sdk';
+import { pickLang, getIntlLocale } from '../../utils/i18nHelpers';
 
 export interface ArticlePdfPreviewModalProps {
   isOpen: boolean;
@@ -90,16 +91,37 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
     return val[lang] || val['en'] || val['ru'] || Object.values(val)[0] || '';
   };
 
-  const title = getLocalized(docData.title) || (lang === 'ru' ? 'Документ AHA' : 'AHA Document');
+  const title = getLocalized(docData.title) || pickLang(lang, {
+    ru: 'Документ AHA',
+    en: 'AHA Document',
+    by: 'Дакумент AHA',
+    de: 'AHA-Dokument',
+    fr: 'Document AHA',
+    zh: 'AHA 文档',
+  });
   const content = getLocalized(docData.content);
   const summary = getLocalized(docData.summary);
   const category = getLocalizedCategory(docData.category || 'General', lang);
-  const author = docData.author || (lang === 'ru' ? 'Исследовательский отдел AHA' : 'AHA Research Unit');
-  const sectionName = docData.sectionName || (lang === 'ru' ? 'Теория / Архив' : 'Theory / Archive');
+  const author = docData.author || pickLang(lang, {
+    ru: 'Исследовательский отдел AHA',
+    en: 'AHA Research Unit',
+    by: 'Даследчы аддзел AHA',
+    de: 'AHA-Forschungseinheit',
+    fr: 'Unité de recherche AHA',
+    zh: 'AHA 研究部门',
+  });
+  const sectionName = docData.sectionName || pickLang(lang, {
+    ru: 'Теория / Архив',
+    en: 'Theory / Archive',
+    by: 'Тэорыя / Архіў',
+    de: 'Theorie / Archiv',
+    fr: 'Théorie / Archive',
+    zh: '理论 / 档案',
+  });
   const docId = docData.id || `DOC-${Math.floor(1000 + Math.random() * 9000)}`;
 
   const formattedDate = new Date(docData.createdAt || Date.now()).toLocaleDateString(
-    lang === 'ru' ? 'ru-RU' : 'en-US',
+    getIntlLocale(lang),
     { year: 'numeric', month: 'long', day: 'numeric' }
   );
 
@@ -163,7 +185,14 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
 
     setIsGenerating(true);
     setProgressPercent(5);
-    setProgressStage(lang === 'ru' ? 'Подготовка документа...' : 'Preparing document...');
+    setProgressStage(pickLang(lang, {
+      ru: 'Подготовка документа...',
+      en: 'Preparing document...',
+      by: 'Падрыхтоўка дакумента...',
+      de: 'Dokument wird vorbereitet...',
+      fr: 'Préparation du document...',
+      zh: '正在准备文档...',
+    }));
 
     try {
       const cleanTitle = title.replace(/[^\w\s\u0400-\u04FF-]/gi, '').trim().substring(0, 40) || 'AHA_Document';
@@ -191,15 +220,43 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
       pdf.save(filename);
 
       sdk.notify(
-        lang === 'ru' ? 'PDF успешно сформирован' : 'PDF Generated Successfully',
-        lang === 'ru' ? `Документ "${filename}" сохранен на ваше устройство.` : `Document "${filename}" saved to your device.`,
+        pickLang(lang, {
+          ru: 'PDF успешно сформирован',
+          en: 'PDF Generated Successfully',
+          by: 'PDF паспяхова сфармаваны',
+          de: 'PDF erfolgreich erstellt',
+          fr: 'PDF généré avec succès',
+          zh: 'PDF 生成成功',
+        }),
+        pickLang(lang, {
+          ru: `Документ "${filename}" сохранен на ваше устройство.`,
+          en: `Document "${filename}" saved to your device.`,
+          by: `Дакумент "${filename}" захаваны на вашу прыладу.`,
+          de: `Dokument „${filename}“ wurde auf Ihrem Gerät gespeichert.`,
+          fr: `Le document « ${filename} » a été enregistré sur votre appareil.`,
+          zh: `文档“${filename}”已保存到您的设备。`,
+        }),
         'success'
       );
     } catch (error: any) {
       console.error('PDF Export Error:', error);
       sdk.notify(
-        lang === 'ru' ? 'Ошибка экспорта PDF' : 'PDF Export Failed',
-        error?.message || (lang === 'ru' ? 'Не удалось сгенерировать PDF' : 'Failed to compile PDF document'),
+        pickLang(lang, {
+          ru: 'Ошибка экспорта PDF',
+          en: 'PDF Export Failed',
+          by: 'Памылка экспарту PDF',
+          de: 'PDF-Export fehlgeschlagen',
+          fr: 'Échec de l’export PDF',
+          zh: 'PDF 导出失败',
+        }),
+        error?.message || pickLang(lang, {
+          ru: 'Не удалось сгенерировать PDF',
+          en: 'Failed to compile PDF document',
+          by: 'Не ўдалося згенераваць PDF',
+          de: 'PDF-Dokument konnte nicht erstellt werden',
+          fr: 'Impossible de générer le document PDF',
+          zh: '无法生成 PDF 文档',
+        }),
         'error'
       );
     } finally {
@@ -210,7 +267,15 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
   };
 
   const handleCopyRawText = () => {
-    const fullText = `${title}\n${category} | ${formattedDate}\n\n${summary ? `Аннотация:\n${summary}\n\n` : ''}${content}`;
+    const abstractHeading = pickLang(lang, {
+      ru: 'Аннотация',
+      en: 'Abstract',
+      by: 'Анатацыя',
+      de: 'Zusammenfassung',
+      fr: 'Résumé',
+      zh: '摘要',
+    });
+    const fullText = `${title}\n${category} | ${formattedDate}\n\n${summary ? `${abstractHeading}:\n${summary}\n\n` : ''}${content}`;
     navigator.clipboard.writeText(fullText);
     setCopiedText(true);
     setTimeout(() => setCopiedText(false), 2000);
@@ -221,15 +286,22 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
       <div className="fixed inset-0 z-[99999] flex flex-col bg-black/85 backdrop-blur-lg overflow-hidden animate-fadeIn select-none">
 
         {/* Top App Bar with Controls */}
-        <header className="bg-[#1a1326] border-b border-[#3d2b4f] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 shrink-0 z-20">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="bg-[#1a1326] border-b border-[#3d2b4f] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-10 h-10 rounded-xl bg-[#ff4d4d]/10 border border-[#ff4d4d]/30 flex items-center justify-center text-[#ff4d4d] shrink-0 shadow-[0_0_15px_rgba(255,77,77,0.2)]">
               <FileText size={22} />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-sm sm:text-base font-black text-white truncate max-w-xs sm:max-w-md">
-                  {lang === 'ru' ? 'Предпросмотр и Генерация PDF' : 'PDF Document Preview & Generator'}
+                  {pickLang(lang, {
+                    ru: 'Предпросмотр и Генерация PDF',
+                    en: 'PDF Document Preview & Generator',
+                    by: 'Перадпрагляд і генерацыя PDF',
+                    de: 'PDF-Vorschau & Generator',
+                    fr: 'Aperçu et générateur PDF',
+                    zh: 'PDF 文档预览与生成',
+                  })}
                 </h2>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#ff4d4d]/15 text-[#ff4d4d] border border-[#ff4d4d]/30">
                   jsPDF + html2canvas
@@ -242,16 +314,23 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
           </div>
 
           {/* Top Actions */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center flex-wrap gap-2 shrink-0">
             {/* Quick Copy Text */}
             <button
               type="button"
               onClick={handleCopyRawText}
               className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#251c35] hover:bg-[#3d2b4f] text-gray-300 hover:text-white text-xs font-bold border border-[#3d2b4f] transition-all cursor-pointer"
-              title={lang === 'ru' ? 'Скопировать текст документа' : 'Copy raw text'}
+              title={pickLang(lang, {
+                ru: 'Скопировать текст документа',
+                en: 'Copy raw text',
+                by: 'Скапіяваць тэкст дакумента',
+                de: 'Rohtext kopieren',
+                fr: 'Copier le texte brut',
+                zh: '复制纯文本',
+              })}
             >
               {copiedText ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
-              <span>{copiedText ? (lang === 'ru' ? 'Скопировано' : 'Copied') : (lang === 'ru' ? 'Копия' : 'Copy')}</span>
+              <span>{copiedText ? pickLang(lang, { ru: 'Скопировано', en: 'Copied', by: 'Скапіявана', de: 'Kopiert', fr: 'Copié', zh: '已复制' }) : pickLang(lang, { ru: 'Копия', en: 'Copy', by: 'Копія', de: 'Kopieren', fr: 'Copier', zh: '复制' })}</span>
             </button>
 
             {/* Direct Print */}
@@ -259,10 +338,17 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
               type="button"
               onClick={() => window.print()}
               className="hidden md:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#251c35] hover:bg-[#3d2b4f] text-gray-300 hover:text-white text-xs font-bold border border-[#3d2b4f] transition-all cursor-pointer"
-              title={lang === 'ru' ? 'Быстрая печать через браузер' : 'Print via browser'}
+              title={pickLang(lang, {
+                ru: 'Быстрая печать через браузер',
+                en: 'Print via browser',
+                by: 'Хуткі друк праз браўзер',
+                de: 'Über Browser drucken',
+                fr: 'Imprimer via le navigateur',
+                zh: '通过浏览器打印',
+              })}
             >
               <Printer size={14} />
-              <span>{lang === 'ru' ? 'Печать' : 'Print'}</span>
+              <span>{pickLang(lang, { ru: 'Печать', en: 'Print', by: 'Друк', de: 'Drucken', fr: 'Imprimer', zh: '打印' })}</span>
             </button>
 
             {/* Primary Download Button */}
@@ -280,8 +366,22 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
               )}
               <span>
                 {isGenerating
-                  ? (lang === 'ru' ? 'Генерация PDF...' : 'Compiling PDF...')
-                  : (lang === 'ru' ? 'Скачать PDF' : 'Download PDF')}
+                  ? pickLang(lang, {
+                      ru: 'Генерация PDF...',
+                      en: 'Compiling PDF...',
+                      by: 'Генерацыя PDF...',
+                      de: 'PDF wird erstellt...',
+                      fr: 'Génération PDF...',
+                      zh: '正在生成 PDF...',
+                    })
+                  : pickLang(lang, {
+                      ru: 'Скачать PDF',
+                      en: 'Download PDF',
+                      by: 'Спампаваць PDF',
+                      de: 'PDF herunterladen',
+                      fr: 'Télécharger PDF',
+                      zh: '下载 PDF',
+                    })}
               </span>
             </button>
 
@@ -290,7 +390,14 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
               type="button"
               onClick={onClose}
               className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
-              title={lang === 'ru' ? 'Закрыть (Esc)' : 'Close (Esc)'}
+              title={pickLang(lang, {
+                ru: 'Закрыть (Esc)',
+                en: 'Close (Esc)',
+                by: 'Закрыць (Esc)',
+                de: 'Schließen (Esc)',
+                fr: 'Fermer (Échap)',
+                zh: '关闭 (Esc)',
+              })}
             >
               <X size={20} />
             </button>
@@ -303,15 +410,22 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-gray-400 font-bold flex items-center gap-1.5">
               <Palette size={14} className="text-[#ff4d4d]" />
-              <span>{lang === 'ru' ? 'Стиль бумаги:' : 'Paper Style:'}</span>
+              <span>{pickLang(lang, {
+                ru: 'Стиль бумаги:',
+                en: 'Paper Style:',
+                by: 'Стыль паперы:',
+                de: 'Papierstil:',
+                fr: 'Style papier :',
+                zh: '纸张样式：',
+              })}</span>
             </span>
 
-            <div className="flex items-center gap-1 bg-[#1a1326] p-1 rounded-xl border border-[#3d2b4f]">
+            <div className="flex flex-wrap items-center gap-1 bg-[#1a1326] p-1 rounded-xl border border-[#3d2b4f]">
               {[
-                { id: 'academic', labelRu: 'Академический', labelEn: 'Academic White', bgDot: '#ffffff' },
-                { id: 'cyber', labelRu: 'AHA Cyber', labelEn: 'Cyber Dark', bgDot: '#15101e' },
-                { id: 'parchment', labelRu: 'Архивный', labelEn: 'Parchment', bgDot: '#fdfaf2' },
-                { id: 'monochrome', labelRu: 'Ч/Б', labelEn: 'Monochrome', bgDot: '#000000' }
+                { id: 'academic', label: { ru: 'Академический', en: 'Academic White', by: 'Акадэмічны', de: 'Akademisch Weiß', fr: 'Académique', zh: '学术白' }, bgDot: '#ffffff' },
+                { id: 'cyber', label: { ru: 'AHA Cyber', en: 'Cyber Dark', by: 'AHA Cyber', de: 'Cyber Dunkel', fr: 'Cyber Sombre', zh: '赛博暗色' }, bgDot: '#15101e' },
+                { id: 'parchment', label: { ru: 'Архивный', en: 'Parchment', by: 'Архіўны', de: 'Pergament', fr: 'Parchemin', zh: '羊皮纸' }, bgDot: '#fdfaf2' },
+                { id: 'monochrome', label: { ru: 'Ч/Б', en: 'Monochrome', by: 'Ч/Б', de: 'Monochrom', fr: 'Monochrome', zh: '黑白' }, bgDot: '#000000' }
               ].map(tOption => (
                 <button
                   key={tOption.id}
@@ -327,7 +441,7 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                     className="w-2.5 h-2.5 rounded-full border border-black/30 shrink-0"
                     style={{ backgroundColor: tOption.bgDot }}
                   />
-                  <span>{lang === 'ru' ? tOption.labelRu : tOption.labelEn}</span>
+                  <span>{pickLang(lang, tOption.label)}</span>
                 </button>
               ))}
             </div>
@@ -349,7 +463,11 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                       : 'text-gray-400 hover:text-white'
                   }`}
                 >
-                  {size === 'compact' ? (lang === 'ru' ? 'Мелкий' : 'S') : size === 'normal' ? (lang === 'ru' ? 'Стандарт' : 'M') : (lang === 'ru' ? 'Крупный' : 'L')}
+                  {size === 'compact'
+                    ? pickLang(lang, { ru: 'Мелкий', en: 'S', by: 'Дробны', de: 'S', fr: 'S', zh: '小' })
+                    : size === 'normal'
+                    ? pickLang(lang, { ru: 'Стандарт', en: 'M', by: 'Стандарт', de: 'M', fr: 'M', zh: '中' })
+                    : pickLang(lang, { ru: 'Крупный', en: 'L', by: 'Буйны', de: 'L', fr: 'L', zh: '大' })}
                 </button>
               ))}
             </div>
@@ -362,7 +480,7 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                 onChange={(e) => setIncludeCover(e.target.checked)}
                 className="rounded border-[#3d2b4f] text-[#ff4d4d] focus:ring-0 focus:outline-none accent-[#ff4d4d]"
               />
-              <span>{lang === 'ru' ? 'Шапка / Гриф' : 'Header / Seal'}</span>
+              <span>{pickLang(lang, { ru: 'Шапка / Гриф', en: 'Header / Seal', by: 'Шапка / Грыф', de: 'Kopf / Siegel', fr: 'En-tête / Sceau', zh: '页眉 / 印章' })}</span>
             </label>
 
             {summary && (
@@ -373,7 +491,7 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                   onChange={(e) => setIncludeSummary(e.target.checked)}
                   className="rounded border-[#3d2b4f] text-[#ff4d4d] focus:ring-0 focus:outline-none accent-[#ff4d4d]"
                 />
-                <span>{lang === 'ru' ? 'Аннотация' : 'Abstract'}</span>
+                <span>{pickLang(lang, { ru: 'Аннотация', en: 'Abstract', by: 'Анатацыя', de: 'Zusammenfassung', fr: 'Résumé', zh: '摘要' })}</span>
               </label>
             )}
 
@@ -385,7 +503,7 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                   onChange={(e) => setIncludeMedia(e.target.checked)}
                   className="rounded border-[#3d2b4f] text-[#ff4d4d] focus:ring-0 focus:outline-none accent-[#ff4d4d]"
                 />
-                <span>{lang === 'ru' ? 'Медиа' : 'Images'}</span>
+                <span>{pickLang(lang, { ru: 'Медиа', en: 'Images', by: 'Медыя', de: 'Bilder', fr: 'Images', zh: '图片' })}</span>
               </label>
             )}
 
@@ -396,7 +514,7 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                 onChange={(e) => setIncludeWatermark(e.target.checked)}
                 className="rounded border-[#3d2b4f] text-[#ff4d4d] focus:ring-0 focus:outline-none accent-[#ff4d4d]"
               />
-              <span>{lang === 'ru' ? 'Водяной знак' : 'Stamp'}</span>
+              <span>{pickLang(lang, { ru: 'Водяной знак', en: 'Stamp', by: 'Вадзяны знак', de: 'Wasserzeichen', fr: 'Filigrane', zh: '水印' })}</span>
             </label>
 
             {/* Zoom Slider */}
@@ -405,7 +523,7 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                 type="button"
                 onClick={() => setZoomLevel(prev => Math.max(60, prev - 15))}
                 className="p-1 rounded-lg bg-[#1a1326] hover:bg-[#251c35] text-gray-300 border border-[#3d2b4f] cursor-pointer"
-                title={lang === 'ru' ? 'Уменьшить' : 'Zoom Out'}
+                title={pickLang(lang, { ru: 'Уменьшить', en: 'Zoom Out', by: 'Паменшыць', de: 'Verkleinern', fr: 'Zoom arrière', zh: '缩小' })}
               >
                 <ZoomOut size={13} />
               </button>
@@ -416,7 +534,7 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                 type="button"
                 onClick={() => setZoomLevel(prev => Math.min(150, prev + 15))}
                 className="p-1 rounded-lg bg-[#1a1326] hover:bg-[#251c35] text-gray-300 border border-[#3d2b4f] cursor-pointer"
-                title={lang === 'ru' ? 'Увеличить' : 'Zoom In'}
+                title={pickLang(lang, { ru: 'Увеличить', en: 'Zoom In', by: 'Павялічыць', de: 'Vergrößern', fr: 'Zoom avant', zh: '放大' })}
               >
                 <ZoomIn size={13} />
               </button>
@@ -529,7 +647,14 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                         style={{ color: themeStyles.subtext }}
                         className="text-[11px] font-bold tracking-widest uppercase mt-2"
                       >
-                        🏛️ {lang === 'ru' ? 'МИНИСТЕРСТВО АХАХИ • ОФИЦИАЛЬНЫЙ АРХИВ' : 'MINISTRY OF AHA • RESEARCH ARCHIVE'}
+                        🏛️ {pickLang(lang, {
+                          ru: 'МИНИСТЕРСТВО АХАХИ • ОФИЦИАЛЬНЫЙ АРХИВ',
+                          en: 'MINISTRY OF AHA • RESEARCH ARCHIVE',
+                          by: 'МІНІСТЭРСТВА АХАХІ • АФІЦЫЙНЫ АРХІЎ',
+                          de: 'MINISTERIUM VON AHA • FORSCHUNGSARCHIV',
+                          fr: 'MINISTÈRE D’AHA • ARCHIVE OFFICIELLE',
+                          zh: 'AHA 部委 • 官方研究档案馆',
+                        })}
                       </div>
                     </div>
 
@@ -557,18 +682,39 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                   >
                     <div className="flex items-center gap-4 flex-wrap">
                       <div>
-                        <span style={{ color: themeStyles.subtext }} className="font-semibold">{lang === 'ru' ? 'Автор / Ведомство:' : 'Author / Unit:'} </span>
+                        <span style={{ color: themeStyles.subtext }} className="font-semibold">{pickLang(lang, {
+                          ru: 'Автор / Ведомство:',
+                          en: 'Author / Unit:',
+                          by: 'Аўтар / Ведамства:',
+                          de: 'Autor / Einheit:',
+                          fr: 'Auteur / Unité :',
+                          zh: '作者 / 部门：',
+                        })} </span>
                         <strong style={{ color: themeStyles.text }}>{author}</strong>
                       </div>
                       <div>
-                        <span style={{ color: themeStyles.subtext }} className="font-semibold">{lang === 'ru' ? 'Категория:' : 'Category:'} </span>
+                        <span style={{ color: themeStyles.subtext }} className="font-semibold">{pickLang(lang, {
+                          ru: 'Категория:',
+                          en: 'Category:',
+                          by: 'Катэгорыя:',
+                          de: 'Kategorie:',
+                          fr: 'Catégorie :',
+                          zh: '分类：',
+                        })} </span>
                         <strong style={{ color: themeStyles.text }}>{category}</strong>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5" style={{ color: themeStyles.accent }}>
                       <ShieldCheck size={14} />
                       <span className="font-bold text-[11px] uppercase tracking-wider">
-                        {lang === 'ru' ? 'Верифицировано AHA' : 'AHA Verified'}
+                        {pickLang(lang, {
+                          ru: 'Верифицировано AHA',
+                          en: 'AHA Verified',
+                          by: 'Верыфікавана AHA',
+                          de: 'AHA Verifiziert',
+                          fr: 'Vérifié par AHA',
+                          zh: 'AHA 已验证',
+                        })}
                       </span>
                     </div>
                   </div>
@@ -587,7 +733,14 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                 >
                   <div className="flex items-center gap-2 not-italic font-black text-xs uppercase tracking-wider mb-1.5" style={{ color: themeStyles.accent }}>
                     <Quote size={14} />
-                    <span>{lang === 'ru' ? 'Аннотация / Краткое содержание' : 'Abstract / Executive Summary'}</span>
+                    <span>{pickLang(lang, {
+                      ru: 'Аннотация / Краткое содержание',
+                      en: 'Abstract / Executive Summary',
+                      by: 'Анатацыя / Кароткі змест',
+                      de: 'Zusammenfassung / Kurzüberblick',
+                      fr: 'Résumé / Synthèse',
+                      zh: '摘要 / 内容概要',
+                    })}</span>
                   </div>
                   <p>{summary}</p>
                 </div>
@@ -607,7 +760,14 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                     style={{ color: themeStyles.subtext }}
                     className="text-[10px] italic mt-1.5"
                   >
-                    {lang === 'ru' ? 'Иллюстративный материал к документу' : 'Figure: Archival illustration'}
+                    {pickLang(lang, {
+                      ru: 'Иллюстративный материал к документу',
+                      en: 'Figure: Archival illustration',
+                      by: 'Ілюстрацыйны матэрыял да дакумента',
+                      de: 'Abbildung: Archivillustration',
+                      fr: 'Illustration d’archive',
+                      zh: '附图：档案插图',
+                    })}
                   </div>
                 </div>
               )}
@@ -637,7 +797,14 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span>{lang === 'ru' ? 'Сгенерировано через jsPDF + html2canvas' : 'Exported via jsPDF + html2canvas'}</span>
+                    <span>{pickLang(lang, {
+                      ru: 'Сгенерировано через jsPDF + html2canvas',
+                      en: 'Exported via jsPDF + html2canvas',
+                      by: 'Згенеравана праз jsPDF + html2canvas',
+                      de: 'Exportiert mit jsPDF + html2canvas',
+                      fr: 'Exporté via jsPDF + html2canvas',
+                      zh: '通过 jsPDF + html2canvas 导出',
+                    })}</span>
                     <span className="px-2 py-0.5 rounded font-bold" style={{ backgroundColor: themeStyles.boxBg, color: themeStyles.text }}>
                       PAGE 1 / 1
                     </span>

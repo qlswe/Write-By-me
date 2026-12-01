@@ -22,6 +22,7 @@ import { exportContentToPDF } from '../../utils/pdfExport';
 import { MarkdownRenderer } from '../ui/MarkdownRenderer';
 import { safeStorage } from '../../utils/securityStorage';
 import { getLocalizedCategory } from '../../utils/categories';
+import { pickLang } from '../../utils/i18nHelpers';
 
 export interface PostReactionMap {
   [emoji: string]: string[];
@@ -157,7 +158,14 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
     if (navigator.clipboard) {
       navigator.clipboard.writeText(shareUrl);
       window.dispatchEvent(new CustomEvent('aha_toast', {
-        detail: lang === 'ru' ? 'Ссылка на публикацию скопирована в буфер!' : 'Post link copied to clipboard!'
+        detail: pickLang(lang, {
+          ru: 'Ссылка на публикацию скопирована в буфер!',
+          en: 'Post link copied to clipboard!',
+          by: 'Спасылка на публікацыю скапіявана!',
+          de: 'Beitragslink in Zwischenablage kopiert!',
+          fr: 'Lien du post copié dans le presse-papiers !',
+          zh: '帖子链接已复制到剪贴板！',
+        })
       }));
     }
   };
@@ -169,13 +177,27 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
       updated = saved.filter((id: string) => id !== post.id);
       setIsSaved(false);
       window.dispatchEvent(new CustomEvent('aha_toast', {
-        detail: lang === 'ru' ? 'Удалено из сохраненных закладок' : 'Removed from saved bookmarks'
+        detail: pickLang(lang, {
+          ru: 'Удалено из сохраненных закладок',
+          en: 'Removed from saved bookmarks',
+          by: 'Выдалена з закладак',
+          de: 'Aus Lesezeichen entfernt',
+          fr: 'Retiré des favoris',
+          zh: '已从书签移除',
+        })
       }));
     } else {
       updated = [...saved, post.id];
       setIsSaved(true);
       window.dispatchEvent(new CustomEvent('aha_toast', {
-        detail: lang === 'ru' ? 'Сохранено в закладки!' : 'Saved to your bookmarks!'
+        detail: pickLang(lang, {
+          ru: 'Сохранено в закладки!',
+          en: 'Saved to your bookmarks!',
+          by: 'Захавана ў закладкі!',
+          de: 'Zu Lesezeichen hinzugefügt!',
+          fr: 'Enregistré dans vos favoris !',
+          zh: '已保存到书签！',
+        })
       }));
     }
     safeStorage.setItem('saved_posts', JSON.stringify(updated));
@@ -206,7 +228,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
       {post.pinned && (
         <div className="flex items-center gap-1.5 text-xs font-black text-amber-400 uppercase tracking-widest mb-3 bg-amber-400/10 border border-amber-400/20 px-3 py-1 rounded-full w-fit">
           <Pin size={12} className="rotate-45" />
-          <span>{lang === 'ru' ? 'Закрепленный пост' : 'Pinned Post'}</span>
+          <span>{pickLang(lang, { ru: 'Закрепленный пост', en: 'Pinned Post', by: 'Замацаваны пост', de: 'Angeheftet', fr: 'Épinglé', zh: '置顶帖子' })}</span>
         </div>
       )}
 
@@ -248,7 +270,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
               <span>•</span>
               <span className="flex items-center gap-1">
                 <Globe size={11} />
-                {lang === 'ru' ? 'Публично' : 'Public'}
+                {pickLang(lang, { ru: 'Публично', en: 'Public', by: 'Публічна', de: 'Öffentlich', fr: 'Public', zh: '公开' })}
               </span>
               {post.category && (
                 <>
@@ -260,7 +282,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
               )}
               {post.isEdited && (
                 <span className="text-[10px] italic text-white/35">
-                  ({t.edited || 'изменено'})
+                  ({t.edited || pickLang(lang, { ru: 'изменено', en: 'edited', by: 'зменена', de: 'bearbeitet', fr: 'modifié', zh: '已编辑' })})
                 </span>
               )}
             </div>
@@ -273,7 +295,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
               type="button"
               onClick={() => onEditPost(post)}
               className="p-2.5 text-white/70 hover:text-sky-300 glass-pill rounded-xl transition-transform active:scale-95 cursor-pointer border border-white/10 min-h-[40px] min-w-[40px] flex items-center justify-center"
-              title={lang === 'ru' ? 'Редактировать' : 'Edit Post'}
+              title={pickLang(lang, { ru: 'Редактировать', en: 'Edit Post', by: 'Рэдагаваць', de: 'Bearbeiten', fr: 'Modifier', zh: '编辑' })}
             >
               <Pencil size={15} />
             </button>
@@ -284,7 +306,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
               type="button"
               onClick={() => onOpenFullPost(post)}
               className="p-2.5 text-white/70 hover:text-white glass-pill rounded-xl transition-transform active:scale-95 cursor-pointer border border-white/10 min-h-[40px] min-w-[40px] flex items-center justify-center"
-              title={lang === 'ru' ? 'Открыть пост полностью' : 'Open full post'}
+              title={pickLang(lang, { ru: 'Открыть пост полностью', en: 'Open full post', by: 'Адкрыць цалкам', de: 'Vollständig öffnen', fr: 'Ouvrir en entier', zh: '查看全文' })}
             >
               <Maximize2 size={16} />
             </button>
@@ -320,7 +342,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
                       className="w-full text-left px-3 py-2 text-xs font-bold text-white/90 hover:text-white hover:bg-white/12 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
                       <Maximize2 size={14} className="text-[#ff4d4d]" />
-                      {lang === 'ru' ? 'Открыть полностью' : 'Open full post'}
+                      {pickLang(lang, { ru: 'Открыть полностью', en: 'Open full post', by: 'Адкрыць цалкам', de: 'Vollständig öffnen', fr: 'Ouvrir en entier', zh: '查看全文' })}
                     </button>
                   )}
 
@@ -333,7 +355,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
                     className="w-full text-left px-3 py-2 text-xs font-bold text-white/90 hover:text-white hover:bg-white/12 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
                   >
                     <Share2 size={14} className="text-blue-400" />
-                    {lang === 'ru' ? 'Скопировать ссылку' : 'Copy post link'}
+                    {pickLang(lang, { ru: 'Скопировать ссылку', en: 'Copy post link', by: 'Скапіяваць спасылку', de: 'Link kopieren', fr: 'Copier le lien', zh: '复制链接' })}
                   </button>
 
                   <button
@@ -346,20 +368,20 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
                   >
                     <Bookmark size={14} className={isSaved ? 'text-amber-400 fill-amber-400' : 'text-amber-400'} />
                     {isSaved
-                      ? (lang === 'ru' ? 'Удалить из закладок' : 'Remove from saved')
-                      : (lang === 'ru' ? 'Сохранить в закладки' : 'Save to bookmarks')}
+                      ? pickLang(lang, { ru: 'Удалить из закладок', en: 'Remove from saved', by: 'Выдаліць з закладак', de: 'Aus Lesezeichen entfernen', fr: 'Retirer des favoris', zh: '取消收藏' })
+                      : pickLang(lang, { ru: 'Сохранить в закладки', en: 'Save to bookmarks', by: 'Захаваць у закладкі', de: 'Zu Lesezeichen hinzufügen', fr: 'Enregistrer', zh: '加入书签' })}
                   </button>
 
                   <button
                     type="button"
                     onClick={() => {
                       exportContentToPDF({
-                        title: post.title || 'Пост Ахи',
+                        title: post.title || 'Aha Post',
                         author: post.authorName,
                         createdAt: post.createdAt,
                         contentHtml: `<p style="white-space: pre-wrap;">${post.content}</p>`,
                         mediaUrl: post.imageUrl,
-                        sectionName: lang === 'ru' ? 'Публикация' : 'Post',
+                        sectionName: pickLang(lang, { ru: 'Публикация', en: 'Post', by: 'Публікацыя', de: 'Beitrag', fr: 'Publication', zh: '帖子' }),
                         lang
                       });
                       setMenuOpen(false);
@@ -367,7 +389,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
                     className="w-full text-left px-3 py-2 text-xs font-bold text-white/90 hover:text-white hover:bg-white/12 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
                   >
                     <FileDown size={14} className="text-emerald-400" />
-                    {lang === 'ru' ? 'Экспорт в PDF' : 'Export to PDF'}
+                    {pickLang(lang, { ru: 'Экспорт в PDF', en: 'Export to PDF', by: 'Экспарт у PDF', de: 'Als PDF exportieren', fr: 'Exporter en PDF', zh: '导出为 PDF' })}
                   </button>
 
                   {(isAuthor || canModerate) && onEditPost && (
@@ -380,7 +402,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
                       className="w-full text-left px-3 py-2 text-xs font-bold text-white/90 hover:text-white hover:bg-white/12 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
                       <Pencil size={14} className="text-sky-400" />
-                      {lang === 'ru' ? 'Редактировать' : 'Edit Post'}
+                      {pickLang(lang, { ru: 'Редактировать', en: 'Edit Post', by: 'Рэдагаваць', de: 'Bearbeiten', fr: 'Modifier', zh: '编辑' })}
                     </button>
                   )}
 
@@ -394,7 +416,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
                       className="w-full text-left px-3 py-2 text-xs font-bold text-red-400 hover:text-red-300 hover:bg-red-500/20 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
                       <Trash2 size={14} />
-                      {lang === 'ru' ? 'Удалить пост' : 'Delete Post'}
+                      {pickLang(lang, { ru: 'Удалить пост', en: 'Delete Post', by: 'Выдаліць пост', de: 'Beitrag löschen', fr: 'Supprimer le post', zh: '删除帖子' })}
                     </button>
                   )}
                 </motion.div>
@@ -424,7 +446,9 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
               onClick={() => onOpenFullPost ? onOpenFullPost(post) : setIsExpandedText(!isExpandedText)}
               className="text-[#ff4d4d] font-bold text-xs hover:underline mt-2 inline-block cursor-pointer"
             >
-              {isExpandedText ? (lang === 'ru' ? 'Свернуть' : 'Show less') : (lang === 'ru' ? 'Показать полностью...' : 'See more...')}
+              {isExpandedText
+                ? pickLang(lang, { ru: 'Свернуть', en: 'Show less', by: 'Згарнуць', de: 'Weniger', fr: 'Réduire', zh: '收起' })
+                : pickLang(lang, { ru: 'Показать полностью...', en: 'See more...', by: 'Паказаць цалкам...', de: 'Mehr anzeigen...', fr: 'Voir plus...', zh: '展开全文...' })}
             </button>
           )}
         </div>
@@ -442,7 +466,14 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
             title={post.title}
             maxHeight="max-h-[500px]"
             showExpandOverlay={!!onOpenFullPost}
-            expandLabel={lang === 'ru' ? 'Нажмите, чтобы открыть полностью' : 'Click to view full post'}
+            expandLabel={pickLang(lang, {
+              ru: 'Нажмите, чтобы открыть полностью',
+              en: 'Click to view full post',
+              by: 'Націсніце, каб адкрыць цалкам',
+              de: 'Klicken für vollständige Ansicht',
+              fr: 'Cliquer pour voir en entier',
+              zh: '点击查看全文',
+            })}
             onOpenFull={() => onOpenFullPost?.(post)}
           />
         </div>
@@ -454,8 +485,22 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
           <ThumbsUp size={14} className={likeCount > 0 ? 'text-blue-400' : 'text-white/45'} />
           <span className="font-medium tabular-nums">
             {likeCount > 0
-              ? (lang === 'ru' ? `Нравится: ${likeCount}` : `${likeCount} likes`)
-              : (lang === 'ru' ? 'Будьте первым!' : 'Be the first!')}
+              ? pickLang(lang, {
+                  ru: `Нравится: ${likeCount}`,
+                  en: `${likeCount} likes`,
+                  by: `Падабаецца: ${likeCount}`,
+                  de: `Gefällt ${likeCount}`,
+                  fr: `${likeCount} j'aime`,
+                  zh: `${likeCount} 次点赞`,
+                })
+              : pickLang(lang, {
+                  ru: 'Будьте первым!',
+                  en: 'Be the first!',
+                  by: 'Будзьце першым!',
+                  de: 'Sei der Erste!',
+                  fr: 'Soyez le premier !',
+                  zh: '成为第一个点赞的人！',
+                })}
           </span>
         </div>
 
@@ -465,7 +510,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
           className="hover:text-white hover:underline flex items-center gap-1 cursor-pointer tabular-nums text-white/55 transition-colors"
         >
           <span>{post.shares || 0}</span>
-          <span>{lang === 'ru' ? 'репост.' : 'shares'}</span>
+          <span>{pickLang(lang, { ru: 'репост.', en: 'shares', by: 'рэпост.', de: 'Geteilt', fr: 'partages', zh: '分享' })}</span>
         </button>
       </div>
 
@@ -481,7 +526,7 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
           }`}
         >
           <ThumbsUp size={15} className={`shrink-0 ${hasLiked ? 'fill-blue-400/30 text-blue-400' : 'text-white/75'}`} />
-          <span className="truncate">{lang === 'ru' ? 'Нравится' : 'Like'}</span>
+          <span className="truncate">{pickLang(lang, { ru: 'Нравится', en: 'Like', by: 'Падабаецца', de: 'Gefällt mir', fr: 'J\'aime', zh: '赞' })}</span>
           {likeCount > 0 && (
             <span className="font-mono text-xs tabular-nums opacity-90">{likeCount}</span>
           )}
@@ -493,13 +538,15 @@ export const FacebookPostCard: React.FC<FacebookPostCardProps> = React.memo(({
           className="flex-1 min-w-0 min-h-[42px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-2xl text-xs sm:text-sm font-black text-white/80 hover:text-white glass-pill hover:bg-white/15 transition-all active:scale-95 cursor-pointer border border-white/15 whitespace-nowrap"
         >
           <Share2 size={15} className="shrink-0 text-blue-400" />
-          <span className="truncate">{lang === 'ru' ? 'Поделиться' : 'Share'}</span>
+          <span className="truncate">{pickLang(lang, { ru: 'Поделиться', en: 'Share', by: 'Падзяліцца', de: 'Teilen', fr: 'Partager', zh: '分享' })}</span>
         </button>
 
         <button
           type="button"
           onClick={handleToggleSave}
-          title={isSaved ? (lang === 'ru' ? 'В закладках' : 'Saved') : (lang === 'ru' ? 'Сохранить' : 'Save')}
+          title={isSaved
+            ? pickLang(lang, { ru: 'В закладках', en: 'Saved', by: 'У закладках', de: 'Gespeichert', fr: 'Enregistré', zh: '已收藏' })
+            : pickLang(lang, { ru: 'Сохранить', en: 'Save', by: 'Захаваць', de: 'Speichern', fr: 'Enregistrer', zh: '收藏' })}
           className={`min-h-[42px] min-w-[42px] p-2.5 rounded-2xl text-xs shrink-0 transition-all active:scale-95 cursor-pointer border flex items-center justify-center ${
             isSaved ? 'text-amber-400 bg-amber-400/20 border-amber-400/35' : 'text-white/70 hover:text-white glass-pill hover:bg-white/15 border-white/15'
           }`}

@@ -7,7 +7,7 @@ export const generatePatchNotesPDF = () => {
     format: 'a4'
   });
 
-  const currentDate = new Date().toLocaleDateString('ru-RU', {
+  const currentDate = new Date().toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',

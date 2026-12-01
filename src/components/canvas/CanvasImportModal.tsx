@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, X, Image as ImageIcon, Sliders, Check } from 'lucide-react';
 import { Language } from '../../data/translations';
 import { processImageToPixels } from '../../utils/canvasUtils';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface CanvasImportModalProps {
   isOpen: boolean;
@@ -12,6 +13,20 @@ interface CanvasImportModalProps {
   currentSize: number;
 }
 
+const IMPORT_MODAL_STRINGS: Record<string, { ru: string; en: string; by: string; de: string; fr: string; zh: string }> = {
+  'Импорт изображения в пиксель-арт': { ru: 'Импорт изображения в пиксель-арт', en: 'Import Image to Pixel Art', by: 'Імпарт выявы ў піксель-арт', de: 'Bild als Pixel-Art importieren', fr: 'Importer une image en pixel art', zh: '导入图片为像素画' },
+  'Преобразование любой картинки в пиксели': { ru: 'Преобразование любой картинки в пиксели', en: 'Convert any photo or graphic into editable pixels', by: 'Пераўтварэнне любой карцінкі ў пікселі', de: 'Beliebige Grafik in bearbeitbare Pixel umwandeln', fr: 'Convertir toute image en pixels modifiables', zh: '将任意图像转换为可编辑像素' },
+  'Выбрать другой файл...': { ru: 'Выбрать другой файл...', en: 'Choose another image...', by: 'Абраць іншы файл...', de: 'Anderes Bild wählen...', fr: 'Choisir une autre image...', zh: '选择其他图片...' },
+  'Нажмите для загрузки PNG / JPG / WebP': { ru: 'Нажмите для загрузки PNG / JPG / WebP', en: 'Click to upload PNG / JPG / WebP', by: 'Націсніце для загрузкі PNG / JPG / WebP', de: 'Klicken zum Hochladen (PNG / JPG / WebP)', fr: 'Cliquer pour charger PNG / JPG / WebP', zh: '点击上传 PNG / JPG / WebP' },
+  'Автоматическая растеризация и квантование': { ru: 'Автоматическая растеризация и квантование', en: 'Automatic pixelation & quantization', by: 'Аўтаматычная растрызацыя і квантаванне', de: 'Automatische Rasterung & Quantisierung', fr: 'Pixellisation et quantification automatiques', zh: '自动像素化与色彩量化' },
+  'Размер сетки (Разрешение):': { ru: 'Размер сетки (Разрешение):', en: 'Grid Resolution:', by: 'Памер сеткі (Раздзяленне):', de: 'Rasterauflösung:', fr: 'Résolution de la grille :', zh: '网格分辨率：' },
+  'Порог прозрачности:': { ru: 'Порог прозрачности:', en: 'Alpha Threshold:', by: 'Парог празрыстасці:', de: 'Alpha-Schwellenwert:', fr: 'Seuil alpha :', zh: '透明度阈值：' },
+  'Распознано пикселей:': { ru: 'Распознано пикселей:', en: 'Pixels detected:', by: 'Распазнана пікселяў:', de: 'Erkannte Pixel:', fr: 'Pixels détectés :', zh: '已识别像素：' },
+  'Превью результата': { ru: 'Превью результата', en: 'Live Pixel Preview', by: 'Папярэдні прагляд', de: 'Live-Vorschau', fr: 'Aperçu en direct', zh: '实时像素预览' },
+  'Отмена': { ru: 'Отмена', en: 'Cancel', by: 'Адмена', de: 'Abbrechen', fr: 'Annuler', zh: '取消' },
+  'Загрузить на холст': { ru: 'Загрузить на холст', en: 'Load onto Canvas', by: 'Загрузіць на палатно', de: 'Auf Leinwand laden', fr: 'Charger sur la toile', zh: '加载到画布' },
+};
+
 export const CanvasImportModal: React.FC<CanvasImportModalProps> = ({
   isOpen,
   onClose,
@@ -19,7 +34,7 @@ export const CanvasImportModal: React.FC<CanvasImportModalProps> = ({
   lang,
   currentSize,
 }) => {
-  const loc = (ru: string, en: string) => (lang === 'ru' ? ru : en);
+  const loc = (ru: string, en: string) => pickLang(lang, IMPORT_MODAL_STRINGS[ru] || { ru, en, by: ru, de: en, fr: en, zh: en });
 
   const [selectedImageSrc, setSelectedImageSrc] = useState<string | null>(null);
   const [targetSize, setTargetSize] = useState<number>(currentSize || 32);

@@ -79,6 +79,7 @@ import {
 import { CanvasHotkeysModal } from '../canvas/CanvasHotkeysModal';
 import { CanvasImportModal } from '../canvas/CanvasImportModal';
 import { CustomSelect } from '../ui/CustomSelect';
+import { getIntlLocale, pickLang } from '../../utils/i18nHelpers';
 
 type CanvasMode = 'global' | 'personal';
 type Tool =
@@ -1899,7 +1900,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                     onChange={setCurrentPaletteId}
                     options={CANVAS_PALETTES.map(p => ({
                       value: p.id,
-                      label: lang === 'ru' ? p.nameRu : p.name
+                      label: pickLang(lang, p.names)
                     }))}
                     className="!glass-pill !border-white/15 !rounded-xl !px-2.5 !py-1.5 !text-[11px]"
                   />
@@ -2002,7 +2003,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                       className="px-2.5 py-1.5 glass-panel hover:bg-[#ff4d4d]/15 hover:border-[#ff4d4d]/40 border border-white/10 rounded-xl text-[10px] font-bold text-white/80 hover:text-white transition-all text-left truncate flex items-center gap-1.5 cursor-pointer"
                     >
                       <Sparkles size={10} className="text-[#ff4d4d] shrink-0" />
-                      <span className="truncate">{lang === 'ru' ? val.nameRu : val.name}</span>
+                      <span className="truncate">{pickLang(lang, val.names)}</span>
                     </button>
                   ))}
                 </div>
@@ -2148,7 +2149,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                           </p>
                           <p className="text-[9px] text-white/45 font-mono tabular-nums">
                             {d.size ? `${d.size}x${d.size}` : '32x32'} •{' '}
-                            {new Date(d.createdAt).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US')}
+                            {new Date(d.createdAt).toLocaleDateString(getIntlLocale(lang))}
                           </p>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
@@ -2386,7 +2387,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                           </p>
                           <p className="text-[10px] text-white/45 font-mono tabular-nums">
                             {s.size ? `${s.size}x${s.size}` : '32x32'} •{' '}
-                            {new Date(s.createdAt).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US')}
+                            {new Date(s.createdAt).toLocaleString(getIntlLocale(lang))}
                           </p>
                         </div>
                         <div className="flex gap-1">

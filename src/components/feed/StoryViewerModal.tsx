@@ -5,6 +5,7 @@ import { X, ChevronLeft, ChevronRight, Heart, Flame, Sparkles, Trash2, Eye } fro
 import { Language } from '../../data/translations';
 import { useAuth } from '../../hooks/useAuth';
 import { UserStory } from '../../hooks/useStories';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface StoryViewerModalProps {
   isOpen: boolean;
@@ -145,7 +146,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
           type="button"
           onClick={onClose}
           className="absolute top-4 right-4 z-50 p-2.5 rounded-full bg-white/15 hover:bg-white/30 text-white transition-all backdrop-blur-md shadow-lg cursor-pointer"
-          title="Close"
+          title={pickLang(lang, { ru: 'Закрыть', en: 'Close', by: 'Закрыць', de: 'Schließen', fr: 'Fermer', zh: '关闭' })}
         >
           <X size={20} />
         </button>
@@ -242,7 +243,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
                     }
                   }}
                   className="p-1.5 rounded-lg bg-red-500/20 text-red-300 hover:bg-red-500/40 hover:text-white transition-colors cursor-pointer"
-                  title={lang === 'ru' ? 'Удалить историю' : 'Delete story'}
+                  title={pickLang(lang, { ru: 'Удалить историю', en: 'Delete story', by: 'Выдаліць гісторыю', de: 'Story löschen', fr: 'Supprimer la story', zh: '删除快拍' })}
                 >
                   <Trash2 size={15} />
                 </button>

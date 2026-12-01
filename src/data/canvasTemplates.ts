@@ -1,6 +1,9 @@
+import { LocalizedText } from '../utils/i18nHelpers';
+
 export interface CanvasTemplate {
   name: string;
   nameRu: string;
+  names: LocalizedText;
   pixels: Record<string, string>;
 }
 
@@ -8,6 +11,7 @@ export const TEMPLATES: Record<string, CanvasTemplate> = {
   heart: {
     name: 'Heart',
     nameRu: 'Сердечко',
+    names: { ru: 'Сердечко', en: 'Heart', by: 'Сэрцайка', de: 'Herz', fr: 'Cœur', zh: '爱心' },
     pixels: {
       "3,1": "#ff4d4d", "4,1": "#ff4d4d", "7,1": "#ff4d4d", "8,1": "#ff4d4d",
       "2,2": "#ff4d4d", "3,2": "#ff4d4d", "4,2": "#ff4d4d", "5,2": "#ff4d4d", "6,2": "#ff4d4d", "7,2": "#ff4d4d", "8,2": "#ff4d4d", "9,2": "#ff4d4d",
@@ -22,6 +26,7 @@ export const TEMPLATES: Record<string, CanvasTemplate> = {
   smiley: {
     name: 'Smiley',
     nameRu: 'Смайлик',
+    names: { ru: 'Смайлик', en: 'Smiley', by: 'Смайлік', de: 'Smiley', fr: 'Smiley', zh: '笑脸' },
     pixels: {
       "3,1": "#ffff4d", "4,1": "#ffff4d", "5,1": "#ffff4d", "6,1": "#ffff4d", "7,1": "#ffff4d", "8,1": "#ffff4d",
       "2,2": "#ffff4d", "9,2": "#ffff4d", "3,3": "#000000", "8,3": "#000000",
@@ -33,6 +38,7 @@ export const TEMPLATES: Record<string, CanvasTemplate> = {
   sword: {
     name: 'Sword',
     nameRu: 'Меч',
+    names: { ru: 'Меч', en: 'Sword', by: 'Меч', de: 'Schwert', fr: 'Épée', zh: '利剑' },
     pixels: {
       "9,1": "#ffffff", "9,2": "#ffffff", "8,2": "#808080", "10,2": "#808080",
       "8,3": "#ffffff", "9,3": "#ffffff", "10,3": "#ffffff",
@@ -48,6 +54,7 @@ export const TEMPLATES: Record<string, CanvasTemplate> = {
   stellaron: {
     name: 'Stellaron Core',
     nameRu: 'Ядро Стелларона',
+    names: { ru: 'Ядро Стелларона', en: 'Stellaron Core', by: 'Ядро Стэларона', de: 'Stellaron-Kern', fr: 'Cœur de Stellaron', zh: '星核' },
     pixels: {
       "7,1": "#ff8800", "8,1": "#ff8800",
       "6,2": "#ffff4d", "7,2": "#ffffff", "8,2": "#ffffff", "9,2": "#ffff4d",
@@ -64,6 +71,7 @@ export const TEMPLATES: Record<string, CanvasTemplate> = {
   trashcan: {
     name: 'Astral Trash Can',
     nameRu: 'Урна Первопроходца',
+    names: { ru: 'Урна Первопроходца', en: 'Astral Trash Can', by: 'Урна Першапраходца', de: 'Astraler Mülleimer', fr: 'Poubelle Astrale', zh: '星穹垃圾桶' },
     pixels: {
       "4,2": "#ffff4d", "5,2": "#ffff4d", "6,2": "#ffff4d", "7,2": "#ffff4d", "8,2": "#ffff4d", "9,2": "#ffff4d", "10,2": "#ffff4d", "11,2": "#ffff4d",
       "3,3": "#ff8800", "4,3": "#ffff4d", "5,3": "#ffffff", "6,3": "#ffffff", "7,3": "#ffffff", "8,3": "#ffffff", "9,3": "#ffffff", "10,3": "#ffff4d", "11,3": "#ffff4d", "12,3": "#ff8800",
@@ -78,6 +86,7 @@ export const TEMPLATES: Record<string, CanvasTemplate> = {
   ghost: {
     name: 'Pixel Ghost',
     nameRu: 'Привидение',
+    names: { ru: 'Привидение', en: 'Pixel Ghost', by: 'Прывід', de: 'Pixelgeist', fr: 'Fantôme Pixel', zh: '像素幽灵' },
     pixels: {
       "4,1": "#4dffff", "5,1": "#4dffff", "6,1": "#4dffff", "7,1": "#4dffff",
       "2,2": "#4dffff", "3,2": "#ffffff", "4,2": "#ffffff", "5,2": "#ffffff", "6,2": "#ffffff", "7,2": "#ffffff", "8,2": "#ffffff", "9,2": "#4dffff",
@@ -92,6 +101,7 @@ export const TEMPLATES: Record<string, CanvasTemplate> = {
   gamepad: {
     name: 'Retro Gamepad',
     nameRu: 'Геймпад',
+    names: { ru: 'Геймпад', en: 'Retro Gamepad', by: 'Геймпад', de: 'Retro-Gamepad', fr: 'Manette Rétro', zh: '复古手柄' },
     pixels: {
       "3,2": "#808080", "4,2": "#808080", "5,2": "#808080", "6,2": "#808080", "7,2": "#808080", "8,2": "#808080", "9,2": "#808080", "10,2": "#808080",
       "2,3": "#808080", "3,3": "#000000", "4,3": "#808080", "5,3": "#808080", "6,3": "#808080", "7,3": "#808080", "8,3": "#ff4d4d", "9,3": "#808080", "10,3": "#4d4dff", "11,3": "#808080",
@@ -103,6 +113,7 @@ export const TEMPLATES: Record<string, CanvasTemplate> = {
   diamond: {
     name: 'Diamond',
     nameRu: 'Алмаз',
+    names: { ru: 'Алмаз', en: 'Diamond', by: 'Дыямент', de: 'Diamant', fr: 'Diamant', zh: '钻石' },
     pixels: {
       "4,1": "#4dffff", "5,1": "#ffffff", "6,1": "#ffffff", "7,1": "#4dffff",
       "2,2": "#4dffff", "3,2": "#ffffff", "4,2": "#ffffff", "5,2": "#4d4dff", "6,2": "#4d4dff", "7,2": "#ffffff", "8,2": "#ffffff", "9,2": "#4dffff",
@@ -116,6 +127,7 @@ export const TEMPLATES: Record<string, CanvasTemplate> = {
   star: {
     name: 'Star',
     nameRu: 'Звезда',
+    names: { ru: 'Звезда', en: 'Star', by: 'Зорка', de: 'Stern', fr: 'Étoile', zh: '星星' },
     pixels: {
       "5,1": "#ffff4d", "4,2": "#ffff4d", "5,2": "#ffff4d", "6,2": "#ffff4d",
       "1,3": "#ffff4d", "2,3": "#ffff4d", "3,3": "#ffff4d", "4,3": "#ffff4d", "5,3": "#ffff4d", "6,3": "#ffff4d", "7,3": "#ffff4d", "8,3": "#ffff4d", "9,3": "#ffff4d",
@@ -128,6 +140,7 @@ export const TEMPLATES: Record<string, CanvasTemplate> = {
   crown: {
     name: 'Crown',
     nameRu: 'Корона',
+    names: { ru: 'Корона', en: 'Crown', by: 'Карона', de: 'Krone', fr: 'Couronne', zh: '皇冠' },
     pixels: {
       "2,2": "#ffff4d", "10,2": "#ffff4d",
       "3,3": "#ffff4d", "9,3": "#ffff4d",
@@ -141,6 +154,7 @@ export const TEMPLATES: Record<string, CanvasTemplate> = {
   cat: {
     name: 'Kitten',
     nameRu: 'Котик',
+    names: { ru: 'Котик', en: 'Kitten', by: 'Коцік', de: 'Kätzchen', fr: 'Chaton', zh: '小猫' },
     pixels: {
       "3,2": "#ffffff", "9,2": "#ffffff",
       "2,3": "#ffffff", "3,3": "#ffffff", "4,3": "#ffffff", "8,3": "#ffffff", "9,3": "#ffffff", "10,3": "#ffffff",
@@ -155,6 +169,7 @@ export const TEMPLATES: Record<string, CanvasTemplate> = {
   potion: {
     name: 'Potion',
     nameRu: 'Зелье',
+    names: { ru: 'Зелье', en: 'Potion', by: 'Зелле', de: 'Trank', fr: 'Potion', zh: '药水' },
     pixels: {
       "5,1": "#ff8800", "6,1": "#ff8800",
       "5,2": "#ff8800", "6,2": "#ff8800",

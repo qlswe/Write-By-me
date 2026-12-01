@@ -2,6 +2,7 @@ import React from 'react';
 import { Play, Pause, Square, Volume2, Sparkles } from 'lucide-react';
 import { useTextToSpeech } from '../../hooks/useTextToSpeech';
 import { Language } from '../../data/translations';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface ArticleAudioPlayerProps {
   title: string;
@@ -108,7 +109,14 @@ export const ArticleAudioPlayer: React.FC<ArticleAudioPlayerProps> = ({
           <button
             onClick={tts.stop}
             className="p-2 rounded-xl text-white/50 hover:text-white hover:bg-white/10 transition-all cursor-pointer active:scale-95"
-            title={lang === 'ru' ? 'Остановить' : 'Stop'}
+            title={pickLang(lang, {
+              ru: 'Остановить',
+              en: 'Stop',
+              by: 'Спыніць',
+              de: 'Stoppen',
+              fr: 'Arrêter',
+              zh: '停止',
+            })}
           >
             <Square size={14} className="fill-current" />
           </button>
@@ -116,7 +124,14 @@ export const ArticleAudioPlayer: React.FC<ArticleAudioPlayerProps> = ({
           <button
             onClick={cycleRate}
             className="px-2 py-1 rounded-lg text-[10px] font-black tracking-widest text-white/90 glass-pill border border-white/20 hover:bg-white/15 transition-all cursor-pointer"
-            title={lang === 'ru' ? 'Скорость воспроизведения' : 'Playback Speed'}
+            title={pickLang(lang, {
+              ru: 'Скорость воспроизведения',
+              en: 'Playback Speed',
+              by: 'Хуткасць прайгравання',
+              de: 'Wiedergabegeschwindigkeit',
+              fr: 'Vitesse de lecture',
+              zh: '播放速度',
+            })}
           >
             {tts.rate}x
           </button>

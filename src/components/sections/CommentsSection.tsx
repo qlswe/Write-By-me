@@ -21,6 +21,7 @@ import { generatePrefixedId } from '../../utils/idGenerator';
 import { sanitizeComment, sanitizePlainText } from '../../utils/sanitizer';
 import { motion, AnimatePresence } from 'motion/react';
 import { ReactionsBar } from '../ui/ReactionsBar';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface Comment {
   id: string;
@@ -159,15 +160,23 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
     uidsToFetch.forEach(uid => fetchedProfileUidsRef.current.add(uid));
     let active = true;
 
+    const fallbackName = pickLang(lang, {
+      ru: 'Пользователь',
+      en: 'User',
+      by: 'Карыстальнік',
+      de: 'Benutzer',
+      fr: 'Utilisateur',
+      zh: '用户',
+    });
     const fetchProfiles = async () => {
       const entries = await Promise.all(
         uidsToFetch.map(async (uid) => {
           try {
             const snap = await getDoc(doc(db, 'users', uid));
-            return [uid, snap.exists() ? snap.data() : { displayName: 'Пользователь', photoURL: '' }] as const;
+            return [uid, snap.exists() ? snap.data() : { displayName: fallbackName, photoURL: '' }] as const;
           } catch (e) {
             console.error('Error fetching author profile:', e);
-            return [uid, { displayName: 'Пользователь', photoURL: '' }] as const;
+            return [uid, { displayName: fallbackName, photoURL: '' }] as const;
           }
         })
       );
@@ -183,13 +192,20 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
     return () => {
       active = false;
     };
-  }, [comments, authorProfiles]);
+  }, [comments, authorProfiles, lang]);
 
   const handleSubmit = async (e: React.FormEvent, parentId?: string) => {
     e.preventDefault();
     if (!checkLimit('comments_daily')) {
       window.dispatchEvent(new CustomEvent('aha_toast', {
-        detail: lang === 'ru' ? 'Вы исчерпали лимит в 50 комментариев за день. Приобретите Aha Premium.' : 'You have reached the daily comment limit of 50. Get Aha Premium.'
+        detail: pickLang(lang, {
+          ru: 'Вы исчерпали лимит в 50 комментариев за день. Приобретите Aha Premium.',
+          en: 'You have reached the daily comment limit of 50. Get Aha Premium.',
+          by: 'Вы вычарпалі ліміт у 50 каментарыяў за дзень. Набудзьце Aha Premium.',
+          de: 'Tageslimit von 50 Kommentaren erreicht. Hol dir Aha Premium.',
+          fr: 'Vous avez atteint la limite quotidienne de 50 commentaires. Passez à Aha Premium.',
+          zh: '已达到每日 50 条评论上限。获取 Aha Premium。',
+        })
       }));
       return;
     }
@@ -421,9 +437,13 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
     const setFunc = isReply ? setReplyContent : setNewComment;
 
     let formattedText = '';
-    if (type === 'bold') formattedText = '**жирный**';
-    else if (type === 'italic') formattedText = '*курсив*';
-    else if (type === 'code') formattedText = '`код`';
+    if (type === 'bold') {
+      formattedText = `**${pickLang(lang, { ru: 'жирный', en: 'bold', by: 'тлусты', de: 'fett', fr: 'gras', zh: '粗体' })}**`;
+    } else if (type === 'italic') {
+      formattedText = `*${pickLang(lang, { ru: 'курсив', en: 'italic', by: 'курсіў', de: 'kursiv', fr: 'italique', zh: '斜体' })}*`;
+    } else if (type === 'code') {
+      formattedText = `\`${pickLang(lang, { ru: 'код', en: 'code', by: 'код', de: 'Code', fr: 'code', zh: '代码' })}\``;
+    }
 
     setFunc(textToModify + formattedText);
   };
@@ -579,7 +599,11 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                   addSuffix: true,
                   locale: locales[lang] || locales.en
                 })}
-                {comment.isEdited && <span className="ml-1 italic text-amber-400 opacity-75">({t.edited || "изменено"})</span>}
+                {comment.isEdited && (
+                  <span className="ml-1 italic text-amber-400 opacity-75">
+                    ({t.edited || pickLang(lang, { ru: 'изменено', en: 'edited', by: 'зменена', de: 'bearbeitet', fr: 'modifié', zh: '已编辑' })})
+                  </span>
+                )}
               </span>
 
               {/* Edit/Delete menus */}
@@ -590,7 +614,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                       <button
                         onClick={() => handleEdit(comment)}
                         className="p-1.5 glass-pill text-white/60 hover:text-white hover:bg-[#ff4d4d] rounded-lg transition-all border border-white/15 cursor-pointer"
-                        title={t.edit || "Edit"}
+                        title={t.edit || pickLang(lang, { ru: 'Редактировать', en: 'Edit', by: 'Рэдагаваць', de: 'Bearbeiten', fr: 'Modifier', zh: '编辑' })}
                       >
                         <Edit2 size={11} />
                       </button>
@@ -598,7 +622,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                     <button
                       onClick={() => setCommentToDelete(comment.id)}
                       className="p-1.5 glass-pill text-white/60 hover:text-white hover:bg-red-500 rounded-lg transition-all border border-white/15 cursor-pointer"
-                      title={t.delete || "Удал."}
+                      title={t.delete || pickLang(lang, { ru: 'Удалить', en: 'Delete', by: 'Выдаліць', de: 'Löschen', fr: 'Supprimer', zh: '删除' })}
                     >
                       <Trash2 size={11} />
                     </button>
@@ -641,12 +665,12 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                   >
                     {isExpanded ? (
                       <>
-                        {t.showLess || "Свернуть"}
+                        {t.showLess || pickLang(lang, { ru: 'Свернуть', en: 'Show less', by: 'Згарнуць', de: 'Weniger anzeigen', fr: 'Réduire', zh: '收起' })}
                         <ChevronUp size={12} />
                       </>
                     ) : (
                       <>
-                        {t.showMore || "Читать далее"}
+                        {t.showMore || pickLang(lang, { ru: 'Читать далее', en: 'Read more', by: 'Чытаць далей', de: 'Mehr lesen', fr: 'Lire la suite', zh: '展开' })}
                         <ChevronDown size={12} />
                       </>
                     )}
@@ -690,7 +714,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                   className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-white/50 hover:text-[#e04343] transition-all px-3 py-1.5 rounded-xl hover:bg-[#e04343]/10 border border-transparent hover:border-[#e04343]/30"
                 >
                   <CornerDownRight size={13} className="opacity-80" />
-                  {t.reply || "Ответить"}
+                  {t.reply || pickLang(lang, { ru: 'Ответить', en: 'Reply', by: 'Адказаць', de: 'Antworten', fr: 'Répondre', zh: '回复' })}
                 </button>
               )}
             </div>
@@ -736,7 +760,14 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                       value={replyContent}
                       onChange={(e) => setReplyContent(e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, comment.id)}
-                      placeholder={`${lang === 'ru' ? 'Написать ответ...' : 'Write a reply...'} (Enter для отправки)`}
+                      placeholder={pickLang(lang, {
+                        ru: 'Написать ответ... (Enter для отправки)',
+                        en: 'Write a reply... (Enter to send)',
+                        by: 'Напісаць адказ... (Enter для адпраўкі)',
+                        de: 'Antwort schreiben... (Enter zum Senden)',
+                        fr: 'Écrire une réponse... (Entrée pour envoyer)',
+                        zh: '写下回复...（按 Enter 发送）',
+                      })}
                       className="w-full glass-input border border-white/15 rounded-2xl p-4 pr-14 text-white/90 focus:outline-none focus:border-[#e04343]/60 transition-all resize-none min-h-[100px] text-sm font-medium"
                       maxLength={1000}
                     />
@@ -756,7 +787,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                         type="button"
                         onClick={() => insertTextFormat('bold', true)}
                         className="p-1.5 text-white/50 hover:text-white rounded-lg hover:bg-white/10 cursor-pointer"
-                        title="Bold"
+                        title={pickLang(lang, { ru: 'Жирный (**текст**)', en: 'Bold (**text**)', by: 'Тлусты (**тэкст**)', de: 'Fett (**Text**)', fr: 'Gras (**texte**)', zh: '粗体 (**文本**)' })}
                       >
                         <Bold size={13} />
                       </button>
@@ -764,7 +795,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                         type="button"
                         onClick={() => insertTextFormat('italic', true)}
                         className="p-1.5 text-white/50 hover:text-white rounded-lg hover:bg-white/10 cursor-pointer"
-                        title="Italic"
+                        title={pickLang(lang, { ru: 'Курсив (*текст*)', en: 'Italic (*text*)', by: 'Курсіў (*тэкст*)', de: 'Kursiv (*Text*)', fr: 'Italique (*texte*)', zh: '斜体 (*文本*)' })}
                       >
                         <Italic size={13} />
                       </button>
@@ -772,7 +803,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                         type="button"
                         onClick={() => insertTextFormat('code', true)}
                         className="p-1.5 text-white/50 hover:text-white rounded-lg hover:bg-white/10 cursor-pointer"
-                        title="Code block"
+                        title={pickLang(lang, { ru: 'Код (`код`)', en: 'Code block (`code`)', by: 'Код (`код`)', de: 'Codeblock (`code`)', fr: 'Bloc de code (`code`)', zh: '代码块 (`code`)' })}
                       >
                         <Code size={13} />
                       </button>
@@ -789,17 +820,17 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
 
   return (
     <div className="mt-12 pt-12 border-t border-white/10">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 flex-wrap">
         <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase flex items-center gap-3">
           <MessageSquare className="text-[#e04343] shrink-0" size={26} />
-          <span>{t.comments || "Комментарии"}</span>
+          <span>{t.comments || pickLang(lang, { ru: 'Комментарии', en: 'Comments', by: 'Каментарыі', de: 'Kommentare', fr: 'Commentaires', zh: '评论' })}</span>
           <span className="bg-[#e04343]/15 text-[#ff6b6b] text-sm px-3 py-0.5 rounded-xl border border-[#e04343]/30 font-mono font-bold tabular-nums">
             {comments.length}
           </span>
         </h3>
 
         {/* Sorting Tabs */}
-        <div className="flex items-center gap-1.5 glass-panel border border-white/15 p-1 rounded-2xl w-fit">
+        <div className="flex items-center gap-1.5 glass-panel border border-white/15 p-1 rounded-2xl w-fit flex-wrap">
           <button
             onClick={() => setSortBy('newest')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer ${
@@ -809,7 +840,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
             }`}
           >
             <Clock size={11} />
-            {lang === 'ru' ? 'Новые' : 'Newest'}
+            {pickLang(lang, { ru: 'Новые', en: 'Newest', by: 'Новыя', de: 'Neueste', fr: 'Récents', zh: '最新' })}
           </button>
           <button
             onClick={() => setSortBy('popular')}
@@ -820,7 +851,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
             }`}
           >
             <ArrowUpDown size={11} />
-            {lang === 'ru' ? 'Популярные' : 'Top'}
+            {pickLang(lang, { ru: 'Популярные', en: 'Top', by: 'Папулярныя', de: 'Beliebt', fr: 'Populaires', zh: '热门' })}
           </button>
         </div>
       </div>
@@ -831,13 +862,34 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
             <div className="absolute inset-0 bg-zinc-950/90 backdrop-blur-md z-50 flex flex-col items-center justify-center p-6 text-center">
               <ShieldAlert size={34} className="text-[#e04343] mb-2" />
               <h5 className="text-white font-black uppercase tracking-wider text-xs mb-1">
-                {lang === 'ru' ? 'Требуется верификация аккаунта' : 'Account Verification Required'}
+                {pickLang(lang, {
+                  ru: 'Требуется верификация аккаунта',
+                  en: 'Account Verification Required',
+                  by: 'Патрабуецца верыфікацыя акаўнта',
+                  de: 'Kontoverifizierung erforderlich',
+                  fr: 'Vérification du compte requise',
+                  zh: '需要验证账号',
+                })}
               </h5>
               <p className="text-white/60 text-[10px] font-bold uppercase tracking-wider max-w-sm mb-1 leading-relaxed">
-                {lang === 'ru' ? 'Для предотвращения спама и защиты сервиса, писать комментарии могут только подтвержденные пользователи.' : 'To prevent spam and keep the service safe, commenting is restricted to approved members.'}
+                {pickLang(lang, {
+                  ru: 'Для предотвращения спама и защиты сервиса, писать комментарии могут только подтвержденные пользователи.',
+                  en: 'To prevent spam and keep the service safe, commenting is restricted to approved members.',
+                  by: 'Для прадухілення спаму і абароны сэрвісу пісаць каментарыі могуць толькі пацверджаныя карыстальнікі.',
+                  de: 'Zum Schutz vor Spam können nur verifizierte Mitglieder Kommentare schreiben.',
+                  fr: 'Pour éviter le spam, seuls les membres vérifiés peuvent commenter.',
+                  zh: '为防止垃圾信息并保障安全，仅已认证用户可发表评论。',
+                })}
               </p>
               <p className="text-amber-400 text-[9px] font-bold uppercase tracking-wider">
-                {lang === 'ru' ? 'Обратитесь к администратору или модератору' : 'Please contact an administrator or moderator'}
+                {pickLang(lang, {
+                  ru: 'Обратитесь к администратору или модератору',
+                  en: 'Please contact an administrator or moderator',
+                  by: 'Звярніцеся да адміністратара або мадэратара',
+                  de: 'Bitte wenden Sie sich an einen Administrator oder Moderator',
+                  fr: 'Veuillez contacter un administrateur ou un modérateur',
+                  zh: '请联系管理员或版主',
+                })}
               </p>
             </div>
           )}
@@ -848,7 +900,21 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder={hasReachedLimit ? (t.commentLimitReached || "You have reached the comment limit") : (t.writeComment || "Написать комментарий... (Enter для отправки)")}
+                  placeholder={hasReachedLimit ? (t.commentLimitReached || pickLang(lang, {
+                    ru: 'Вы достигли лимита комментариев',
+                    en: 'You have reached the comment limit',
+                    by: 'Вы дасягнулі ліміту каментарыяў',
+                    de: 'Kommentarlimit erreicht',
+                    fr: 'Limite de commentaires atteinte',
+                    zh: '您已达到评论上限',
+                  })) : (t.writeComment || pickLang(lang, {
+                    ru: 'Написать комментарий... (Enter для отправки)',
+                    en: 'Write a comment... (Enter to send)',
+                    by: 'Напісаць каментарый... (Enter для адпраўкі)',
+                    de: 'Kommentar schreiben... (Enter zum Senden)',
+                    fr: 'Écrire un commentaire... (Entrée pour envoyer)',
+                    zh: '写下评论...（按 Enter 发送）',
+                  }))}
                   className={`w-full glass-input border border-white/15 rounded-2xl p-4 sm:p-5 pr-16 text-white/90 focus:outline-none focus:border-[#e04343]/60 transition-all resize-none min-h-[120px] text-sm font-medium ${hasReachedLimit ? 'opacity-50 cursor-not-allowed' : ''}`}
                   maxLength={2000}
                   disabled={hasReachedLimit}
@@ -866,12 +932,14 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
             {!hasReachedLimit && (
               <div className="flex items-center justify-between glass-panel border border-white/15 px-4 py-2.5 rounded-xl">
                 <div className="flex gap-1.5 items-center flex-wrap">
-                  <span className="text-[10px] font-black uppercase text-white/40 tracking-wider mr-1">{lang === 'ru' ? 'Формат:' : 'Format:'}</span>
+                  <span className="text-[10px] font-black uppercase text-white/40 tracking-wider mr-1">
+                    {pickLang(lang, { ru: 'Формат:', en: 'Format:', by: 'Фармат:', de: 'Format:', fr: 'Format :', zh: '格式：' })}
+                  </span>
                   <button
                     type="button"
                     onClick={() => insertTextFormat('bold')}
                     className="p-1.5 text-white/60 hover:text-white rounded-lg glass-pill border border-white/15 hover:border-white/30 transition-all cursor-pointer"
-                    title="Bold (**text**)"
+                    title={pickLang(lang, { ru: 'Жирный (**текст**)', en: 'Bold (**text**)', by: 'Тлусты (**тэкст**)', de: 'Fett (**Text**)', fr: 'Gras (**texte**)', zh: '粗体 (**文本**)' })}
                   >
                     <Bold size={13} />
                   </button>
@@ -879,7 +947,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                     type="button"
                     onClick={() => insertTextFormat('italic')}
                     className="p-1.5 text-white/60 hover:text-white rounded-lg glass-pill border border-white/15 hover:border-white/30 transition-all cursor-pointer"
-                    title="Italic (*text*)"
+                    title={pickLang(lang, { ru: 'Курсив (*текст*)', en: 'Italic (*text*)', by: 'Курсіў (*тэкст*)', de: 'Kursiv (*Text*)', fr: 'Italique (*texte*)', zh: '斜体 (*文本*)' })}
                   >
                     <Italic size={13} />
                   </button>
@@ -887,7 +955,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
                     type="button"
                     onClick={() => insertTextFormat('code')}
                     className="p-1.5 text-white/60 hover:text-white rounded-lg glass-pill border border-white/15 hover:border-white/30 transition-all cursor-pointer"
-                    title="Inline Code (`code`)"
+                    title={pickLang(lang, { ru: 'Код (`код`)', en: 'Inline Code (`code`)', by: 'Код (`код`)', de: 'Inline-Code (`code`)', fr: 'Code en ligne (`code`)', zh: '行内代码 (`code`)' })}
                   >
                     <Code size={13} />
                   </button>
@@ -907,10 +975,24 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
             <MessageSquare size={26} />
           </div>
           <h4 className="text-xl font-black text-white uppercase tracking-wider mb-2">
-            {lang === 'ru' ? 'Авторизация' : 'Authorization'}
+            {pickLang(lang, {
+              ru: 'Авторизация',
+              en: 'Authorization',
+              by: 'Аўтарызацыя',
+              de: 'Autorisierung',
+              fr: 'Connexion',
+              zh: '登录授权',
+            })}
           </h4>
           <p className="text-white/70 mb-6 font-bold uppercase tracking-wider text-xs max-w-sm mx-auto leading-relaxed">
-            {t.loginToComment || "Войдите, чтобы оставить комментарий"}
+            {t.loginToComment || pickLang(lang, {
+              ru: 'Войдите, чтобы оставить комментарий',
+              en: 'Log in to leave a comment',
+              by: 'Увайдзіце, каб пакінуць каментарый',
+              de: 'Melden Sie sich an, um zu kommentieren',
+              fr: 'Connectez-vous pour laisser un commentaire',
+              zh: '登录后发表评论',
+            })}
           </p>
           <div className="flex flex-col sm:flex-row gap-3.5 items-center justify-center w-full max-w-md mx-auto">
             <GoogleLoginButton lang={lang} className="w-full sm:w-auto" size="md" />
@@ -919,7 +1001,14 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 glass-pill border border-white/20 text-white rounded-2xl font-black uppercase tracking-wider text-xs hover:bg-white/15 hover:border-white/40 transition-all active:scale-95 shadow-xl cursor-pointer"
             >
               <Mail size={15} />
-              {lang === 'ru' ? 'Зарегистрироваться через почту' : 'Register via email'}
+              {pickLang(lang, {
+                ru: 'Зарегистрироваться через почту',
+                en: 'Register via email',
+                by: 'Зарэгістравацца праз пошту',
+                de: 'Per E-Mail registrieren',
+                fr: 'S’inscrire par e-mail',
+                zh: '通过邮箱注册',
+              })}
             </button>
           </div>
         </div>
@@ -935,10 +1024,24 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({ targetId, lang
           >
             <MessageSquare size={48} className="mx-auto text-white/15 mb-4" />
             <h4 className="text-white font-black uppercase tracking-widest text-sm mb-2">
-              {lang === 'ru' ? 'Здесь пока пусто' : 'No comments yet'}
+              {pickLang(lang, {
+                ru: 'Здесь пока пусто',
+                en: 'No comments yet',
+                by: 'Тут пакуль пуста',
+                de: 'Noch keine Kommentare',
+                fr: 'Aucun commentaire',
+                zh: '暂无评论',
+              })}
             </h4>
             <p className="text-gray-400 text-xs max-w-sm mx-auto leading-relaxed px-4">
-              {lang === 'ru' ? 'Будьте первым, кто оставит здесь своё мнение и запустит обсуждение!' : 'Be the first to share your thoughts and start the conversation!'}
+              {pickLang(lang, {
+                ru: 'Будьте первым, кто оставит здесь своё мнение и запустит обсуждение!',
+                en: 'Be the first to share your thoughts and start the conversation!',
+                by: 'Будзьце першым, хто пакіне тут сваё меркаванне і пачне абмеркаванне!',
+                de: 'Teile als Erster deine Gedanken und starte die Diskussion!',
+                fr: 'Soyez le premier à donner votre avis et lancer la discussion !',
+                zh: '成为第一个发表观点并开启讨论的人！',
+              })}
             </p>
           </motion.div>
         ) : (

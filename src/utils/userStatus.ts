@@ -1,11 +1,7 @@
 import { UserData } from '../hooks/useUsers';
 import { Language } from '../data/translations';
+import { pickLang, getIntlLocale } from './i18nHelpers';
 
-/**
- * Checks if a user is currently online based on their lastSeen timestamp.
- * A user is considered online if lastSeen was updated within the past 2 minutes (120 seconds).
- * AI Bots (isBot: true) are always online.
- */
 export function checkIsUserOnline(u?: { lastSeen?: string; isBot?: boolean } | null): boolean {
   if (!u) return false;
   if (u.isBot) return true;
@@ -15,16 +11,12 @@ export function checkIsUserOnline(u?: { lastSeen?: string; isBot?: boolean } | n
     const lastSeenMs = new Date(u.lastSeen).getTime();
     if (isNaN(lastSeenMs)) return false;
     const diffMs = Date.now() - lastSeenMs;
-    // 2 minutes threshold (120,000 ms) for crisp real-time presence
     return diffMs >= 0 && diffMs < 2 * 60 * 1000;
   } catch {
     return false;
   }
 }
 
-/**
- * Checks if a user is away/idle (between 2 and 5 minutes since last activity).
- */
 export function checkIsUserAway(u?: { lastSeen?: string; isBot?: boolean } | null): boolean {
   if (!u || u.isBot || !u.lastSeen) return false;
 
@@ -38,50 +30,68 @@ export function checkIsUserAway(u?: { lastSeen?: string; isBot?: boolean } | nul
   }
 }
 
-/**
- * Formats a user's lastSeen timestamp into a readable localized status string.
- * e.g., "🟢 В сети", "🟡 Отошел (3 мин. назад)", "⚪ Был(а) 12 мин. назад", "⚪ Не в сети"
- */
 export function formatLastSeenStatus(
   u?: { lastSeen?: string; isBot?: boolean; displayName?: string } | null,
   lang: Language = 'ru'
 ): { statusText: string; isOnline: boolean; isAway?: boolean } {
+  const offlineText = pickLang(lang, {
+    ru: '⚪ Не в сети',
+    en: '⚪ Offline',
+    by: '⚪ Не ў сетцы',
+    de: '⚪ Offline',
+    fr: '⚪ Hors ligne',
+    zh: '⚪ 离线',
+  });
+
   if (!u) {
-    return {
-      statusText: lang === 'ru' ? '⚪ Не в сети' : '⚪ Offline',
-      isOnline: false,
-    };
+    return { statusText: offlineText, isOnline: false };
   }
 
   if (u.isBot) {
     return {
-      statusText: lang === 'ru' ? '🤖 ИИ-Ассистент (В сети)' : '🤖 AI Assistant (Online)',
+      statusText: pickLang(lang, {
+        ru: '🤖 ИИ-Ассистент (В сети)',
+        en: '🤖 AI Assistant (Online)',
+        by: '🤖 ШІ-Асістэнт (У сетцы)',
+        de: '🤖 KI-Assistent (Online)',
+        fr: '🤖 Assistant IA (En ligne)',
+        zh: '🤖 AI 助手（在线）',
+      }),
       isOnline: true,
     };
   }
 
-  const isOnline = checkIsUserOnline(u);
-  if (isOnline) {
+  if (checkIsUserOnline(u)) {
     return {
-      statusText: lang === 'ru' ? '🟢 В сети' : '🟢 Online',
+      statusText: pickLang(lang, {
+        ru: '🟢 В сети',
+        en: '🟢 Online',
+        by: '🟢 У сетцы',
+        de: '🟢 Online',
+        fr: '🟢 En ligne',
+        zh: '🟢 在线',
+      }),
       isOnline: true,
     };
   }
 
-  const isAway = checkIsUserAway(u);
-  if (isAway) {
+  if (checkIsUserAway(u)) {
     return {
-      statusText: lang === 'ru' ? '🟡 Отошел / Неактивен' : '🟡 Away / Inactive',
+      statusText: pickLang(lang, {
+        ru: '🟡 Отошел / Неактивен',
+        en: '🟡 Away / Inactive',
+        by: '🟡 Адышоў / Неактыўны',
+        de: '🟡 Abwesend / Inaktiv',
+        fr: '🟡 Absent / Inactif',
+        zh: '🟡 离开 / 不活跃',
+      }),
       isOnline: false,
       isAway: true,
     };
   }
 
   if (!u.lastSeen) {
-    return {
-      statusText: lang === 'ru' ? '⚪ Не в сети' : '⚪ Offline',
-      isOnline: false,
-    };
+    return { statusText: offlineText, isOnline: false };
   }
 
   try {
@@ -91,14 +101,28 @@ export function formatLastSeenStatus(
 
     if (diffMins < 1) {
       return {
-        statusText: lang === 'ru' ? '⚪ Был(а) только что' : '⚪ Last seen just now',
+        statusText: pickLang(lang, {
+          ru: '⚪ Был(а) только что',
+          en: '⚪ Last seen just now',
+          by: '⚪ Быў(ла) толькі што',
+          de: '⚪ Zuletzt gerade eben',
+          fr: '⚪ Vu à l\'instant',
+          zh: '⚪ 刚刚在线',
+        }),
         isOnline: false,
       };
     }
 
     if (diffMins < 60) {
       return {
-        statusText: lang === 'ru' ? `⚪ Был(а) ${diffMins} мин. назад` : `⚪ Last seen ${diffMins}m ago`,
+        statusText: pickLang(lang, {
+          ru: `⚪ Был(а) ${diffMins} мин. назад`,
+          en: `⚪ Last seen ${diffMins}m ago`,
+          by: `⚪ Быў(ла) ${diffMins} хв. таму`,
+          de: `⚪ Zuletzt vor ${diffMins} Min.`,
+          fr: `⚪ Vu il y a ${diffMins} min`,
+          zh: `⚪ ${diffMins} 分钟前在线`,
+        }),
         isOnline: false,
       };
     }
@@ -106,12 +130,19 @@ export function formatLastSeenStatus(
     const diffHours = Math.floor(diffMins / 60);
     if (diffHours < 24) {
       return {
-        statusText: lang === 'ru' ? `⚪ Был(а) ${diffHours} ч. назад` : `⚪ Last seen ${diffHours}h ago`,
+        statusText: pickLang(lang, {
+          ru: `⚪ Был(а) ${diffHours} ч. назад`,
+          en: `⚪ Last seen ${diffHours}h ago`,
+          by: `⚪ Быў(ла) ${diffHours} г. таму`,
+          de: `⚪ Zuletzt vor ${diffHours} Std.`,
+          fr: `⚪ Vu il y a ${diffHours} h`,
+          zh: `⚪ ${diffHours} 小时前在线`,
+        }),
         isOnline: false,
       };
     }
 
-    const formattedDate = date.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
+    const formattedDate = date.toLocaleDateString(getIntlLocale(lang), {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -119,14 +150,18 @@ export function formatLastSeenStatus(
     });
 
     return {
-      statusText: lang === 'ru' ? `⚪ Был(а) ${formattedDate}` : `⚪ Last seen ${formattedDate}`,
+      statusText: pickLang(lang, {
+        ru: `⚪ Был(а) ${formattedDate}`,
+        en: `⚪ Last seen ${formattedDate}`,
+        by: `⚪ Быў(ла) ${formattedDate}`,
+        de: `⚪ Zuletzt ${formattedDate}`,
+        fr: `⚪ Vu le ${formattedDate}`,
+        zh: `⚪ 上次在线 ${formattedDate}`,
+      }),
       isOnline: false,
     };
   } catch {
-    return {
-      statusText: lang === 'ru' ? '⚪ Не в сети' : '⚪ Offline',
-      isOnline: false,
-    };
+    return { statusText: offlineText, isOnline: false };
   }
 }
 

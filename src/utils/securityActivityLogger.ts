@@ -314,20 +314,52 @@ export async function clearSecurityCheckpointLogs(userId: string): Promise<void>
   }
 }
 
+import { pickLang } from './i18nHelpers';
+
 /**
- * Format relative time
+ * Format relative time across all supported languages
  */
-export function formatSecurityRelativeTime(timestamp: number, lang: 'ru' | 'en' = 'ru'): string {
+export function formatSecurityRelativeTime(timestamp: number, lang: string = 'ru'): string {
   const diffSec = Math.floor((Date.now() - timestamp) / 1000);
-  if (diffSec < 45) return lang === 'ru' ? 'только что' : 'just now';
+  if (diffSec < 45) {
+    return pickLang(lang, {
+      ru: 'только что',
+      en: 'just now',
+      by: 'толькі што',
+      de: 'gerade eben',
+      fr: 'à l’instant',
+      zh: '刚刚',
+    });
+  }
   if (diffSec < 3600) {
     const mins = Math.floor(diffSec / 60);
-    return lang === 'ru' ? `${mins} мин. назад` : `${mins}m ago`;
+    return pickLang(lang, {
+      ru: `${mins} мин. назад`,
+      en: `${mins}m ago`,
+      by: `${mins} хв. таму`,
+      de: `vor ${mins} Min.`,
+      fr: `il y a ${mins} min`,
+      zh: `${mins} 分钟前`,
+    });
   }
   if (diffSec < 86400) {
     const hrs = Math.floor(diffSec / 3600);
-    return lang === 'ru' ? `${hrs} ч. назад` : `${hrs}h ago`;
+    return pickLang(lang, {
+      ru: `${hrs} ч. назад`,
+      en: `${hrs}h ago`,
+      by: `${hrs} г. таму`,
+      de: `vor ${hrs} Std.`,
+      fr: `il y a ${hrs} h`,
+      zh: `${hrs} 小时前`,
+    });
   }
   const days = Math.floor(diffSec / 86400);
-  return lang === 'ru' ? `${days} дн. назад` : `${days}d ago`;
+  return pickLang(lang, {
+    ru: `${days} дн. назад`,
+    en: `${days}d ago`,
+    by: `${days} дн. таму`,
+    de: `vor ${days} Tg.`,
+    fr: `il y a ${days} j`,
+    zh: `${days} 天前`,
+  });
 }

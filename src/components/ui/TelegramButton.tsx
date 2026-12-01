@@ -1,6 +1,7 @@
 import React from 'react';
 import { Send, ExternalLink } from 'lucide-react';
 import { Language } from '../../data/translations';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface TelegramButtonProps {
   lang?: Language;
@@ -32,7 +33,14 @@ export const TelegramButton: React.FC<TelegramButtonProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-bold text-white text-sm sm:text-base">
-                {lang === 'ru' ? 'Telegram Канал' : 'Telegram Channel'}
+                {pickLang(lang, {
+                  ru: 'Telegram Канал',
+                  en: 'Telegram Channel',
+                  by: 'Telegram-канал',
+                  de: 'Telegram-Kanal',
+                  fr: 'Chaîne Telegram',
+                  zh: 'Telegram 频道',
+                })}
               </span>
             </div>
             <p className="text-xs text-cyan-200/80 font-mono truncate">
@@ -42,7 +50,14 @@ export const TelegramButton: React.FC<TelegramButtonProps> = ({
         </div>
 
         <div className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#229ED9]/20 group-hover:bg-[#229ED9] text-cyan-200 group-hover:text-white font-bold text-xs transition-all shrink-0 border border-[#229ED9]/40">
-          <span>{lang === 'ru' ? 'Перейти в канал' : 'Open Channel'}</span>
+          <span>{pickLang(lang, {
+            ru: 'Перейти в канал',
+            en: 'Open Channel',
+            by: 'Перайсці ў канал',
+            de: 'Kanal öffnen',
+            fr: 'Ouvrir la chaîne',
+            zh: '打开频道',
+          })}</span>
           <ExternalLink size={14} />
         </div>
       </a>
@@ -56,7 +71,14 @@ export const TelegramButton: React.FC<TelegramButtonProps> = ({
       target="_blank"
       rel="noopener noreferrer"
       className={`inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#229ED9]/20 hover:bg-[#229ED9] text-[#229ED9] hover:text-white border border-[#229ED9]/30 hover:border-[#229ED9] font-bold text-xs transition-all shadow-sm active:scale-95 cursor-pointer backdrop-blur-md ${className}`}
-      title={lang === 'ru' ? 'Telegram-канал @radio_aha' : 'Telegram Channel @radio_aha'}
+      title={`${pickLang(lang, {
+        ru: 'Telegram-канал',
+        en: 'Telegram Channel',
+        by: 'Telegram-канал',
+        de: 'Telegram-Kanal',
+        fr: 'Chaîne Telegram',
+        zh: 'Telegram 频道',
+      })} ${handle}`}
     >
       <Send size={14} className="-rotate-12 shrink-0" />
       <span className="whitespace-nowrap">Telegram</span>

@@ -27,6 +27,7 @@ import {
   Lock
 } from 'lucide-react';
 import { Language, translations } from '../../data/translations';
+import { pickLang, getIntlLocale } from '../../utils/i18nHelpers';
 import { useAuth } from '../../hooks/useAuth';
 import { updateProfile as updateAuthProfile } from 'firebase/auth';
 import { UserData } from '../../hooks/useUsers';
@@ -283,7 +284,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
       list.push({
         id: st.id,
         source: 'legacy_story',
-        text: st.text || (lang === 'ru' ? 'Архивная публикация' : 'Archived activity'),
+        text: st.text || pickLang(lang, {
+          ru: 'Архивная публикация',
+          en: 'Archived activity',
+          by: 'Архіўная публікацыя',
+          de: 'Archivierter Beitrag',
+          fr: 'Activité archivée',
+          zh: '归档动态',
+        }),
         mediaUrl: st.mediaUrl,
         createdAtMs: toTimestampMs(st.createdAt),
         createdAtRaw: st.createdAt,
@@ -314,7 +322,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     if (!file || !user) return;
 
     setIsUploadingBackup(true);
-    setBackupStatus(lang === 'ru' ? 'Чтение резервной копии...' : 'Reading backup file...');
+    setBackupStatus(pickLang(lang, {
+      ru: 'Чтение резервной копии...',
+      en: 'Reading backup file...',
+      by: 'Чытанне рэзервовай копіі...',
+      de: 'Backup-Datei wird gelesen...',
+      fr: 'Lecture de la sauvegarde...',
+      zh: '正在读取备份文件...',
+    }));
 
     const reader = new FileReader();
     reader.onload = async (event) => {
@@ -323,15 +338,36 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
         const backupData = JSON.parse(fileContent);
 
         if (backupData.type !== 'AHA_SECURE_BACKUP' || !backupData.payload) {
-          throw new Error(lang === 'ru' ? 'Неверный формат резервной копии или файл поврежден.' : 'Invalid backup format or file is corrupted.');
+          throw new Error(pickLang(lang, {
+            ru: 'Неверный формат резервной копии или файл поврежден.',
+            en: 'Invalid backup format or file is corrupted.',
+            by: 'Няправільны фармат рэзервовай копіі або файл пашкоджаны.',
+            de: 'Ungültiges Backup-Format oder beschädigte Datei.',
+            fr: 'Format de sauvegarde invalide ou fichier corrompu.',
+            zh: '备份格式无效或文件已损坏。',
+          }));
         }
 
-        setBackupStatus(lang === 'ru' ? 'Расшифровка резервной копии...' : 'Decrypting backup archive...');
+        setBackupStatus(pickLang(lang, {
+          ru: 'Расшифровка резервной копии...',
+          en: 'Decrypting backup archive...',
+          by: 'Расшыфроўка рэзервовай копіі...',
+          de: 'Backup-Archiv wird entschlüsselt...',
+          fr: 'Déchiffrement de la sauvegarde...',
+          zh: '正在解密备份归档...',
+        }));
 
         let decryptedJson = '';
         if (backupData.version === '3.0' && backupData.salt) {
           if (!backupPassphrase.trim()) {
-            throw new Error(lang === 'ru' ? 'Введите кодовую фразу, использованную при создании копии.' : 'Enter the backup passphrase used when creating this archive.');
+            throw new Error(pickLang(lang, {
+              ru: 'Введите кодовую фразу, использованную при создании копии.',
+              en: 'Enter the backup passphrase used when creating this archive.',
+              by: 'Увядзіце кодавую фразу, выкарыстаную пры стварэнні копіі.',
+              de: 'Geben Sie die Passphrase dieses Backups ein.',
+              fr: 'Saisissez la phrase secrète utilisée pour créer cette archive.',
+              zh: '请输入创建此备份时使用的口令。',
+            }));
           }
           const derivedKey = CryptoJS.PBKDF2(backupPassphrase.trim(), CryptoJS.enc.Hex.parse(backupData.salt), {
             keySize: 256 / 32,
@@ -355,7 +391,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
         }
 
         if (!decryptedJson) {
-          throw new Error(lang === 'ru' ? 'Ошибка расшифровки. Проверьте кодовую фразу или файл.' : 'Decryption failed. Check passphrase or backup file.');
+          throw new Error(pickLang(lang, {
+            ru: 'Ошибка расшифровки. Проверьте кодовую фразу или файл.',
+            en: 'Decryption failed. Check passphrase or backup file.',
+            by: 'Памылка расшыфроўкі. Праверце кодавую фразу або файл.',
+            de: 'Entschlüsselung fehlgeschlagen. Passphrase oder Datei prüfen.',
+            fr: 'Échec du déchiffrement. Vérifiez la phrase secrète ou le fichier.',
+            zh: '解密失败，请检查口令或备份文件。',
+          }));
         }
 
         const data = JSON.parse(decryptedJson);
@@ -377,7 +420,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
           return obj;
         };
 
-        setBackupStatus(lang === 'ru' ? 'Восстановление публикаций и активностей...' : 'Restoring activities and posts...');
+        setBackupStatus(pickLang(lang, {
+          ru: 'Восстановление публикаций и активностей...',
+          en: 'Restoring activities and posts...',
+          by: 'Аднаўленне публікацый і актыўнасцяў...',
+          de: 'Aktivitäten und Beiträge werden wiederhergestellt...',
+          fr: 'Restauration des activités et publications...',
+          zh: '正在恢复动态与帖子...',
+        }));
 
         let threadsRestored = 0;
         let theoriesRestored = 0;
@@ -436,14 +486,29 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
         }
 
         showToast(
-          lang === 'ru'
-            ? `Восстановлено: ${threadsRestored} публикаций, ${theoriesRestored} теорий${commentsRestored > 0 ? `, ${commentsRestored} коммент.` : ''}`
-            : `Restored: ${threadsRestored} posts, ${theoriesRestored} theories${commentsRestored > 0 ? `, ${commentsRestored} comments` : ''}`,
+          pickLang(lang, {
+            ru: `Восстановлено: ${threadsRestored} публикаций, ${theoriesRestored} теорий${commentsRestored > 0 ? `, ${commentsRestored} коммент.` : ''}`,
+            en: `Restored: ${threadsRestored} posts, ${theoriesRestored} theories${commentsRestored > 0 ? `, ${commentsRestored} comments` : ''}`,
+            by: `Адноўлена: ${threadsRestored} публікацый, ${theoriesRestored} тэорый${commentsRestored > 0 ? `, ${commentsRestored} камент.` : ''}`,
+            de: `Wiederhergestellt: ${threadsRestored} Beiträge, ${theoriesRestored} Theorien${commentsRestored > 0 ? `, ${commentsRestored} Kommentare` : ''}`,
+            fr: `Restauré : ${threadsRestored} publications, ${theoriesRestored} théories${commentsRestored > 0 ? `, ${commentsRestored} commentaires` : ''}`,
+            zh: `已恢复：${threadsRestored} 篇帖子，${theoriesRestored} 篇理论${commentsRestored > 0 ? `，${commentsRestored} 条评论` : ''}`,
+          }),
           5000
         );
       } catch (err: any) {
         console.error('Backup restoration error:', err);
-        showToast(lang === 'ru' ? `Ошибка восстановления: ${err.message}` : `Restoration failed: ${err.message}`, 5000);
+        showToast(
+          pickLang(lang, {
+            ru: `Ошибка восстановления: ${err.message}`,
+            en: `Restoration failed: ${err.message}`,
+            by: `Памылка аднаўлення: ${err.message}`,
+            de: `Wiederherstellung fehlgeschlagen: ${err.message}`,
+            fr: `Échec de la restauration : ${err.message}`,
+            zh: `恢复失败：${err.message}`,
+          }),
+          5000
+        );
       } finally {
         setIsUploadingBackup(false);
         setBackupStatus('');
@@ -460,7 +525,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
-      showToast(lang === 'ru' ? 'Файл слишком большой. Максимальный размер 10MB' : 'File is too large. Max size is 10MB');
+      showToast(pickLang(lang, {
+        ru: 'Файл слишком большой. Максимальный размер 10MB',
+        en: 'File is too large. Max size is 10MB',
+        by: 'Файл занадта вялікі. Максімальны памер 10MB',
+        de: 'Datei ist zu groß. Maximalgröße: 10 MB',
+        fr: 'Fichier trop volumineux. Taille max : 10 Mo',
+        zh: '文件过大，最大支持 10MB',
+      }));
       return;
     }
 
@@ -518,7 +590,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     } else if (file.type.startsWith('image/')) {
       await processFile(file);
     } else {
-      showToast(lang === 'ru' ? 'Загрузите изображение или файл архива (.json)' : 'Please upload an image or a backup archive (.json)');
+      showToast(pickLang(lang, {
+        ru: 'Загрузите изображение или файл архива (.json)',
+        en: 'Please upload an image or a backup archive (.json)',
+        by: 'Загрузіце выяву або файл архіва (.json)',
+        de: 'Bitte laden Sie ein Bild oder ein Backup-Archiv (.json) hoch',
+        fr: 'Veuillez téléverser une image ou une archive (.json)',
+        zh: '请上传图片或备份归档文件 (.json)',
+      }));
     }
   };
 
@@ -543,7 +622,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     } else if (file.type.startsWith('image/')) {
       await processFile(file);
     } else {
-      showToast(lang === 'ru' ? 'Загрузите изображение или файл архива (.json)' : 'Please upload an image or a backup archive (.json)');
+      showToast(pickLang(lang, {
+        ru: 'Загрузите изображение или файл архива (.json)',
+        en: 'Please upload an image or a backup archive (.json)',
+        by: 'Загрузіце выяву або файл архіва (.json)',
+        de: 'Bitte laden Sie ein Bild oder ein Backup-Archiv (.json) hoch',
+        fr: 'Veuillez téléverser une image ou une archive (.json)',
+        zh: '请上传图片或备份归档文件 (.json)',
+      }));
     }
   };
 
@@ -561,12 +647,26 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     }
 
     if (trimmedName.length > 20) {
-      showToast((t as any).nicknameLengthLimit || 'Максимальная длина никнейма — 20 символов');
+      showToast((t as any).nicknameLengthLimit || pickLang(lang, {
+        ru: 'Максимальная длина никнейма — 20 символов',
+        en: 'Max nickname length is 20 characters',
+        by: 'Максімальная даўжыня нікнэйма — 20 сімвалаў',
+        de: 'Maximal 20 Zeichen für den Spitznamen',
+        fr: 'Longueur maximale du pseudo : 20 caractères',
+        zh: '昵称最长 20 个字符',
+      }));
       return;
     }
 
     if (trimmedName.length < 2) {
-      showToast(lang === 'ru' ? 'Минимальная длина никнейма — 2 символа' : 'Nickname must be at least 2 characters');
+      showToast(pickLang(lang, {
+        ru: 'Минимальная длина никнейма — 2 символа',
+        en: 'Nickname must be at least 2 characters',
+        by: 'Мінімальная даўжыня нікнэйма — 2 сімвалы',
+        de: 'Spitzname muss mindestens 2 Zeichen lang sein',
+        fr: 'Le pseudo doit comporter au moins 2 caractères',
+        zh: '昵称至少需要 2 个字符',
+      }));
       return;
     }
 
@@ -679,10 +779,24 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
       setCreateHistoryPast([]);
       setCreateHistoryFuture([]);
       setCreateViewMode('edit');
-      showToast(lang === 'ru' ? 'Опубликовано в «Активности и посты»!' : 'Published to Activities & Posts!');
+      showToast(pickLang(lang, {
+        ru: 'Опубликовано в «Активности и посты»!',
+        en: 'Published to Activities & Posts!',
+        by: 'Апублікавана ў «Актыўнасці і пасты»!',
+        de: 'In „Aktivitäten & Beiträge“ veröffentlicht!',
+        fr: 'Publié dans Activités & Publications !',
+        zh: '已发布到“动态与帖子”！',
+      }));
     } catch (err) {
       console.error('Error creating activity post:', err);
-      showToast(lang === 'ru' ? 'Ошибка публикации' : 'Publish failed');
+      showToast(pickLang(lang, {
+        ru: 'Ошибка публикации',
+        en: 'Publish failed',
+        by: 'Памылка публікацыі',
+        de: 'Veröffentlichung fehlgeschlagen',
+        fr: 'Échec de publication',
+        zh: '发布失败',
+      }));
     } finally {
       setIsPublishingPost(false);
     }
@@ -706,7 +820,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
       setEditingActivityTitle('');
       setEditingActivityText('');
       setEditActivityViewMode('edit');
-      showToast(lang === 'ru' ? 'Обновлено!' : 'Updated!');
+      showToast(pickLang(lang, { ru: 'Обновлено!', en: 'Updated!', by: 'Абноўлена!', de: 'Aktualisiert!', fr: 'Mis à jour !', zh: '已更新！' }));
     } catch (err) {
       console.error('Error updating activity item:', err);
     }
@@ -721,7 +835,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
       } else if (item.source === 'legacy_story') {
         await deleteDoc(doc(db, 'user_stories', item.id));
       }
-      showToast(lang === 'ru' ? 'Удалено' : 'Deleted');
+      showToast(pickLang(lang, { ru: 'Удалено', en: 'Deleted', by: 'Выдалена', de: 'Gelöscht', fr: 'Supprimé', zh: '已删除' }));
     } catch (err) {
       console.error('Error deleting activity item:', err);
     }
@@ -745,12 +859,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
   };
 
   const creationDate = ((user as any).metadata?.creationTime || (user as any).createdAt)
-    ? new Date((user as any).metadata?.creationTime || (user as any).createdAt).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
+    ? new Date((user as any).metadata?.creationTime || (user as any).createdAt).toLocaleDateString(getIntlLocale(lang), {
         year: 'numeric',
         month: 'long',
         day: 'numeric'
       })
-    : getFallbackDate(user.uid).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
+    : getFallbackDate(user.uid).toLocaleDateString(getIntlLocale(lang), {
         year: 'numeric',
         month: 'long',
         day: 'numeric'
@@ -775,7 +889,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     if (!user) return;
     const pass = backupPassphrase.trim();
     if (pass.length < 4) {
-      showToast(lang === 'ru' ? 'Введите кодовую фразу (минимум 4 символа) для шифрования копии' : 'Enter a passphrase (min 4 chars) to encrypt backup');
+      showToast(pickLang(lang, {
+        ru: 'Введите кодовую фразу (минимум 4 символа) для шифрования копии',
+        en: 'Enter a passphrase (min 4 chars) to encrypt backup',
+        by: 'Увядзіце кодавую фразу (мінімум 4 сімвалы) для шыфравання копіі',
+        de: 'Passphrase (min. 4 Zeichen) zum Verschlüsseln eingeben',
+        fr: 'Saisissez une phrase secrète (min. 4 caractères)',
+        zh: '请输入至少 4 位加密口令',
+      }));
       return;
     }
 
@@ -875,10 +996,24 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
       downloadAnchor.click();
       downloadAnchor.remove();
 
-      showToast(lang === 'ru' ? 'Зашифрованная копия создана!' : 'Encrypted backup created!');
+      showToast(pickLang(lang, {
+        ru: 'Зашифрованная копия создана!',
+        en: 'Encrypted backup created!',
+        by: 'Зашыфраваная копія створана!',
+        de: 'Verschlüsseltes Backup erstellt!',
+        fr: 'Sauvegarde chiffrée créée !',
+        zh: '已创建加密备份！',
+      }));
     } catch (error) {
       console.error('Error gathering user data:', error);
-      showToast(lang === 'ru' ? 'Ошибка создания копии!' : 'Error creating backup!');
+      showToast(pickLang(lang, {
+        ru: 'Ошибка создания копии!',
+        en: 'Error creating backup!',
+        by: 'Памылка стварэння копіі!',
+        de: 'Fehler beim Erstellen des Backups!',
+        fr: 'Erreur lors de la sauvegarde !',
+        zh: '创建备份失败！',
+      }));
     } finally {
       setIsDownloadingData(false);
     }
@@ -934,7 +1069,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                     <button
                       onClick={() => setIsEditingPhoto(true)}
                       className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-full text-white cursor-pointer"
-                      title={lang === 'ru' ? 'Изменить фото профиля' : 'Change avatar'}
+                      title={pickLang(lang, { ru: 'Изменить фото профиля', en: 'Change avatar', by: 'Змяніць фота профілю', de: 'Profilbild ändern', fr: 'Changer l’avatar', zh: '更换头像' })}
                     >
                       <Camera size={32} />
                     </button>
@@ -964,7 +1099,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       <div className="space-y-3">
                         <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#ff4d4d] mx-auto" />
                         <p className="text-xs font-black uppercase tracking-widest text-white/60">
-                          {lang === 'ru' ? 'Обработка файла...' : 'Processing file...'}
+                          {pickLang(lang, { ru: 'Обработка файла...', en: 'Processing file...', by: 'Апрацоўка файла...', de: 'Datei wird verarbeitet...', fr: 'Traitement du fichier...', zh: '正在处理文件...' })}
                         </p>
                       </div>
                     ) : (
@@ -973,10 +1108,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                           <Upload size={22} className={isDragging ? 'animate-bounce' : ''} />
                         </div>
                         <h5 className="text-sm font-black text-white uppercase tracking-wider mb-1">
-                          {lang === 'ru' ? 'Перетащите изображение сюда' : 'Drag & drop image here'}
+                          {pickLang(lang, { ru: 'Перетащите изображение сюда', en: 'Drag & drop image here', by: 'Перацягніце выяву сюды', de: 'Bild hierher ziehen', fr: 'Glissez-déposez l’image ici', zh: '将图片拖放到此处' })}
                         </h5>
                         <p className="text-[10px] text-white/50 font-black uppercase tracking-widest mb-3">
-                          {lang === 'ru' ? 'или нажмите, чтобы выбрать файл' : 'or click to browse files'}
+                          {pickLang(lang, { ru: 'или нажмите, чтобы выбрать файл', en: 'or click to browse files', by: 'або націсніце, каб выбраць файл', de: 'oder klicken zum Auswählen', fr: 'ou cliquez pour parcourir', zh: '或点击浏览文件' })}
                         </p>
                         <span className="text-[9px] bg-white/10 text-white/60 border border-white/15 px-2 py-1 rounded-lg uppercase tracking-widest font-mono">
                           JPG, PNG, WEBP (Max 10MB)
@@ -989,7 +1124,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                   <div className="relative flex py-1 items-center">
                     <div className="flex-grow border-t border-white/10"></div>
                     <span className="flex-shrink mx-4 text-[10px] font-black uppercase tracking-widest text-white/40">
-                      {lang === 'ru' ? 'или используйте ссылку' : 'or use web link'}
+                      {pickLang(lang, { ru: 'или используйте ссылку', en: 'or use web link', by: 'або выкарыстоўвайце спасылку', de: 'oder Weblink verwenden', fr: 'ou utiliser un lien web', zh: '或使用网页链接' })}
                     </span>
                     <div className="flex-grow border-t border-white/10"></div>
                   </div>
@@ -1000,7 +1135,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       value={newPhotoURL}
                       onChange={(e) => setNewPhotoURL(e.target.value)}
                       className="w-full glass-input border border-white/15 rounded-xl px-4 py-3.5 text-sm text-white outline-none focus:border-[#ff4d4d] transition-all"
-                      placeholder={lang === 'ru' ? 'Вставьте URL картинки...' : 'Paste image URL here...'}
+                      placeholder={pickLang(lang, { ru: 'Вставьте URL картинки...', en: 'Paste image URL here...', by: 'Устаўце URL карцінкі...', de: 'Bild-URL hier einfügen...', fr: 'Collez l’URL de l’image...', zh: '在此粘贴图片 URL...' })}
                     />
 
                     <div className="flex gap-3 items-center justify-end">
@@ -1018,7 +1153,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                         className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-[#ff4d4d] text-white font-black uppercase tracking-widest text-xs rounded-xl hover:bg-white hover:text-zinc-950 transition-all disabled:opacity-50 active:scale-95 shadow-lg cursor-pointer h-[46px]"
                       >
                         <Check size={16} />
-                        {lang === 'ru' ? 'ОК' : 'OK'}
+                        OK
                       </button>
                     </div>
                   </div>
@@ -1054,7 +1189,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       </button>
                     </div>
                     <span className="text-[10px] text-gray-400 font-mono font-bold px-1">
-                      {newName.length}/20 {lang === 'ru' ? 'символов' : 'chars'}
+                      {newName.length}/20 {pickLang(lang, { ru: 'символов', en: 'chars', by: 'сімвалаў', de: 'Zeichen', fr: 'car.', zh: '字符' })}
                     </span>
                   </div>
                 ) : (
@@ -1064,7 +1199,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       <button
                         onClick={() => setIsEditingName(true)}
                         className="p-1.5 text-white/50 hover:text-[#ff4d4d] opacity-80 hover:opacity-100 transition-all rounded-lg hover:bg-white/5 cursor-pointer"
-                        title={lang === 'ru' ? 'Изменить имя' : 'Edit name'}
+                        title={pickLang(lang, { ru: 'Изменить имя', en: 'Edit name', by: 'Змяніць імя', de: 'Namen bearbeiten', fr: 'Modifier le nom', zh: '修改名称' })}
                       >
                         <Edit2 size={16} />
                       </button>
@@ -1121,7 +1256,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                         }`}
                       >
                         <Smartphone size={13} className="shrink-0" />
-                        <span>{lang === 'ru' ? '2FA' : '2FA'}</span>
+                        <span>2FA</span>
                         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${totpConfig?.enabled ? 'bg-emerald-400' : 'bg-white/25'}`} />
                       </button>
 
@@ -1137,7 +1272,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                         }`}
                       >
                         <Clock size={13} className="shrink-0" />
-                        <span>{lang === 'ru' ? 'Журнал' : 'Logs'}</span>
+                        <span>{pickLang(lang, { ru: 'Журнал', en: 'Logs', by: 'Журнал', de: 'Protokoll', fr: 'Journaux', zh: '日志' })}</span>
                       </button>
                     </>
                   )}
@@ -1151,7 +1286,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                     }`}
                   >
                     <Sparkles size={13} className="shrink-0" />
-                    <span>{lang === 'ru' ? 'Активности и посты' : 'Activities & Posts'}</span>
+                    <span>{pickLang(lang, { ru: 'Активности и посты', en: 'Activities & Posts', by: 'Актыўнасці і пасты', de: 'Aktivitäten & Beiträge', fr: 'Activités & Publications', zh: '动态与帖子' })}</span>
                     {unifiedActivities.length > 0 && (
                       <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/25 font-mono">
                         {unifiedActivities.length}
@@ -1175,12 +1310,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       <div className="min-w-0">
                         <div className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
                           <Sparkles size={14} className="text-[#ff4d4d] shrink-0" />
-                          <span>{lang === 'ru' ? 'Все публикации и активности' : 'All Posts & Activities'}</span>
+                          <span>{pickLang(lang, { ru: 'Все публикации и активности', en: 'All Posts & Activities', by: 'Усе публікацыі і актыўнасці', de: 'Alle Beiträge & Aktivitäten', fr: 'Toutes les publications', zh: '所有帖子与动态' })}</span>
                         </div>
                         <p className="text-[11px] text-white/55 mt-0.5">
-                          {lang === 'ru'
-                            ? 'Новые посты сразу появляются в ленте «Активности и посты».'
-                            : 'New posts are published directly to the Activities & Posts feed.'}
+                          {pickLang(lang, {
+                            ru: 'Новые посты сразу появляются в ленте «Активности и посты».',
+                            en: 'New posts are published directly to the Activities & Posts feed.',
+                            by: 'Новыя пасты адразу з’яўляюцца ў стужцы «Актыўнасці і пасты».',
+                            de: 'Neue Beiträge erscheinen direkt im Feed „Aktivitäten & Beiträge“.',
+                            fr: 'Les nouvelles publications apparaissent directement dans le fil.',
+                            zh: '新帖子会直接发布到“动态与帖子”信息流中。',
+                          })}
                         </p>
                       </div>
                       <button
@@ -1188,7 +1328,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                         onClick={() => navigateToActivitiesSection()}
                         className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#ff4d4d] text-white hover:bg-white hover:text-zinc-950 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all shrink-0 cursor-pointer active:scale-95"
                       >
-                        <span>{lang === 'ru' ? 'Открыть ленту' : 'Open Feed'}</span>
+                        <span>{pickLang(lang, { ru: 'Открыть ленту', en: 'Open Feed', by: 'Адкрыць стужку', de: 'Feed öffnen', fr: 'Ouvrir le fil', zh: '打开动态' })}</span>
                         <ArrowRight size={13} />
                       </button>
                     </div>
@@ -1199,7 +1339,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                           type="text"
                           value={newPostTitle}
                           onChange={(e) => setNewPostTitle(e.target.value)}
-                          placeholder={lang === 'ru' ? 'Заголовок (необязательно)...' : 'Title (optional)...'}
+                          placeholder={pickLang(lang, { ru: 'Заголовок (необязательно)...', en: 'Title (optional)...', by: 'Загаловак (неабавязкова)...', de: 'Titel (optional)...', fr: 'Titre (facultatif)...', zh: '标题（可选）...' })}
                           className="w-full glass-input border border-white/10 rounded-xl px-3.5 py-2 text-xs font-bold text-white placeholder-white/40 outline-none focus:border-[#ff4d4d]"
                         />
 
@@ -1233,7 +1373,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               <MarkdownRenderer content={newPostText} />
                             ) : (
                               <p className="text-xs text-white/40 italic">
-                                {lang === 'ru' ? 'Предпросмотр форматирования...' : 'Formatting preview...'}
+                                {pickLang(lang, { ru: 'Предпросмотр форматирования...', en: 'Formatting preview...', by: 'Папярэдні прагляд фарматавання...', de: 'Formatierungsvorschau...', fr: 'Aperçu du formatage...', zh: '格式化预览...' })}
                               </p>
                             )}
                           </div>
@@ -1246,7 +1386,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                             className="bg-[#ff4d4d] text-white hover:bg-white hover:text-zinc-950 px-5 py-2 rounded-xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 cursor-pointer active:scale-95"
                           >
                             {isPublishingPost
-                              ? (lang === 'ru' ? 'Публикация...' : 'Publishing...')
+                              ? pickLang(lang, { ru: 'Публикация...', en: 'Publishing...', by: 'Публікацыя...', de: 'Wird veröffentlicht...', fr: 'Publication...', zh: '发布中...' })
                               : t.profilePost}
                           </button>
                         </div>
@@ -1259,7 +1399,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       </div>
                     ) : unifiedActivities.length === 0 ? (
                       <div className="text-center py-10 glass-panel rounded-2xl border border-white/10 text-white/50 text-sm">
-                        {lang === 'ru' ? 'Пока нет публикаций и активностей' : 'No activities or posts yet'}
+                        {pickLang(lang, { ru: 'Пока нет публикаций и активностей', en: 'No activities or posts yet', by: 'Пакуль няма публікацый і актыўнасцяў', de: 'Noch keine Aktivitäten oder Beiträge', fr: 'Aucune activité pour le moment', zh: '暂无动态或帖子' })}
                       </div>
                     ) : (
                       <div className="space-y-3">
@@ -1278,10 +1418,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                         : 'bg-white/10 text-white/75 border-white/15'
                                   }`}>
                                     {item.source === 'thread'
-                                      ? (lang === 'ru' ? 'Лента' : 'Feed')
+                                      ? pickLang(lang, { ru: 'Лента', en: 'Feed', by: 'Стужка', de: 'Feed', fr: 'Fil', zh: '动态' })
                                       : item.source === 'legacy_story'
-                                        ? (lang === 'ru' ? 'Архив истории' : 'Story Archive')
-                                        : (lang === 'ru' ? 'Запись профиля' : 'Profile Note')}
+                                        ? pickLang(lang, { ru: 'Архив истории', en: 'Story Archive', by: 'Архіў гісторыі', de: 'Story-Archiv', fr: 'Archive', zh: '历史归档' })
+                                        : pickLang(lang, { ru: 'Запись профиля', en: 'Profile Note', by: 'Запіс профілю', de: 'Profilnotiz', fr: 'Note de profil', zh: '个人笔记' })}
                                   </span>
                                   {item.title && item.title !== item.text && (
                                     <span className="text-xs font-bold text-white truncate">{item.title}</span>
@@ -1294,7 +1434,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                     onClick={() => navigateToActivitiesSection(item.id)}
                                     className="text-[11px] font-bold text-[#ff6b6b] hover:text-white inline-flex items-center gap-1 shrink-0 cursor-pointer"
                                   >
-                                    <span>{lang === 'ru' ? 'Открыть' : 'View'}</span>
+                                    <span>{pickLang(lang, { ru: 'Открыть', en: 'View', by: 'Адкрыць', de: 'Öffnen', fr: 'Ouvrir', zh: '查看' })}</span>
                                     <ExternalLink size={11} />
                                   </button>
                                 )}
@@ -1307,7 +1447,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                       type="text"
                                       value={editingActivityTitle}
                                       onChange={(e) => setEditingActivityTitle(e.target.value)}
-                                      placeholder={lang === 'ru' ? 'Заголовок...' : 'Title...'}
+                                      placeholder={pickLang(lang, { ru: 'Заголовок...', en: 'Title...', by: 'Загаловак...', de: 'Titel...', fr: 'Titre...', zh: '标题...' })}
                                       className="w-full glass-input border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#ff4d4d]"
                                     />
                                   )}
@@ -1399,7 +1539,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                     <div className="flex items-center gap-3">
                                       <span>
                                         {item.createdAtMs
-                                          ? new Date(item.createdAtMs).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
+                                          ? new Date(item.createdAtMs).toLocaleDateString(getIntlLocale(lang), {
                                               day: 'numeric',
                                               month: 'short',
                                               hour: '2-digit',
@@ -1421,7 +1561,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                                 setEditActivityViewMode('edit');
                                               }}
                                               className="text-white/50 hover:text-white cursor-pointer"
-                                              title={lang === 'ru' ? 'Редактировать' : 'Edit'}
+                                              title={pickLang(lang, { ru: 'Редактировать', en: 'Edit', by: 'Рэдагаваць', de: 'Bearbeiten', fr: 'Modifier', zh: '编辑' })}
                                             >
                                               <Edit2 size={14} />
                                             </button>
@@ -1430,7 +1570,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                           type="button"
                                           onClick={() => handleDeleteActivity(item)}
                                           className="text-white/50 hover:text-red-400 cursor-pointer"
-                                          title={lang === 'ru' ? 'Удалить' : 'Delete'}
+                                          title={pickLang(lang, { ru: 'Удалить', en: 'Delete', by: 'Выдаліць', de: 'Löschen', fr: 'Supprimer', zh: '删除' })}
                                         >
                                           <Trash2 size={14} />
                                         </button>
@@ -1466,7 +1606,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                         }`}
                       >
                         <Smartphone size={14} className="shrink-0" />
-                        <span className="truncate">{lang === 'ru' ? '2FA Защита' : '2FA Security'}</span>
+                        <span className="truncate">{pickLang(lang, { ru: '2FA Защита', en: '2FA Security', by: '2FA Абарона', de: '2FA-Schutz', fr: 'Sécurité 2FA', zh: '2FA 防护' })}</span>
                         <span className={`w-2 h-2 rounded-full shrink-0 ${totpConfig?.enabled ? 'bg-emerald-400' : 'bg-white/25'}`} />
                       </button>
 
@@ -1482,7 +1622,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                         }`}
                       >
                         <Clock size={14} className="shrink-0" />
-                        <span className="truncate">{lang === 'ru' ? 'Журнал проверок' : 'Checkpoint Logs'}</span>
+                        <span className="truncate">{pickLang(lang, { ru: 'Журнал проверок', en: 'Checkpoint Logs', by: 'Журнал праверак', de: 'Prüfprotokoll', fr: 'Journaux', zh: '验证日志' })}</span>
                       </button>
                     </div>
 
@@ -1535,12 +1675,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="text-[10px] font-bold text-white/45 uppercase tracking-wider mb-0.5">
-                              {lang === 'ru' ? 'Статус верификации' : 'Verification Status'}
+                              {pickLang(lang, { ru: 'Статус верификации', en: 'Verification Status', by: 'Статус верыфікацыі', de: 'Verifizierungsstatus', fr: 'Statut de vérification', zh: '认证状态' })}
                             </div>
                             <div className={`text-xs font-black uppercase tracking-wider ${isVerified ? 'text-emerald-400' : 'text-red-400'}`}>
                               {isVerified
-                                ? (lang === 'ru' ? 'Верифицирован' : 'Verified')
-                                : (lang === 'ru' ? 'Не верифицирован' : 'Not Verified')}
+                                ? pickLang(lang, { ru: 'Верифицирован', en: 'Verified', by: 'Верыфікаваны', de: 'Verifiziert', fr: 'Vérifié', zh: '已认证' })
+                                : pickLang(lang, { ru: 'Не верифицирован', en: 'Not Verified', by: 'Не верыфікаваны', de: 'Nicht verifiziert', fr: 'Non vérifié', zh: '未认证' })}
                             </div>
                           </div>
                         </div>
@@ -1550,15 +1690,32 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               try {
                                 if (sendVerificationEmail) {
                                   await sendVerificationEmail();
-                                  showToast(lang === 'ru' ? 'Ссылка для подтверждения отправлена на вашу почту!' : 'Verification link sent!', 4000);
+                                  showToast(
+                                    pickLang(lang, {
+                                      ru: 'Ссылка для подтверждения отправлена на вашу почту!',
+                                      en: 'Verification link sent!',
+                                      by: 'Спасылка для пацвярджэння адпраўлена на вашу пошту!',
+                                      de: 'Bestätigungslink gesendet!',
+                                      fr: 'Lien de vérification envoyé !',
+                                      zh: '验证链接已发送至您的邮箱！',
+                                    }),
+                                    4000
+                                  );
                                 }
                               } catch {
-                                showToast(lang === 'ru' ? 'Ошибка отправки ссылки!' : 'Error sending verification link!');
+                                showToast(pickLang(lang, {
+                                  ru: 'Ошибка отправки ссылки!',
+                                  en: 'Error sending verification link!',
+                                  by: 'Памылка адпраўкі спасылкі!',
+                                  de: 'Fehler beim Senden des Links!',
+                                  fr: 'Erreur lors de l’envoi du lien !',
+                                  zh: '发送验证链接失败！',
+                                }));
                               }
                             }}
                             className="w-full sm:w-auto shrink-0 text-center text-[10px] font-black uppercase tracking-wider bg-[#ff4d4d] text-white px-4 py-2 rounded-xl hover:bg-white hover:text-zinc-950 hover:scale-105 transition-all cursor-pointer shadow-md"
                           >
-                            {lang === 'ru' ? 'Подтвердить' : 'Verify'}
+                            {pickLang(lang, { ru: 'Подтвердить', en: 'Verify', by: 'Пацвердзіць', de: 'Verifizieren', fr: 'Vérifier', zh: '去认证' })}
                           </button>
                         )}
                       </div>
@@ -1596,7 +1753,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                         <button
                           onClick={handleCopyId}
                           className="p-2 hover:bg-white/10 rounded-xl transition-colors text-white/50 hover:text-white cursor-pointer"
-                          title={lang === 'ru' ? 'Скопировать UID' : 'Copy UID'}
+                          title={pickLang(lang, { ru: 'Скопировать UID', en: 'Copy UID', by: 'Скапіяваць UID', de: 'UID kopieren', fr: 'Copier l’UID', zh: '复制 UID' })}
                         >
                           <Copy size={15} />
                         </button>
@@ -1608,12 +1765,24 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                             <div>
                               <h4 className="text-xs font-black text-[#ff4d4d] uppercase tracking-wider mb-1 flex items-center gap-2">
                                 <Smartphone size={14} />
-                                {lang === 'ru' ? 'Двухфакторная Аутентификация (2FA / TOTP)' : 'Two-Factor Authentication (2FA / TOTP)'}
+                                {pickLang(lang, {
+                                  ru: 'Двухфакторная Аутентификация (2FA / TOTP)',
+                                  en: 'Two-Factor Authentication (2FA / TOTP)',
+                                  by: 'Двухфактарная Аўтэнтыфікацыя (2FA / TOTP)',
+                                  de: 'Zwei-Faktor-Authentifizierung (2FA / TOTP)',
+                                  fr: 'Authentification à deux facteurs (2FA / TOTP)',
+                                  zh: '双重身份验证 (2FA / TOTP)',
+                                })}
                               </h4>
                               <p className="text-[10px] text-white/55 leading-relaxed">
-                                {lang === 'ru'
-                                  ? 'Защитите аккаунт одноразовыми 6-значными кодами из Google Authenticator, Microsoft Authenticator или Apple Passwords. Требуется для подтверждения критических операций.'
-                                  : 'Protect your account with 6-digit one-time passcodes from Google Authenticator, Authy, or Apple Passwords. Required for critical security actions.'}
+                                {pickLang(lang, {
+                                  ru: 'Защитите аккаунт одноразовыми 6-значными кодами из Google Authenticator, Microsoft Authenticator или Apple Passwords. Требуется для подтверждения критических операций.',
+                                  en: 'Protect your account with 6-digit one-time passcodes from Google Authenticator, Authy, or Apple Passwords. Required for critical security actions.',
+                                  by: 'Абараніце акаўнт аднаразовымі 6-значнымі кодамі з Google Authenticator, Microsoft Authenticator ці Apple Passwords. Патрабуецца для пацвярджэння крытычных аперацый.',
+                                  de: 'Schützen Sie Ihr Konto mit 6-stelligen Einmalcodes (Google Authenticator, Authy usw.). Erforderlich für kritische Sicherheitsaktionen.',
+                                  fr: 'Protégez votre compte avec des codes à 6 chiffres (Google Authenticator, Authy, Apple Passwords). Requis pour les actions critiques.',
+                                  zh: '使用来自身份验证器的 6 位动态验证码保护账号安全，用于确认关键安全操作。',
+                                })}
                               </p>
                             </div>
                             <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full shrink-0 border ${
@@ -1622,8 +1791,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                 : 'bg-white/10 text-white/55 border-white/20'
                             }`}>
                               {totpConfig?.enabled
-                                ? (lang === 'ru' ? 'АКТИВНА' : 'ACTIVE')
-                                : (lang === 'ru' ? 'ОТКЛЮЧЕНА' : 'OFF')}
+                                ? pickLang(lang, { ru: 'АКТИВНА', en: 'ACTIVE', by: 'АКТЫЎНА', de: 'AKTIV', fr: 'ACTIF', zh: '已启用' })
+                                : pickLang(lang, { ru: 'ОТКЛЮЧЕНА', en: 'OFF', by: 'АДКЛЮЧАНА', de: 'AUS', fr: 'DÉSACTIVÉ', zh: '已关闭' })}
                             </span>
                           </div>
 
@@ -1638,8 +1807,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               <KeyRound size={14} className="shrink-0" />
                               <span>
                                 {totpConfig?.enabled
-                                  ? (lang === 'ru' ? 'Настройки 2FA' : '2FA Settings')
-                                  : (lang === 'ru' ? 'Настроить 2FA с QR' : 'Setup 2FA with QR')}
+                                  ? pickLang(lang, { ru: 'Настройки 2FA', en: '2FA Settings', by: 'Налады 2FA', de: '2FA-Einstellungen', fr: 'Paramètres 2FA', zh: '2FA 设置' })
+                                  : pickLang(lang, { ru: 'Настроить 2FA с QR', en: 'Setup 2FA with QR', by: 'Наладзіць 2FA з QR', de: '2FA per QR einrichten', fr: 'Configurer 2FA par QR', zh: '通过二维码设置 2FA' })}
                               </span>
                             </button>
 
@@ -1651,7 +1820,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white/5 hover:bg-white/15 text-white/90 transition-all rounded-xl text-xs font-black uppercase tracking-wider active:scale-95 cursor-pointer border border-white/15 glass-pill"
                             >
                               <Clock size={14} className="shrink-0 text-[#ff4d4d]" />
-                              <span>{lang === 'ru' ? 'Журнал проверок' : 'Checkpoint Logs'}</span>
+                              <span>{pickLang(lang, { ru: 'Журнал проверок', en: 'Checkpoint Logs', by: 'Журнал праверак', de: 'Prüfprotokoll', fr: 'Journaux', zh: '验证日志' })}</span>
                             </button>
 
                             <button
@@ -1659,12 +1828,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white/5 hover:bg-white/15 text-white/90 transition-all rounded-xl text-xs font-bold active:scale-95 cursor-pointer border border-white/15 glass-pill"
                             >
                               <QrCode size={14} className="shrink-0 text-[#ff4d4d]" />
-                              <span>{lang === 'ru' ? 'Мастер' : 'Wizard'}</span>
+                              <span>{pickLang(lang, { ru: 'Мастер', en: 'Wizard', by: 'Майстар', de: 'Assistent', fr: 'Assistant', zh: '设置向导' })}</span>
                             </button>
 
                             {totpConfig?.enabled && (
                               <span className="text-[11px] text-white/50 font-mono">
-                                {totpConfig.backupCodes?.length || 0} {lang === 'ru' ? 'резервных кодов' : 'backup codes'}
+                                {totpConfig.backupCodes?.length || 0} {pickLang(lang, { ru: 'резервных кодов', en: 'backup codes', by: 'рэзервовых кодаў', de: 'Backup-Codes', fr: 'codes de secours', zh: '个备用码' })}
                               </span>
                             )}
                           </div>
@@ -1676,12 +1845,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                           <div>
                             <h4 className="text-xs font-black text-[#ff4d4d] uppercase tracking-wider mb-1 flex items-center gap-2">
                               <Shield size={14} />
-                              {lang === 'ru' ? 'Защищенное резервное копирование' : 'Secure Backup & Restore'}
+                              {pickLang(lang, { ru: 'Защищенное резервное копирование', en: 'Secure Backup & Restore', by: 'Абароненае рэзервовае капіяванне', de: 'Sicheres Backup & Wiederherstellung', fr: 'Sauvegarde sécurisée', zh: '安全备份与恢复' })}
                             </h4>
                             <p className="text-[10px] text-white/55 leading-relaxed">
-                              {lang === 'ru'
-                                ? 'Экспортируйте ваши публикации, активности и теории в виде зашифрованного архива. Данные защищены вашей кодовой фразой и могут быть восстановлены только с её помощью.'
-                                : 'Export your activities, posts, and theories into a passphrase-encrypted archive. Your data stays private and requires your passphrase to restore.'}
+                              {pickLang(lang, {
+                                ru: 'Экспортируйте ваши публикации, активности и теории в виде зашифрованного архива. Данные защищены вашей кодовой фразой и могут быть восстановлены только с её помощью.',
+                                en: 'Export your activities, posts, and theories into a passphrase-encrypted archive. Your data stays private and requires your passphrase to restore.',
+                                by: 'Экспартуйце вашы публікацыі, актыўнасці і тэорыі ў выглядзе зашыфраванага архіва. Даныя абаронены вашай кодавай фразай.',
+                                de: 'Exportieren Sie Ihre Aktivitäten, Beiträge und Theorien in ein verschlüsseltes Archiv. Ihre Daten bleiben geschützt.',
+                                fr: 'Exportez vos activités, publications et théories dans une archive chiffrée protégée par votre phrase secrète.',
+                                zh: '将您的动态、帖子和理论导出为口令加密档案，只有使用您的口令才能恢复。',
+                              })}
                             </p>
                           </div>
 
@@ -1691,7 +1865,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               type="password"
                               value={backupPassphrase}
                               onChange={(e) => setBackupPassphrase(e.target.value)}
-                              placeholder={lang === 'ru' ? 'Кодовая фраза для шифрования / расшифровки...' : 'Backup encryption / restore passphrase...'}
+                              placeholder={pickLang(lang, {
+                                ru: 'Кодовая фраза для шифрования / расшифровки...',
+                                en: 'Backup encryption / restore passphrase...',
+                                by: 'Кодавая фраза для шыфравання / расшыфроўкі...',
+                                de: 'Passphrase für Verschlüsselung / Wiederherstellung...',
+                                fr: 'Phrase secrète de chiffrement / restauration...',
+                                zh: '备份加密 / 解密口令...',
+                              })}
                               className="w-full glass-input border border-white/15 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white placeholder-white/40 outline-none focus:border-[#ff4d4d]"
                             />
                           </div>
@@ -1709,7 +1890,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               <div className="text-xs text-white/90 min-w-0">
                                 <div className="font-bold truncate">{pendingRestoreFile.name}</div>
                                 <div className="text-[10px] text-white/60">
-                                  {lang === 'ru' ? 'Подтвердите восстановление из архива' : 'Confirm restoring from archive'}
+                                  {pickLang(lang, {
+                                    ru: 'Подтвердите восстановление из архива',
+                                    en: 'Confirm restoring from archive',
+                                    by: 'Пацвердзіце аднаўленне з архіва',
+                                    de: 'Wiederherstellung aus Archiv bestätigen',
+                                    fr: 'Confirmer la restauration de l’archive',
+                                    zh: '确认从归档文件恢复',
+                                  })}
                                 </div>
                               </div>
                               <div className="flex items-center gap-2 shrink-0">
@@ -1721,14 +1909,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                   }}
                                   className="px-3 py-1.5 rounded-lg text-xs font-bold text-white/70 hover:text-white bg-white/10 cursor-pointer"
                                 >
-                                  {lang === 'ru' ? 'Отмена' : 'Cancel'}
+                                  {pickLang(lang, { ru: 'Отмена', en: 'Cancel', by: 'Адмена', de: 'Abbrechen', fr: 'Annuler', zh: '取消' })}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => performRestoreBackup(pendingRestoreFile)}
                                   className="px-3 py-1.5 rounded-lg text-xs font-black uppercase bg-[#ff4d4d] text-white hover:bg-white hover:text-zinc-950 cursor-pointer"
                                 >
-                                  {lang === 'ru' ? 'Восстановить' : 'Confirm'}
+                                  {pickLang(lang, { ru: 'Восстановить', en: 'Confirm', by: 'Аднавіць', de: 'Wiederherstellen', fr: 'Confirmer', zh: '确认恢复' })}
                                 </button>
                               </div>
                             </div>
@@ -1751,12 +1939,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                 {isDownloadingData ? (
                                   <>
                                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" />
-                                    <span>{lang === 'ru' ? 'Шифрование...' : 'Encrypting...'}</span>
+                                    <span>{pickLang(lang, { ru: 'Шифрование...', en: 'Encrypting...', by: 'Шыфраванне...', de: 'Verschlüsselung...', fr: 'Chiffrement...', zh: '加密中...' })}</span>
                                   </>
                                 ) : (
                                   <>
                                     <Download size={14} className="shrink-0" />
-                                    <span>{lang === 'ru' ? 'Скачать копию' : 'Create Backup'}</span>
+                                    <span>{pickLang(lang, { ru: 'Скачать копию', en: 'Create Backup', by: 'Спампаваць копію', de: 'Backup erstellen', fr: 'Créer une sauvegarde', zh: '下载备份' })}</span>
                                   </>
                                 )}
                               </button>
@@ -1766,7 +1954,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                 className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-white/5 text-white border border-white/20 hover:border-[#ff4d4d] hover:bg-[#ff4d4d]/10 hover:scale-[1.02] transition-all rounded-xl text-xs font-black uppercase tracking-widest active:scale-95 cursor-pointer glass-pill"
                               >
                                 <Upload size={14} className="shrink-0 text-[#ff4d4d]" />
-                                <span>{lang === 'ru' ? 'Восстановить' : 'Restore Backup'}</span>
+                                <span>{pickLang(lang, { ru: 'Восстановить', en: 'Restore Backup', by: 'Аднавіць', de: 'Wiederherstellen', fr: 'Restaurer', zh: '恢复备份' })}</span>
                               </button>
                             </div>
                           )}

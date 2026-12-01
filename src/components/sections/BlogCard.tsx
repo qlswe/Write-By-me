@@ -8,6 +8,7 @@ import { MediaViewer } from '../ui/MediaViewer';
 import { calculateReadTime, calculateReadingStats } from '../../utils/time';
 import { getLocalizedCategory } from '../../utils/categories';
 import { sanitizeBeforeRender } from '../../utils/sanitizer';
+import { pickLang, getIntlLocale } from '../../utils/i18nHelpers';
 
 interface BlogCardProps {
   post: any;
@@ -91,9 +92,9 @@ export const BlogCard: React.FC<BlogCardProps> = React.memo(({
             title={readingStats.tooltip}
           >
             <Clock size={11} className="text-[#e04343]" />
-            <span>{readingStats.minutes} {t.minRead || (lang === 'ru' ? 'мин чтения' : 'min read')}</span>
+            <span>{readingStats.minutes} {t.minRead || pickLang(lang, { ru: 'мин чтения', en: 'min read', by: 'хв чытання', de: 'Min. Lesezeit', fr: 'min de lecture', zh: '分钟阅读' })}</span>
             <span className="text-white/25">•</span>
-            <span className="text-white/60 font-medium">{readingStats.wordCount.toLocaleString()} {readingStats.wordsLabel}</span>
+            <span className="text-white/60 font-medium">{readingStats.wordCount.toLocaleString(getIntlLocale(lang))} {readingStats.wordsLabel}</span>
           </div>
           <div className="flex items-center gap-1.5 text-white/40 text-[10px] font-bold uppercase tracking-widest ml-1">
             <Calendar size={10} />
@@ -132,7 +133,14 @@ export const BlogCard: React.FC<BlogCardProps> = React.memo(({
             title={sanitizeBeforeRender(post.title?.[lang] || 'Blog Media')}
             isCompact={true}
             showExpandOverlay={true}
-            expandLabel={lang === 'ru' ? 'Нажмите, чтобы открыть полностью' : 'Click to view full post'}
+            expandLabel={pickLang(lang, {
+              ru: 'Нажмите, чтобы открыть полностью',
+              en: 'Click to view full post',
+              by: 'Націсніце, каб адкрыць цалкам',
+              de: 'Zum vollständigen Beitrag klicken',
+              fr: 'Cliquer pour voir l’article complet',
+              zh: '点击查看全文'
+            })}
             onOpenFull={() => onClick()}
           />
         </div>
@@ -175,7 +183,14 @@ export const BlogCard: React.FC<BlogCardProps> = React.memo(({
           <button
             onClick={handleShare}
             className={`p-2 rounded-xl glass-pill transition-all border border-white/10 cursor-pointer ${copied ? 'text-green-400 bg-green-400/20 border-green-400/30' : 'text-white/60 hover:text-[#ff4d4d] hover:border-[#ff4d4d]/30 hover:bg-[#ff4d4d]/15'}`}
-            title={copied ? (lang === 'ru' ? 'Ссылка скопирована' : 'Link Copied') : t.shareBtn}
+            title={copied ? pickLang(lang, {
+              ru: 'Ссылка скопирована',
+              en: 'Link Copied',
+              by: 'Спасылка скапіявана',
+              de: 'Link kopiert',
+              fr: 'Lien copié',
+              zh: '链接已复制'
+            }) : t.shareBtn}
           >
             {copied ? <Check size={15} className="text-emerald-400" /> : <Share2 size={15} />}
           </button>

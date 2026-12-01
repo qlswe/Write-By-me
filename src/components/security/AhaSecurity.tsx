@@ -397,27 +397,6 @@ export const AhaSecurityConsole: React.FC<{ lang?: string }> = ({ lang = 'ru' })
     }
   };
 
-  const clearCache = () => {
-    const confirmMsg = lang === 'ru'
-      ? 'Очистить RAM и дисковый кэш?'
-      : 'Clear RAM and disk cache?';
-    if (window.confirm(confirmMsg)) {
-      safeStorage.wipeAllTraces();
-      window.location.reload();
-    }
-  };
-
-  const handlePanic = async () => {
-    const confirmMsg = lang === 'ru'
-      ? "Включить режим маскировки? Это скроет текущий интерфейс сайта."
-      : "Enable panic mode? This will hide the current interface.";
-    if (window.confirm(confirmMsg)) {
-      setIsPanicking(true);
-      safeStorage.setItem('aha_panic_mode', 'true');
-      window.location.href = window.location.origin;
-    }
-  };
-
   const loc = (ruStr: string, enStr: string, byStr: string, deStr: string, frStr: string, zhStr: string) => {
     switch (lang) {
       case 'ru': return ruStr;
@@ -426,6 +405,37 @@ export const AhaSecurityConsole: React.FC<{ lang?: string }> = ({ lang = 'ru' })
       case 'fr': return frStr;
       case 'zh': return zhStr;
       default: return enStr;
+    }
+  };
+
+  const clearCache = () => {
+    const confirmMsg = loc(
+      'Очистить RAM и дисковый кэш?',
+      'Clear RAM and disk cache?',
+      'Ачысціць RAM і дыскавы кэш?',
+      'RAM und Festplattencache leeren?',
+      'Vider la RAM et le cache disque ?',
+      '清除内存与磁盘缓存？'
+    );
+    if (window.confirm(confirmMsg)) {
+      safeStorage.wipeAllTraces();
+      window.location.reload();
+    }
+  };
+
+  const handlePanic = async () => {
+    const confirmMsg = loc(
+      'Включить режим маскировки? Это скроет текущий интерфейс сайта.',
+      'Enable panic mode? This will hide the current interface.',
+      'Уключыць рэжым маскіроўкі? Гэта схавае бягучы інтэрфейс сайта.',
+      'Panikmodus aktivieren? Dadurch wird die aktuelle Oberfläche ausgeblendet.',
+      'Activer le mode panique ? Cela masquera l’interface actuelle.',
+      '启用伪装模式？这将隐藏当前界面。'
+    );
+    if (window.confirm(confirmMsg)) {
+      setIsPanicking(true);
+      safeStorage.setItem('aha_panic_mode', 'true');
+      window.location.href = window.location.origin;
     }
   };
 

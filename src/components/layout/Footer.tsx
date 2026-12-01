@@ -3,6 +3,8 @@ import { Github, MessageSquare } from 'lucide-react';
 import { TelegramButton } from '../ui/TelegramButton';
 import { Language, translations } from '../../data/translations';
 
+import { pickLang } from '../../utils/i18nHelpers';
+
 interface FooterProps {
   lang: Language;
   setFeedbackOpen: (open: boolean) => void;
@@ -10,7 +12,14 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ lang, setFeedbackOpen }) => {
   const t = translations[lang];
-  const isRu = lang === 'ru' || lang === 'by';
+  const feedbackLabel = pickLang(lang, {
+    ru: 'Обратная связь',
+    en: 'Feedback',
+    by: 'Зваротная сувязь',
+    de: 'Feedback',
+    fr: 'Retour',
+    zh: '意见反馈',
+  });
 
   return (
     <footer className="w-full max-w-5xl mx-auto px-3 sm:px-4 mt-auto pb-24 md:pb-8 relative z-10">
@@ -24,7 +33,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, setFeedbackOpen }) => {
             className="min-h-[36px] px-3 py-1.5 rounded-xl glass-pill hover:text-white transition-colors cursor-pointer flex items-center gap-1.5"
           >
             <MessageSquare size={13} />
-            <span>{isRu ? 'Обратная связь' : 'Feedback'}</span>
+            <span>{feedbackLabel}</span>
           </button>
 
           <TelegramButton lang={lang} variant="compact" />

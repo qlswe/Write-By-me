@@ -15,6 +15,15 @@ import {
   evaluateAccountSecurity,
   AccountSecurityReport
 } from '../utils/accountSecurity';
+import { pickLang } from '../utils/i18nHelpers';
+
+const getCurrentLang = (): string => {
+  try {
+    return localStorage.getItem('aha_lang') || 'ru';
+  } catch {
+    return 'ru';
+  }
+};
 
 let globalUser: User | null = null;
 let globalLoading = true;
@@ -396,14 +405,34 @@ export function useAuth() {
 
   const loginWithEmail = async (email: string, password?: string) => {
     setError(null);
+    const curLang = getCurrentLang();
     if (!password) {
-      setError("Please provide a password.");
+      setError(
+        pickLang(curLang, {
+          ru: 'Пожалуйста, введите пароль.',
+          en: 'Please provide a password.',
+          by: 'Калі ласка, увядзіце пароль.',
+          de: 'Bitte geben Sie ein Passwort ein.',
+          fr: 'Veuillez saisir un mot de passe.',
+          zh: '请输入密码。',
+        })
+      );
       return;
     }
 
-    const emailValidation = validateEmailFormat(email);
+    const emailValidation = validateEmailFormat(email, curLang);
     if (!emailValidation.valid) {
-      const errText = emailValidation.errorRu || emailValidation.error || "Invalid email.";
+      const errText =
+        emailValidation.localizedError ||
+        emailValidation.error ||
+        pickLang(curLang, {
+          ru: 'Некорректный email.',
+          en: 'Invalid email.',
+          by: 'Некарэктны email.',
+          de: 'Ungültige E-Mail.',
+          fr: 'E-mail invalide.',
+          zh: '电子邮箱无效。',
+        });
       setError(errText);
       throw new Error(errText);
     }
@@ -411,7 +440,15 @@ export function useAuth() {
     // Brute-force rate limiting check
     const rateStatus = checkRateLimitStatus(email);
     if (rateStatus.isLocked) {
-      const lockMsg = `Слишком много неудачных попыток входа! Аккаунт временно заблокирован на ${rateStatus.remainingSeconds} сек. в целях безопасности.`;
+      const sec = rateStatus.remainingSeconds;
+      const lockMsg = pickLang(curLang, {
+        ru: `Слишком много неудачных попыток входа! Аккаунт временно заблокирован на ${sec} сек. в целях безопасности.`,
+        en: `Too many failed login attempts! Account temporarily locked for ${sec}s for security.`,
+        by: `Занадта шмат няўдалых спроб уваходу! Акаўнт часова заблакаваны на ${sec} сек. у мэтах бяспекі.`,
+        de: `Zu viele fehlgeschlagene Anmeldeversuche! Konto aus Sicherheitsgründen für ${sec} Sek. gesperrt.`,
+        fr: `Trop de tentatives de connexion échouées ! Compte temporairement verrouillé pendant ${sec} s pour des raisons de sécurité.`,
+        zh: `登录失败次数过多！出于安全考虑，账户已临时锁定 ${sec} 秒。`,
+      });
       setError(lockMsg);
       throw new Error(lockMsg);
     }
@@ -424,7 +461,15 @@ export function useAuth() {
     } catch (error: any) {
       const attemptRes = recordFailedLoginAttempt(email);
       if (attemptRes.isLocked) {
-        const lockMsg = `Превышен лимит попыток! Вход заблокирован на ${attemptRes.remainingSeconds} сек.`;
+        const sec = attemptRes.remainingSeconds;
+        const lockMsg = pickLang(curLang, {
+          ru: `Превышен лимит попыток! Вход заблокирован на ${sec} сек.`,
+          en: `Attempt limit exceeded! Login locked for ${sec}s.`,
+          by: `Перавышаны ліміт спроб! Уваход заблакаваны на ${sec} сек.`,
+          de: `Versuchslimit überschritten! Anmeldung für ${sec} Sek. gesperrt.`,
+          fr: `Limite de tentatives dépassée ! Connexion bloquée pendant ${sec} s.`,
+          zh: `已超出尝试次数上限！登录已被锁定 ${sec} 秒。`,
+        });
         setError(lockMsg);
         throw new Error(lockMsg);
       }
@@ -448,21 +493,48 @@ export function useAuth() {
     }
   ) => {
     setError(null);
+    const curLang = getCurrentLang();
     if (!password) {
-      setError("Please provide a password.");
+      setError(
+        pickLang(curLang, {
+          ru: 'Пожалуйста, введите пароль.',
+          en: 'Please provide a password.',
+          by: 'Калі ласка, увядзіце пароль.',
+          de: 'Bitte geben Sie ein Passwort ein.',
+          fr: 'Veuillez saisir un mot de passe.',
+          zh: '请输入密码。',
+        })
+      );
       return;
     }
 
     // Security validation of email (rejects disposable email domains)
-    const emailValidation = validateEmailFormat(email);
+    const emailValidation = validateEmailFormat(email, curLang);
     if (!emailValidation.valid) {
-      const errText = emailValidation.errorRu || emailValidation.error || "Invalid email.";
+      const errText =
+        emailValidation.localizedError ||
+        emailValidation.error ||
+        pickLang(curLang, {
+          ru: 'Некорректный email.',
+          en: 'Invalid email.',
+          by: 'Некарэктны email.',
+          de: 'Ungültige E-Mail.',
+          fr: 'E-mail invalide.',
+          zh: '电子邮箱无效。',
+        });
       setError(errText);
       throw new Error(errText);
     }
 
     if (password.length < 6) {
-      const passMsg = "Пароль должен содержать как минимум 6 символов.";
+      const passMsg = pickLang(curLang, {
+        ru: 'Пароль должен содержать как минимум 6 символов.',
+        en: 'Password must be at least 6 characters long.',
+        by: 'Пароль павінен змяшчаць мінімум 6 сімвалаў.',
+        de: 'Das Passwort muss mindestens 6 Zeichen lang sein.',
+        fr: 'Le mot de passe doit contenir au moins 6 caractères.',
+        zh: '密码长度至少为 6 个字符。',
+      });
       setError(passMsg);
       throw new Error(passMsg);
     }

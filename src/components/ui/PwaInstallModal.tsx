@@ -73,8 +73,6 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ isOpen, onClos
     }
   };
 
-  const isRu = lang === 'ru';
-
   const handleInstallClick = async () => {
     const success = await installPWA();
     if (success) {
@@ -1198,23 +1196,71 @@ echo "Target URL: ${url}"
                 {showTroubleshoot && (
                   <div className="space-y-2 text-[11px] text-gray-300 pt-2 border-t border-amber-500/20 leading-relaxed">
                     <div className="bg-[#0b0813] p-2.5 rounded-xl border border-amber-500/20 space-y-1">
-                      <span className="text-amber-400 font-bold block">1. Windows блокирует .ps1 файл (Execution Policy):</span>
+                      <span className="text-amber-400 font-bold block">
+                        {loc(
+                          '1. Windows блокирует .ps1 файл (Execution Policy):',
+                          '1. Windows blocks .ps1 script (Execution Policy):',
+                          '1. Windows блакіруе .ps1 файл (Execution Policy):',
+                          '1. Windows blockiert .ps1-Datei (Execution Policy):',
+                          '1. Windows bloque le fichier .ps1 (Execution Policy) :',
+                          '1. Windows 阻止运行 .ps1 脚本（执行策略）：'
+                        )}
+                      </span>
                       <p className="text-gray-400">
-                        В Windows PowerShell по умолчанию отключён запуск внешних файлов. Чтобы запустить скрипт, скачайте вместе с ним файл <strong>.bat</strong> или скопируйте команду из синей рамки выше и вставьте в консоль PowerShell.
+                        {loc(
+                          'В Windows PowerShell по умолчанию отключён запуск внешних файлов. Чтобы запустить скрипт, скачайте вместе с ним файл .bat или скопируйте команду из синей рамки выше и вставьте в консоль PowerShell.',
+                          'Windows PowerShell restricts external script execution by default. Download the bundled .bat launcher or copy the one-liner command above into PowerShell.',
+                          'У Windows PowerShell па змаўчанні адключаны запуск знешніх файлаў. Спампуйце .bat або скапіруйце каманду вышэй у PowerShell.',
+                          'Windows PowerShell blockiert externe Skripte standardmäßig. Laden Sie die .bat-Datei herunter oder fügen Sie den obigen Befehl in PowerShell ein.',
+                          'PowerShell bloque les scripts externes par défaut. Téléchargez le lanceur .bat ou copiez la commande ci-dessus dans PowerShell.',
+                          'Windows PowerShell 默认禁止运行外部脚本。请下载配套的 .bat 启动器或将上方命令复制到 PowerShell 终端运行。'
+                        )}
                       </p>
                     </div>
 
                     <div className="bg-[#0b0813] p-2.5 rounded-xl border border-amber-500/20 space-y-1">
-                      <span className="text-amber-400 font-bold block">2. Запуск Batch файла .bat в 1 клик:</span>
+                      <span className="text-amber-400 font-bold block">
+                        {loc(
+                          '2. Запуск Batch файла .bat в 1 клик:',
+                          '2. 1-Click Launch via Batch (.bat):',
+                          '2. Запуск Batch файла .bat у 1 клік:',
+                          '2. 1-Klick-Start via Batch (.bat):',
+                          '2. Lancement en 1 clic via Batch (.bat) :',
+                          '2. 通过 Batch (.bat) 文件一键启动：'
+                        )}
+                      </span>
                       <p className="text-gray-400">
-                        Скачайте вариант <strong>Windows Batch Launcher (.bat)</strong> — он запускается обычным двойным кликом мыши без настроек системы и создаёт окно приложения.
+                        {loc(
+                          'Скачайте вариант Windows Batch Launcher (.bat) — он запускается обычным двойным кликом мыши без настроек системы и создаёт окно приложения.',
+                          'Download the Windows Batch Launcher (.bat) — it runs with a simple double-click without extra system configuration and opens the app window.',
+                          'Спампуйце варыянт Windows Batch Launcher (.bat) — ён запускаецца падвойным клікам без дадатковых налад сістэмы.',
+                          'Laden Sie den Windows Batch Launcher (.bat) herunter — er startet per Doppelklick ohne Systemkonfiguration.',
+                          'Téléchargez le Windows Batch Launcher (.bat) — il se lance d’un double-clic sans configuration supplémentaire.',
+                          '下载 Windows Batch Launcher (.bat) — 双击即可直接运行，无需系统配置即可打开独立应用窗口。'
+                        )}
                       </p>
                     </div>
 
                     <div className="bg-[#0b0813] p-2.5 rounded-xl border border-amber-500/20 space-y-1">
-                      <span className="text-amber-400 font-bold block">3. Права доступа на Linux / macOS / Android:</span>
+                      <span className="text-amber-400 font-bold block">
+                        {loc(
+                          '3. Права доступа на Linux / macOS / Android:',
+                          '3. Execution Permissions on Linux / macOS / Android:',
+                          '3. Правы доступу на Linux / macOS / Android:',
+                          '3. Ausführungsrechte unter Linux / macOS / Android:',
+                          '3. Droits d’exécution sur Linux / macOS / Android :',
+                          '3. Linux / macOS / Android 执行权限：'
+                        )}
+                      </span>
                       <p className="text-gray-400">
-                        Выполните в терминале команду разрешения исполнения: <code className="text-cyan-300">chmod +x script.sh</code> (или <code className="text-cyan-300">chmod +x script.command</code>) перед запуском.
+                        {loc(
+                          'Выполните в терминале команду разрешения исполнения: chmod +x script.sh (или chmod +x script.command) перед запуском.',
+                          'Run chmod +x script.sh (or chmod +x script.command) in your terminal before launching the installer.',
+                          'Выканайце ў тэрмінале каманду дазволу выканання: chmod +x script.sh (або chmod +x script.command) перад запускам.',
+                          'Führen Sie im Terminal chmod +x script.sh (oder chmod +x script.command) aus, bevor Sie das Skript starten.',
+                          'Exécutez chmod +x script.sh (ou chmod +x script.command) dans le terminal avant de lancer le script.',
+                          '运行前请在终端执行授权命令：chmod +x script.sh（或 chmod +x script.command）。'
+                        )}
                       </p>
                     </div>
                   </div>

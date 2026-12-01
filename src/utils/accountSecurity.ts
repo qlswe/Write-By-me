@@ -7,6 +7,7 @@
  */
 
 import { getDeviceId } from './deviceId';
+import { LocalizedText, pickLang } from './i18nHelpers';
 
 // 1. Known Disposable / Temporary Email Domains Blacklist
 export const DISPOSABLE_EMAIL_DOMAINS = new Set([
@@ -56,27 +57,61 @@ export function isDisposableEmail(email: string): boolean {
 }
 
 // 3. Email Format & Domain Health Check
-export function validateEmailFormat(email: string): { valid: boolean; error?: string; errorRu?: string } {
+export function validateEmailFormat(
+  email: string,
+  lang: string = 'ru'
+): { valid: boolean; error?: string; errorRu?: string; localizedError?: string } {
   if (!email || typeof email !== 'string') {
-    return { valid: false, error: 'Email is required', errorRu: 'Email обязателен' };
+    const msgs: LocalizedText = {
+      ru: 'Email обязателен',
+      en: 'Email is required',
+      by: 'Email абавязковы',
+      de: 'E-Mail ist erforderlich',
+      fr: "L'e-mail est requis",
+      zh: '必须填写电子邮箱',
+    };
+    return {
+      valid: false,
+      error: msgs.en,
+      errorRu: msgs.ru,
+      localizedError: pickLang(lang, msgs),
+    };
   }
   const cleanEmail = email.trim().toLowerCase();
-  
+
   // RFC 5322 regex validation
   const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
   if (!emailRegex.test(cleanEmail)) {
-    return { 
-      valid: false, 
-      error: 'Invalid email address format', 
-      errorRu: 'Некорректный формат адреса электронной почты' 
+    const msgs: LocalizedText = {
+      ru: 'Некорректный формат адреса электронной почты',
+      en: 'Invalid email address format',
+      by: 'Некарэктны фармат адраса электроннай пошты',
+      de: 'Ungültiges E-Mail-Adressformat',
+      fr: "Format d'adresse e-mail invalide",
+      zh: '电子邮箱格式无效',
+    };
+    return {
+      valid: false,
+      error: msgs.en,
+      errorRu: msgs.ru,
+      localizedError: pickLang(lang, msgs),
     };
   }
 
   if (isDisposableEmail(cleanEmail)) {
-    return { 
-      valid: false, 
-      error: 'Temporary and disposable email providers are prohibited for account security.', 
-      errorRu: 'Использование временных и одноразовых почтовых сервисов запрещено в целях безопасности.' 
+    const msgs: LocalizedText = {
+      ru: 'Использование временных и одноразовых почтовых сервисов запрещено в целях безопасности.',
+      en: 'Temporary and disposable email providers are prohibited for account security.',
+      by: 'Выкарыстанне часовых і аднаразовых паштовых сэрвісаў забаронена ў мэтах бяспекі.',
+      de: 'Temporäre und Wegwerf-E-Mail-Anbieter sind aus Sicherheitsgründen untersagt.',
+      fr: 'Les fournisseurs de messagerie temporaires ou jetables sont interdits pour des raisons de sécurité.',
+      zh: '出于安全考虑，禁止使用临时或一次性邮箱服务。',
+    };
+    return {
+      valid: false,
+      error: msgs.en,
+      errorRu: msgs.ru,
+      localizedError: pickLang(lang, msgs),
     };
   }
 
@@ -89,6 +124,7 @@ export function evaluatePasswordStrength(password: string): {
   level: 'very_weak' | 'weak' | 'moderate' | 'strong' | 'very_strong';
   feedbackRu: string;
   feedbackEn: string;
+  feedback: LocalizedText;
   hasMinLength: boolean;
   hasNumbers: boolean;
   hasLetters: boolean;
@@ -110,55 +146,100 @@ export function evaluatePasswordStrength(password: string): {
   if (password.length >= 12 && hasSpecial && hasNumbers) points += 1;
 
   if (points <= 1) {
+    const feedback: LocalizedText = {
+      ru: 'Слишком слабый пароль. Добавьте цифры и спецсимволы.',
+      en: 'Very weak password. Add numbers and special characters.',
+      by: 'Занадта слабы пароль. Дадайце лічбы і спецсімвалы.',
+      de: 'Sehr schwaches Passwort. Zahlen und Sonderzeichen hinzufügen.',
+      fr: 'Mot de passe très faible. Ajoutez des chiffres et des caractères spéciaux.',
+      zh: '密码过弱，请添加数字和特殊字符。',
+    };
     return {
       score: 1,
       level: 'very_weak',
-      feedbackRu: 'Слишком слабый пароль. Добавьте цифры и спецсимволы.',
-      feedbackEn: 'Very weak password. Add numbers and special characters.',
+      feedbackRu: feedback.ru,
+      feedbackEn: feedback.en,
+      feedback,
       hasMinLength,
       hasNumbers,
       hasLetters,
       hasSpecial
     };
   } else if (points === 2) {
+    const feedback: LocalizedText = {
+      ru: 'Слабый пароль. Рекомендуется от 8 символов.',
+      en: 'Weak password. 8+ characters recommended.',
+      by: 'Слабы пароль. Рэкамендуецца ад 8 сімвалаў.',
+      de: 'Schwaches Passwort. Mindestens 8 Zeichen empfohlen.',
+      fr: 'Mot de passe faible. 8 caractères ou plus recommandés.',
+      zh: '密码较弱，建议至少 8 个字符。',
+    };
     return {
       score: 2,
       level: 'weak',
-      feedbackRu: 'Слабый пароль. Рекомендуется от 8 символов.',
-      feedbackEn: 'Weak password. 8+ characters recommended.',
+      feedbackRu: feedback.ru,
+      feedbackEn: feedback.en,
+      feedback,
       hasMinLength,
       hasNumbers,
       hasLetters,
       hasSpecial
     };
   } else if (points === 3) {
+    const feedback: LocalizedText = {
+      ru: 'Хороший пароль.',
+      en: 'Good password.',
+      by: 'Добры пароль.',
+      de: 'Gutes Passwort.',
+      fr: 'Bon mot de passe.',
+      zh: '密码强度良好。',
+    };
     return {
       score: 3,
       level: 'moderate',
-      feedbackRu: 'Хороший пароль.',
-      feedbackEn: 'Good password.',
+      feedbackRu: feedback.ru,
+      feedbackEn: feedback.en,
+      feedback,
       hasMinLength,
       hasNumbers,
       hasLetters,
       hasSpecial
     };
   } else if (points === 4) {
+    const feedback: LocalizedText = {
+      ru: 'Надёжный пароль!',
+      en: 'Strong password!',
+      by: 'Надзейны пароль!',
+      de: 'Starkes Passwort!',
+      fr: 'Mot de passe fort !',
+      zh: '强密码！',
+    };
     return {
       score: 4,
       level: 'strong',
-      feedbackRu: 'Надёжный пароль!',
-      feedbackEn: 'Strong password!',
+      feedbackRu: feedback.ru,
+      feedbackEn: feedback.en,
+      feedback,
       hasMinLength,
       hasNumbers,
       hasLetters,
       hasSpecial
     };
   } else {
+    const feedback: LocalizedText = {
+      ru: 'Превосходная криптостойкость!',
+      en: 'Excellent cryptographic resilience!',
+      by: 'Выдатная крыптаўстойлівасць!',
+      de: 'Hervorragende kryptografische Sicherheit!',
+      fr: 'Excellente robustesse cryptographique !',
+      zh: '极佳的加密强度！',
+    };
     return {
       score: 5,
       level: 'very_strong',
-      feedbackRu: 'Превосходная криптостойкость!',
-      feedbackEn: 'Excellent cryptographic resilience!',
+      feedbackRu: feedback.ru,
+      feedbackEn: feedback.en,
+      feedback,
       hasMinLength,
       hasNumbers,
       hasLetters,
@@ -485,6 +566,161 @@ export function evaluateAccountSecurity(
     criticalFailures,
     deviceTrusted: isTrusted,
     botScore: botDetection.score
+  };
+}
+
+export function getLocalizedSecurityCheck(check: SecurityCheckResult, lang: string): { name: string; details: string } {
+  const safe = (lang || 'ru').toLowerCase().split('-')[0];
+  if (safe === 'ru') return { name: check.nameRu || check.name, details: check.detailsRu || check.details };
+  if (safe === 'en') return { name: check.name, details: check.details };
+  const dict: Record<string, { name: Record<string, string>; ok: Record<string, string>; fail: Record<string, string> }> = {
+    blacklist_check: {
+      name: {
+        by: 'Праверка ў чорных спісах платформы',
+        de: 'Plattform-Sperrlistenprüfung',
+        fr: 'Vérification de la liste noire',
+        zh: '平台黑名单核查',
+      },
+      ok: {
+        by: 'Прылада і пошта адсутнічаюць у чорных спісах.',
+        de: 'Gerät und Konto sind auf keiner Sperrliste.',
+        fr: 'Appareil et compte absents des listes noires.',
+        zh: '设备和账户未在黑名单中。',
+      },
+      fail: {
+        by: 'Акаўнт, пошта або прылада ў бан-лісце.',
+        de: 'Konto, E-Mail oder Gerät ist gesperrt.',
+        fr: 'Compte, e-mail ou appareil bloqué.',
+        zh: '账户、邮箱或设备已被列入黑名单。',
+      },
+    },
+    disposable_email: {
+      name: {
+        by: 'Праверка дамена і аднаразовай пошты',
+        de: 'E-Mail-Domain- & Wegwerfadresse-Prüfung',
+        fr: 'Contrôle du domaine et e-mail jetable',
+        zh: '邮箱域名与临时邮箱检查',
+      },
+      ok: {
+        by: 'Дамен пошты правераны і дазволены.',
+        de: 'E-Mail-Domain erkannt und zulässig.',
+        fr: 'Domaine e-mail reconnu et autorisé.',
+        zh: '邮箱域名已识别并允许。',
+      },
+      fail: {
+        by: 'Часовыя і аднаразовыя паштовыя сэрвісы забароненыя.',
+        de: 'Wegwerf-E-Mail-Domains sind blockiert.',
+        fr: 'Les domaines d’e-mail jetables sont bloqués.',
+        zh: '临时/一次性邮箱域名已被屏蔽。',
+      },
+    },
+    email_verification: {
+      name: {
+        by: 'Пацвярджэнне валодання поштай',
+        de: 'Bestätigung der E-Mail-Inhaberschaft',
+        fr: 'Vérification de la propriété de l’e-mail',
+        zh: '邮箱所有权验证',
+      },
+      ok: {
+        by: 'Паштовая скрыня пацверджана токенам бяспекі.',
+        de: 'E-Mail-Adresse über Sicherheitstoken bestätigt.',
+        fr: 'Adresse e-mail confirmée par jeton sécurisé.',
+        zh: '邮箱地址已通过安全令牌确认。',
+      },
+      fail: {
+        by: 'Пошта не пацверджана. Рэкамендуецца верыфікацыя.',
+        de: 'E-Mail unbestätigt. Verifizierung empfohlen.',
+        fr: 'Adresse e-mail non confirmée. Vérification recommandée.',
+        zh: '邮箱尚未验证，建议完成验证。',
+      },
+    },
+    environment_integrity: {
+      name: {
+        by: 'Цэласнасць кліенцкага асяроддзя (Anti-Bot)',
+        de: 'Umgebungs- & Client-Integrität (Anti-Bot)',
+        fr: 'Intégrité de l’environnement (Anti-Bot)',
+        zh: '客户端环境完整性（反机器人）',
+      },
+      ok: {
+        by: 'Кліенцкае асяроддзе прайшло праверку на адсутнасць ботаў.',
+        de: 'Browser-Umgebung als echte Sitzung verifiziert.',
+        fr: 'Environnement navigateur validé comme session humaine.',
+        zh: '客户端浏览器环境已通过真人会话验证。',
+      },
+      fail: {
+        by: 'Выяўлены сляды аўтаматызаванага асяроддзя.',
+        de: 'Automatisierte Laufzeitartefakte erkannt.',
+        fr: 'Artefacts d’automatisation détectés.',
+        zh: '检测到自动化运行特征。',
+      },
+    },
+    device_trust: {
+      name: {
+        by: 'Аўтарызацыя і давер да прылады',
+        de: 'Geräte-Fingerabdruck & Autorisierung',
+        fr: 'Empreinte matérielle et autorisation',
+        zh: '硬件指纹与设备信任授权',
+      },
+      ok: {
+        by: 'Прылада крыптаграфічна пацверджана на 30 дзён.',
+        de: 'Gerät für 30 Tage kryptografisch vertrauenswürdig.',
+        fr: 'Appareil approuvé cryptographiquement pour 30 jours.',
+        zh: '设备已通过加密信任授权（30天）。',
+      },
+      fail: {
+        by: 'Новая або неаўтарызаваная прылада.',
+        de: 'Neues oder nicht erkanntes Gerät.',
+        fr: 'Appareil nouveau ou non reconnu.',
+        zh: '新设备或未授权的设备指纹。',
+      },
+    },
+    session_lifetime: {
+      name: {
+        by: 'Тэрмін дзеяння сесіі і свежасць токена',
+        de: 'Sitzungsdauer & Token-Aktualität',
+        fr: 'Durée de session et fraîcheur du jeton',
+        zh: '会话有效期与令牌新鲜度',
+      },
+      ok: {
+        by: 'Сесійны токен актуальны і сапраўдны.',
+        de: 'Sitzungstoken ist aktuell und gültig.',
+        fr: 'Le jeton de session est récent et valide.',
+        zh: '会话令牌处于有效期内。',
+      },
+      fail: {
+        by: 'Сесія састарэла (больш за 30 дзён). Патрэбны паўторны ўваход.',
+        de: 'Sitzung abgelaufen (>30 Tage). Neuanmeldung nötig.',
+        fr: 'Session expirée (>30 jours). Reconnexion requise.',
+        zh: '会话已过期（超过30天），需要重新登录。',
+      },
+    },
+    totp_2fa: {
+      name: {
+        by: 'Двухфактарная аўтэнтыфікацыя TOTP (2FA)',
+        de: 'Zwei-Faktor-Authentifizierung TOTP (2FA)',
+        fr: 'Authentification à deux facteurs TOTP (2FA)',
+        zh: 'TOTP 双因素认证 (2FA)',
+      },
+      ok: {
+        by: 'Праграма-аўтэнтыфікатар падключана і актыўна.',
+        de: 'Authenticator-App verknüpft und aktiv.',
+        fr: 'Application d’authentification liée et active.',
+        zh: '身份验证器应用已关联并启用。',
+      },
+      fail: {
+        by: '2FA адключана. Рэкамендуецца прывязаць аўтэнтыфікатар.',
+        de: '2FA ist inaktiv. Verknüpfung dringend empfohlen.',
+        fr: '2FA inactive. Lier un authentificateur est conseillé.',
+        zh: '2FA 未启用，强烈建议绑定身份验证器。',
+      },
+    },
+  };
+
+  const entry = dict[check.id];
+  if (!entry) return { name: check.name, details: check.details };
+  return {
+    name: entry.name[safe] || check.name,
+    details: (check.passed ? entry.ok[safe] : entry.fail[safe]) || check.details,
   };
 }
 

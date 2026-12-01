@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Trophy, CheckCircle2, Target, Zap, ArrowRight, X } from 'lucide-react';
 import { useGamification } from '../../hooks/useGamification';
 import { Language } from '../../data/translations';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface FloatingPointsOverlayProps {
   lang?: Language;
@@ -80,7 +81,7 @@ export const FloatingPointsOverlay: React.FC<FloatingPointsOverlayProps> = ({
                   +{bubble.amount}
                 </span>
                 <span className="text-[10px] font-bold text-white/70 uppercase tracking-wider">
-                  {bubble.type === 'xp' ? 'XP' : (lang === 'ru' ? 'Нефрит' : 'Jades')}
+                  {bubble.type === 'xp' ? 'XP' : pickLang(lang, { ru: 'Нефрит', en: 'Jades', by: 'Нефрыт', de: 'Jade', fr: 'Jades', zh: '星琼' })}
                 </span>
               </div>
               {bubble.label && (
@@ -134,7 +135,7 @@ export const FloatingPointsOverlay: React.FC<FloatingPointsOverlayProps> = ({
             </div>
 
             <div className="text-[10px] text-[#ff4d4d] font-black uppercase tracking-wider shrink-0 opacity-80 group-hover:opacity-100 transition-opacity flex items-center gap-0.5 pl-2">
-              <span>{lang === 'ru' ? 'Открыть' : 'View'}</span>
+              <span>{pickLang(lang, { ru: 'Открыть', en: 'View', by: 'Адкрыць', de: 'Öffnen', fr: 'Voir', zh: '查看' })}</span>
               <span>→</span>
             </div>
           </motion.div>

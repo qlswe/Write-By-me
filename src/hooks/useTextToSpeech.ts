@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Language } from '../data/translations';
+import { pickLang } from '../utils/i18nHelpers';
 
 export interface UseTextToSpeechOptions {
   lang: Language;
@@ -80,7 +81,16 @@ export function useTextToSpeech(options: UseTextToSpeechOptions) {
 
   const speak = useCallback((htmlOrMarkdownContent: string, title?: string) => {
     if (!isSupported) {
-      window.dispatchEvent(new CustomEvent('aha_toast', { detail: 'Text-To-Speech is not supported in this browser' }));
+      window.dispatchEvent(new CustomEvent('aha_toast', {
+        detail: pickLang(options.lang, {
+          ru: 'Озвучивание текста не поддерживается этим браузером',
+          en: 'Text-To-Speech is not supported in this browser',
+          by: 'Агучванне тэксту не падтрымліваецца гэтым браўзерам',
+          de: 'Sprachausgabe wird von diesem Browser nicht unterstützt',
+          fr: 'La synthèse vocale n’est pas prise en charge par ce navigateur',
+          zh: '当前浏览器不支持文本朗读功能',
+        })
+      }));
       return;
     }
 
@@ -100,7 +110,16 @@ export function useTextToSpeech(options: UseTextToSpeechOptions) {
     }
 
     if (!cleanText) {
-      window.dispatchEvent(new CustomEvent('aha_toast', { detail: 'No text available to read aloud' }));
+      window.dispatchEvent(new CustomEvent('aha_toast', {
+        detail: pickLang(options.lang, {
+          ru: 'Нет текста для озвучивания',
+          en: 'No text available to read aloud',
+          by: 'Няма тэксту для агучвання',
+          de: 'Kein Text zum Vorlesen vorhanden',
+          fr: 'Aucun texte à lire à haute voix',
+          zh: '没有可朗读的文本',
+        })
+      }));
       return;
     }
 

@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  ShieldCheck, ShieldAlert, ShieldX, Clock, Laptop, Smartphone,
-  Globe, Copy, Check, Filter, Search, Download, Trash2, RefreshCw,
-  CheckCircle2, AlertTriangle, ChevronDown, ChevronUp, Eye, Sparkles,
-  Layers, HardDrive, Key, Lock, ExternalLink
+  ShieldCheck, ShieldAlert, Clock, Laptop,
+  Globe, Copy, Check, Search, Download, Trash2, RefreshCw,
+  CheckCircle2, AlertTriangle, ChevronDown, ChevronUp, Sparkles,
+  Layers, HardDrive, Key, ExternalLink
 } from 'lucide-react';
 import { Language } from '../../data/translations';
+import { pickLang, getIntlLocale } from '../../utils/i18nHelpers';
 import {
   SecurityCheckpointAttempt,
   fetchSecurityCheckpointLogs,
@@ -67,29 +68,59 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
     setIsRefreshing(true);
     await loadLogs();
     setTimeout(() => setIsRefreshing(false), 400);
-    if (onToast) onToast(lang === 'ru' ? 'Журнал обновлен' : 'Activity log refreshed');
+    if (onToast) {
+      onToast(pickLang(lang, {
+        ru: 'Журнал обновлен',
+        en: 'Activity log refreshed',
+        by: 'Журнал абноўлены',
+        de: 'Aktivitätsprotokoll aktualisiert',
+        fr: 'Journal actualisé',
+        zh: '活动日志已刷新'
+      }));
+    }
   };
 
   const handleCopyDeviceId = (devId: string, eventId: string) => {
     navigator.clipboard.writeText(devId);
     setCopiedId(eventId);
-    if (onToast) onToast(lang === 'ru' ? 'Device ID скопирован в буфер' : 'Device ID copied to clipboard');
+    if (onToast) {
+      onToast(pickLang(lang, {
+        ru: 'Device ID скопирован в буфер',
+        en: 'Device ID copied to clipboard',
+        by: 'Device ID скапіраваны ў буфер',
+        de: 'Geräte-ID kopiert',
+        fr: 'ID de l’appareil copié',
+        zh: '设备 ID 已复制到剪贴板'
+      }));
+    }
     setTimeout(() => setCopiedId(null), 2500);
   };
 
   const handleClearHistory = async () => {
-    const confirm = window.confirm(
-      lang === 'ru'
-        ? 'Вы действительно хотите очистить всю историю проверок безопасности аккаунта?'
-        : 'Are you sure you want to clear all account security checkpoint logs?'
-    );
+    const confirm = window.confirm(pickLang(lang, {
+      ru: 'Вы действительно хотите очистить всю историю проверок безопасности аккаунта?',
+      en: 'Are you sure you want to clear all account security checkpoint logs?',
+      by: 'Вы сапраўды хочаце ачысціць усю гісторыю праверак бяспекі?',
+      de: 'Möchten Sie wirklich das gesamte Sicherheitsprotokoll löschen?',
+      fr: 'Voulez-vous vraiment effacer tout l’historique de sécurité ?',
+      zh: '确定要清空所有账户安全检查记录吗？'
+    }));
     if (!confirm) return;
 
     setIsClearing(true);
     await clearSecurityCheckpointLogs(userId);
     setLogs([]);
     setIsClearing(false);
-    if (onToast) onToast(lang === 'ru' ? 'История активности очищена' : 'Security logs cleared');
+    if (onToast) {
+      onToast(pickLang(lang, {
+        ru: 'История активности очищена',
+        en: 'Security logs cleared',
+        by: 'Гісторыя актыўнасці ачышчана',
+        de: 'Sicherheitsprotokoll gelöscht',
+        fr: 'Historique de sécurité effacé',
+        zh: '安全日志已清空'
+      }));
+    }
   };
 
   const handleSimulateTestCheckpoint = async (status: 'success' | 'failed') => {
@@ -104,7 +135,16 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
         score: 95,
         isTrusted: true
       });
-      if (onToast) onToast(lang === 'ru' ? 'Записана успешная проверка' : 'Logged successful test checkpoint');
+      if (onToast) {
+        onToast(pickLang(lang, {
+          ru: 'Записана успешная проверка',
+          en: 'Logged successful test checkpoint',
+          by: 'Запісана паспяховая праверка',
+          de: 'Erfolgreiche Prüfung protokolliert',
+          fr: 'Test réussi enregistré',
+          zh: '已记录成功的测试检查'
+        }));
+      }
     } else {
       await logSecurityCheckpointAttempt(userId, {
         status: 'failed',
@@ -115,7 +155,16 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
         score: 45,
         isTrusted: false
       });
-      if (onToast) onToast(lang === 'ru' ? 'Записана неудачная проверка' : 'Logged failed test attempt');
+      if (onToast) {
+        onToast(pickLang(lang, {
+          ru: 'Записана неудачная проверка',
+          en: 'Logged failed test attempt',
+          by: 'Запісана няўдалая праверка',
+          de: 'Fehlgeschlagener Test protokolliert',
+          fr: 'Échec de test enregistré',
+          zh: '已记录失败的测试尝试'
+        }));
+      }
     }
     await loadLogs();
   };
@@ -125,6 +174,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
 
     let content = '';
     let filename = `security_activity_logs_${new Date().toISOString().split('T')[0]}`;
+    const intlLocale = getIntlLocale(lang);
 
     if (format === 'json') {
       content = JSON.stringify(logs, null, 2);
@@ -133,12 +183,12 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
       content = `==========================================================\n` +
         `AHA THEORY VAULT - SECURITY CHECKPOINT AUDIT LOG\n` +
         `User ID: ${userId}\n` +
-        `Exported: ${new Date().toLocaleString()}\n` +
+        `Exported: ${new Date().toLocaleString(intlLocale)}\n` +
         `Total Attempts: ${logs.length}\n` +
         `==========================================================\n\n` +
         logs.map((log, idx) => {
           return `[#${idx + 1}] ${log.status.toUpperCase()} | ${log.actionName} (${log.actionType})\n` +
-            `Timestamp: ${new Date(log.timestamp).toLocaleString()} (${log.isoDate})\n` +
+            `Timestamp: ${new Date(log.timestamp).toLocaleString(intlLocale)} (${log.isoDate})\n` +
             `Details (EN): ${log.details}\n` +
             `Details (RU): ${log.detailsRu}\n` +
             `Score: ${log.score !== undefined ? log.score + '/100' : 'N/A'}\n` +
@@ -161,19 +211,25 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
     anchor.remove();
     URL.revokeObjectURL(url);
 
-    if (onToast) onToast(lang === 'ru' ? 'Журнал экспортирован' : 'Audit logs exported');
+    if (onToast) {
+      onToast(pickLang(lang, {
+        ru: 'Журнал экспортирован',
+        en: 'Audit logs exported',
+        by: 'Журнал экспартаваны',
+        de: 'Protokoll exportiert',
+        fr: 'Journal exporté',
+        zh: '审计日志已导出'
+      }));
+    }
   };
 
-  // Filter & Search Logic
   const filteredLogs = useMemo(() => {
     return logs.filter(log => {
-      // 1. Status/Category filter
       if (filter === 'success' && log.status !== 'success') return false;
       if (filter === 'failed' && (log.status !== 'failed' && log.status !== 'blocked')) return false;
       if (filter === 'totp' && !['totp_verified', 'totp_failed', 'backup_code_used', 'totp_activated', 'totp_disabled'].includes(log.actionType)) return false;
       if (filter === 'device' && !['device_trusted', 'biometric_verified'].includes(log.actionType)) return false;
 
-      // 2. Search query filter
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchName = (log.actionName || '').toLowerCase().includes(q);
@@ -202,7 +258,14 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
       <div className="p-8 rounded-2xl bg-[#1c152a]/60 border border-[#3d2b4f]/40 flex flex-col items-center justify-center gap-3">
         <div className="w-7 h-7 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
         <span className="text-xs font-bold text-white/50 uppercase tracking-wider">
-          {lang === 'ru' ? 'Загрузка журнала безопасности...' : 'Loading security activity logs...'}
+          {pickLang(lang, {
+            ru: 'Загрузка журнала безопасности...',
+            en: 'Loading security activity logs...',
+            by: 'Загрузка часопіса бяспекі...',
+            de: 'Sicherheitsprotokoll wird geladen...',
+            fr: 'Chargement du journal de sécurité...',
+            zh: '正在加载安全活动日志...'
+          })}
         </span>
       </div>
     );
@@ -212,11 +275,10 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
     <div className="space-y-6">
       {/* Overview Statistics Cards */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        {/* Total Activity */}
         <div className="p-3 sm:p-4 rounded-2xl bg-[#1c152a] border border-[#3d2b4f] flex items-center justify-between gap-2 min-w-0">
           <div className="min-w-0 flex-1">
             <span className="text-[9px] sm:text-[10px] font-black text-white/50 uppercase tracking-wider block mb-0.5 truncate">
-              {lang === 'ru' ? 'Всего проверок' : 'Total Checks'}
+              {pickLang(lang, { ru: 'Всего проверок', en: 'Total Checks', by: 'Усяго праверак', de: 'Prüfungen gesamt', fr: 'Total contrôles', zh: '总检查数' })}
             </span>
             <span className="text-xl sm:text-2xl font-black text-white font-mono">
               {stats.total}
@@ -227,11 +289,10 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
           </div>
         </div>
 
-        {/* Successful Passes */}
         <div className="p-3 sm:p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2 min-w-0">
           <div className="min-w-0 flex-1">
             <span className="text-[9px] sm:text-[10px] font-black text-emerald-400/90 uppercase tracking-wider block mb-0.5 truncate">
-              {lang === 'ru' ? 'Успешно' : 'Passed'}
+              {pickLang(lang, { ru: 'Успешно', en: 'Passed', by: 'Паспяхова', de: 'Bestanden', fr: 'Réussis', zh: '已通过' })}
             </span>
             <span className="text-xl sm:text-2xl font-black text-emerald-400 font-mono">
               {stats.successes}
@@ -242,7 +303,6 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
           </div>
         </div>
 
-        {/* Failed / Blocked Attempts */}
         <div className={`p-3 sm:p-4 rounded-2xl border flex items-center justify-between gap-2 min-w-0 ${
           stats.failures > 0
             ? 'bg-red-500/10 border-red-500/30'
@@ -252,7 +312,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
             <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-wider block mb-0.5 truncate ${
               stats.failures > 0 ? 'text-red-400/90' : 'text-white/50'
             }`}>
-              {lang === 'ru' ? 'Ошибки' : 'Failed'}
+              {pickLang(lang, { ru: 'Ошибки', en: 'Failed', by: 'Памылкі', de: 'Fehler', fr: 'Échecs', zh: '失败次数' })}
             </span>
             <span className={`text-xl sm:text-2xl font-black font-mono ${
               stats.failures > 0 ? 'text-red-400' : 'text-white/60'
@@ -271,32 +331,44 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
       </div>
 
       {/* Main Container */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-[#15101e] border border-[#3d2b4f] space-y-5 shadow-xl">
+      <div className="p-4 sm:p-6 rounded-3xl bg-[#15101e] border border-[#3d2b4f] space-y-5 shadow-xl">
         {/* Header and Action Controls */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#3d2b4f] pb-4">
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Clock size={16} className="text-purple-400" />
+              <Clock size={16} className="text-purple-400 shrink-0" />
               <h4 className="text-sm font-black text-white uppercase tracking-wider">
-                {lang === 'ru' ? 'Журнал Контрольных Точек Безопасности' : 'Security Checkpoint Activity & Audit Log'}
+                {pickLang(lang, {
+                  ru: 'Журнал Контрольных Точек Безопасности',
+                  en: 'Security Checkpoint Activity & Audit Log',
+                  by: 'Журнал Кантрольных Кропак Бяспекі',
+                  de: 'Sicherheits-Aktivitäts- & Auditprotokoll',
+                  fr: 'Journal d’Activité et d’Audit de Sécurité',
+                  zh: '安全检查点活动与审计日志'
+                })}
               </h4>
             </div>
             <p className="text-xs text-white/50 mt-1">
-              {lang === 'ru'
-                ? 'История успешных и отклоненных попыток авторизации, 2FA подтверждений и доверенных устройств'
-                : 'Timeline of successful and blocked access attempts, 2FA verifications, and device telemetry'}
+              {pickLang(lang, {
+                ru: 'История успешных и отклоненных попыток авторизации, 2FA подтверждений и доверенных устройств',
+                en: 'Timeline of successful and blocked access attempts, 2FA verifications, and device telemetry',
+                by: 'Гісторыя паспяховых і адхіленых спроб аўтарызацыі, 2FA і давераных прылад',
+                de: 'Verlauf erfolgreicher und blockierter Zugriffe, 2FA-Prüfungen und Gerätetelemetrie',
+                fr: 'Historique des accès réussis ou bloqués, vérifications 2FA et télémétrie appareil',
+                zh: '记录成功与拦截的访问尝试、2FA 验证及设备遥测数据'
+              })}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
               className="px-3 py-2 bg-white/5 hover:bg-white/10 text-white/80 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border border-white/10"
-              title={lang === 'ru' ? 'Обновить список' : 'Refresh list'}
+              title={pickLang(lang, { ru: 'Обновить список', en: 'Refresh list', by: 'Абнавіць спіс', de: 'Liste aktualisieren', fr: 'Actualiser', zh: '刷新列表' })}
             >
               <RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />
-              <span className="hidden sm:inline">{lang === 'ru' ? 'Обновить' : 'Refresh'}</span>
+              <span className="hidden sm:inline">{pickLang(lang, { ru: 'Обновить', en: 'Refresh', by: 'Абнавіць', de: 'Aktualisieren', fr: 'Actualiser', zh: '刷新' })}</span>
             </button>
 
             <button
@@ -319,17 +391,16 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
               onClick={handleClearHistory}
               disabled={isClearing || logs.length === 0}
               className="px-3 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 disabled:opacity-40 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
-              title={lang === 'ru' ? 'Очистить историю' : 'Clear log'}
+              title={pickLang(lang, { ru: 'Очистить историю', en: 'Clear log', by: 'Ачысціць гісторыю', de: 'Verlauf löschen', fr: 'Effacer', zh: '清空记录' })}
             >
               <Trash2 size={13} />
-              <span className="hidden sm:inline">{lang === 'ru' ? 'Очистить' : 'Clear'}</span>
+              <span className="hidden sm:inline">{pickLang(lang, { ru: 'Очистить', en: 'Clear', by: 'Ачысціць', de: 'Löschen', fr: 'Effacer', zh: '清空' })}</span>
             </button>
           </div>
         </div>
 
         {/* Filter and Search Bar */}
-        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-          {/* Filter Pills */}
+        <div className="flex flex-col sm:flex-row flex-wrap gap-3 items-stretch sm:items-center justify-between">
           <div className="flex flex-wrap gap-1.5">
             <button
               onClick={() => setFilter('all')}
@@ -339,7 +410,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
                   : 'bg-white/5 text-white/50 hover:text-white/80 hover:bg-white/10'
               }`}
             >
-              {lang === 'ru' ? 'Все' : 'All'} ({logs.length})
+              {pickLang(lang, { ru: 'Все', en: 'All', by: 'Усе', de: 'Alle', fr: 'Tous', zh: '全部' })} ({logs.length})
             </button>
 
             <button
@@ -351,7 +422,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
               }`}
             >
               <Check size={12} />
-              <span>{lang === 'ru' ? 'Успешные' : 'Passed'}</span>
+              <span>{pickLang(lang, { ru: 'Успешные', en: 'Passed', by: 'Паспяховыя', de: 'Bestanden', fr: 'Réussis', zh: '成功' })}</span>
             </button>
 
             <button
@@ -363,7 +434,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
               }`}
             >
               <AlertTriangle size={12} />
-              <span>{lang === 'ru' ? 'Ошибки' : 'Failed'}</span>
+              <span>{pickLang(lang, { ru: 'Ошибки', en: 'Failed', by: 'Памылкі', de: 'Fehler', fr: 'Échecs', zh: '失败' })}</span>
             </button>
 
             <button
@@ -387,18 +458,25 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
               }`}
             >
               <Laptop size={12} />
-              <span>{lang === 'ru' ? 'Устройства' : 'Devices'}</span>
+              <span>{pickLang(lang, { ru: 'Устройства', en: 'Devices', by: 'Прылады', de: 'Geräte', fr: 'Appareils', zh: '设备' })}</span>
             </button>
           </div>
 
-          {/* Search Box */}
-          <div className="relative min-w-[200px]">
+          {/* Search Box (responsive width for 125% scaling) */}
+          <div className="relative w-full sm:w-auto sm:min-w-[200px]">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={lang === 'ru' ? 'Поиск по устройству, ОС или действию...' : 'Search logs or device ID...'}
+              placeholder={pickLang(lang, {
+                ru: 'Поиск по устройству, ОС или действию...',
+                en: 'Search logs or device ID...',
+                by: 'Пошук па прыладзе, АС або дзеянні...',
+                de: 'Protokolle oder Geräte-ID suchen...',
+                fr: 'Rechercher journaux ou ID...',
+                zh: '搜索日志或设备 ID...'
+              })}
               className="w-full pl-8 pr-3 py-1.5 bg-[#0e0a16] border border-[#3d2b4f] rounded-xl text-xs text-white placeholder-white/30 focus:border-purple-500 outline-none transition-colors"
             />
           </div>
@@ -409,19 +487,24 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
           <div className="flex items-center gap-2 text-white/70">
             <Sparkles size={14} className="text-amber-400 shrink-0" />
             <span>
-              {lang === 'ru'
-                ? 'Проверить работу логирования в реальном времени:'
-                : 'Trigger real-time diagnostic checkpoint simulation:'}
+              {pickLang(lang, {
+                ru: 'Проверить работу логирования в реальном времени:',
+                en: 'Trigger real-time diagnostic checkpoint simulation:',
+                by: 'Праверыць працу лагавання ў рэальным часе:',
+                de: 'Echtzeit-Diagnoseprüfung testen:',
+                fr: 'Simuler une vérification de sécurité en temps réel :',
+                zh: '实时测试安全日志记录：'
+              })}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => handleSimulateTestCheckpoint('success')}
               className="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 rounded-lg font-bold text-[11px] transition-colors cursor-pointer flex items-center gap-1"
             >
               <CheckCircle2 size={12} />
-              <span>{lang === 'ru' ? '+ Успешный тест' : '+ Log Success'}</span>
+              <span>{pickLang(lang, { ru: '+ Успешный тест', en: '+ Log Success', by: '+ Паспяховы тэст', de: '+ Erfolg testen', fr: '+ Test réussi', zh: '+ 记录成功' })}</span>
             </button>
 
             <button
@@ -429,15 +512,22 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
               className="px-3 py-1.5 bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/30 rounded-lg font-bold text-[11px] transition-colors cursor-pointer flex items-center gap-1"
             >
               <AlertTriangle size={12} />
-              <span>{lang === 'ru' ? '+ Ошибка' : '+ Log Failure'}</span>
+              <span>{pickLang(lang, { ru: '+ Ошибка', en: '+ Log Failure', by: '+ Памылка', de: '+ Fehler testen', fr: '+ Test échec', zh: '+ 记录失败' })}</span>
             </button>
 
             <button
-              onClick={() => openAccountSecurityCheckpoint(lang === 'ru' ? 'Диагностика из профиля' : 'Profile Security Audit')}
+              onClick={() => openAccountSecurityCheckpoint(pickLang(lang, {
+                ru: 'Диагностика из профиля',
+                en: 'Profile Security Audit',
+                by: 'Дыягностыка з профілю',
+                de: 'Profil-Sicherheitsprüfung',
+                fr: 'Audit de sécurité du profil',
+                zh: '个人资料安全审计'
+              }))}
               className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white font-black text-[11px] uppercase tracking-wider rounded-lg transition-colors cursor-pointer flex items-center gap-1"
             >
               <ExternalLink size={12} />
-              <span>{lang === 'ru' ? 'Запустить Gate' : 'Open Gate'}</span>
+              <span>{pickLang(lang, { ru: 'Запустить Gate', en: 'Open Gate', by: 'Запусціць Gate', de: 'Portal öffnen', fr: 'Ouvrir Portail', zh: '打开安全门' })}</span>
             </button>
           </div>
         </div>
@@ -448,20 +538,41 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
             <div className="py-12 px-4 rounded-2xl bg-[#0e0a16] border border-dashed border-[#3d2b4f] text-center space-y-2">
               <ShieldCheck size={32} className="mx-auto text-white/20" />
               <p className="text-xs font-bold text-white/50 uppercase tracking-wider">
-                {lang === 'ru' ? 'Записей активности не найдено' : 'No checkpoint activity recorded'}
+                {pickLang(lang, {
+                  ru: 'Записей активности не найдено',
+                  en: 'No checkpoint activity recorded',
+                  by: 'Запісаў актыўнасці не знойдзена',
+                  de: 'Keine Aktivitätseinträge gefunden',
+                  fr: 'Aucune activité enregistrée',
+                  zh: '未找到安全检查记录'
+                })}
               </p>
               <p className="text-[11px] text-white/30 max-w-sm mx-auto">
                 {searchQuery
-                  ? (lang === 'ru' ? 'Попробуйте изменить поисковый запрос или фильтр.' : 'Try changing your search keywords or filter tab.')
-                  : (lang === 'ru' ? 'Здесь будут появляться все попытки прохождения контрольной точки безопасности.' : 'All security checkpoint interactions and 2FA verifications will appear here.')}
+                  ? pickLang(lang, {
+                      ru: 'Попробуйте изменить поисковый запрос или фильтр.',
+                      en: 'Try changing your search keywords or filter tab.',
+                      by: 'Паспрабуйце змяніць запыт пошуку або фільтр.',
+                      de: 'Passen Sie Ihren Suchbegriff oder Filter an.',
+                      fr: 'Essayez de modifier votre recherche ou le filtre.',
+                      zh: '请尝试修改搜索关键词或筛选条件。'
+                    })
+                  : pickLang(lang, {
+                      ru: 'Здесь будут появляться все попытки прохождения контрольной точки безопасности.',
+                      en: 'All security checkpoint interactions and 2FA verifications will appear here.',
+                      by: 'Тут будуць з’яўляцца ўсе спробы праходжання кантрольнай кропкі бяспекі.',
+                      de: 'Alle Sicherheitsprüfungen und 2FA-Vorgänge erscheinen hier.',
+                      fr: 'Toutes les interactions de sécurité et 2FA apparaîtront ici.',
+                      zh: '所有安全验证和 2FA 操作记录将显示在此处。'
+                    })}
               </p>
             </div>
           ) : (
             filteredLogs.map((log) => {
               const isSuccess = log.status === 'success';
               const isExpanded = expandedLogId === log.id;
-              const relativeTime = formatSecurityRelativeTime(log.timestamp, lang === 'ru' ? 'ru' : 'en');
-              const formattedDate = new Date(log.timestamp).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', {
+              const relativeTime = formatSecurityRelativeTime(log.timestamp, lang);
+              const formattedDate = new Date(log.timestamp).toLocaleString(getIntlLocale(lang), {
                 month: 'short',
                 day: 'numeric',
                 hour: '2-digit',
@@ -481,8 +592,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    {/* Status Icon & Main Title */}
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
                       <div className={`p-2.5 rounded-xl shrink-0 ${
                         isSuccess
                           ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
@@ -491,7 +601,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
                         {isSuccess ? <ShieldCheck size={18} /> : <ShieldAlert size={18} />}
                       </div>
 
-                      <div className="space-y-1">
+                      <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-xs font-black text-white uppercase tracking-wider">
                             {log.actionName || 'Account Security Gate'}
@@ -503,78 +613,72 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
                               : 'bg-red-500/20 text-red-300 border-red-500/40'
                           }`}>
                             {isSuccess
-                              ? (lang === 'ru' ? 'УСПЕШНО' : 'PASSED')
-                              : (lang === 'ru' ? 'ОТКЛОНЕНО' : 'BLOCKED')}
+                              ? pickLang(lang, { ru: 'УСПЕШНО', en: 'PASSED', by: 'ПАСПЯХОВА', de: 'BESTANDEN', fr: 'RÉUSSI', zh: '已通过' })
+                              : pickLang(lang, { ru: 'ОТКЛОНЕНО', en: 'BLOCKED', by: 'АДХІЛЕНА', de: 'BLOCKIERT', fr: 'BLOQUÉ', zh: '已拦截' })}
                           </span>
 
                           {log.score !== undefined && (
                             <span className="text-[10px] font-mono text-purple-300 font-bold bg-purple-500/10 px-1.5 py-0.5 rounded border border-purple-500/20">
-                              Score: {log.score}/100
+                              {pickLang(lang, { ru: 'Индекс:', en: 'Score:', by: 'Індэкс:', de: 'Score:', fr: 'Score :', zh: '评分:' })} {log.score}/100
                             </span>
                           )}
                         </div>
 
                         <p className="text-xs text-white/80 leading-relaxed">
-                          {lang === 'ru' ? log.detailsRu || log.details : log.details}
+                          {(lang === 'ru' || lang === 'by') ? (log.detailsRu || log.details) : log.details}
                         </p>
                       </div>
                     </div>
 
-                    {/* Timestamp Tag */}
                     <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0 text-right">
-                      <span className="text-[11px] font-bold text-white/70">
-                        {relativeTime}
-                      </span>
-                      <span className="text-[10px] font-mono text-white/40">
-                        {formattedDate}
-                      </span>
+                      <span className="text-[11px] font-bold text-white/70">{relativeTime}</span>
+                      <span className="text-[10px] font-mono text-white/40">{formattedDate}</span>
                     </div>
                   </div>
 
-                  {/* Device Telemetry Pill Strip */}
+                  {/* Device Telemetry Strip */}
                   <div className="mt-3 pt-3 border-t border-[#3d2b4f]/60 flex flex-wrap items-center gap-2 text-[11px]">
-                    {/* OS Tag */}
                     <div className="px-2.5 py-1 bg-[#0e0a16] border border-[#3d2b4f] rounded-lg text-white/70 flex items-center gap-1.5 font-mono">
                       <Laptop size={12} className="text-purple-400" />
                       <span>{log.deviceInfo.os || 'Unknown OS'}</span>
                     </div>
 
-                    {/* Browser Tag */}
                     <div className="px-2.5 py-1 bg-[#0e0a16] border border-[#3d2b4f] rounded-lg text-white/70 flex items-center gap-1.5 font-mono">
                       <Globe size={12} className="text-blue-400" />
                       <span>{log.deviceInfo.browser || 'Browser'}</span>
                     </div>
 
-                    {/* Device ID with Copy */}
                     <div className="px-2.5 py-1 bg-[#0e0a16] border border-[#3d2b4f] rounded-lg text-white/60 flex items-center gap-1.5 font-mono">
                       <HardDrive size={12} className="text-amber-400" />
                       <span className="truncate max-w-[120px]">{log.deviceInfo.deviceId}</span>
                       <button
                         onClick={() => handleCopyDeviceId(log.deviceInfo.deviceId, log.id)}
                         className="text-purple-400 hover:text-purple-300 ml-1 cursor-pointer transition-colors"
-                        title={lang === 'ru' ? 'Копировать Device ID' : 'Copy Device ID'}
+                        title={pickLang(lang, { ru: 'Копировать Device ID', en: 'Copy Device ID', by: 'Скапіраваць Device ID', de: 'Geräte-ID kopieren', fr: 'Copier ID', zh: '复制设备 ID' })}
                       >
                         {copiedId === log.id ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
                       </button>
                     </div>
 
-                    {/* Trusted device indicator */}
                     <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
                       log.deviceInfo.isTrustedDevice
                         ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                         : 'bg-white/5 text-white/40 border border-white/10'
                     }`}>
                       {log.deviceInfo.isTrustedDevice
-                        ? (lang === 'ru' ? 'Доверенное' : 'Trusted')
-                        : (lang === 'ru' ? 'Временное' : 'Transient')}
+                        ? pickLang(lang, { ru: 'Доверенное', en: 'Trusted', by: 'Давераная', de: 'Vertraut', fr: 'Approuvé', zh: '已信任' })
+                        : pickLang(lang, { ru: 'Временное', en: 'Transient', by: 'Часовая', de: 'Temporär', fr: 'Temporaire', zh: '临时' })}
                     </span>
 
-                    {/* Expand Details Toggle */}
                     <button
                       onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
                       className="ml-auto text-[11px] text-purple-400 hover:text-purple-300 font-bold flex items-center gap-1 cursor-pointer"
                     >
-                      <span>{isExpanded ? (lang === 'ru' ? 'Свернуть' : 'Less') : (lang === 'ru' ? 'Подробнее' : 'Details')}</span>
+                      <span>
+                        {isExpanded
+                          ? pickLang(lang, { ru: 'Свернуть', en: 'Less', by: 'Згарнуць', de: 'Weniger', fr: 'Réduire', zh: '收起' })
+                          : pickLang(lang, { ru: 'Подробнее', en: 'Details', by: 'Падрабязней', de: 'Details', fr: 'Détails', zh: '详情' })}
+                      </span>
                       {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                     </button>
                   </div>
@@ -589,23 +693,23 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
                         className="mt-3 pt-3 border-t border-[#3d2b4f]/60 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono bg-[#0e0a16] p-3 rounded-xl border border-purple-500/20"
                       >
                         <div>
-                          <span className="text-white/40">Action Type:</span>{' '}
+                          <span className="text-white/40">{pickLang(lang, { ru: 'Тип действия:', en: 'Action Type:', by: 'Тып дзеяння:', de: 'Aktionstyp:', fr: 'Type d’action :', zh: '操作类型：' })}</span>{' '}
                           <span className="text-purple-300">{log.actionType}</span>
                         </div>
                         <div>
-                          <span className="text-white/40">Event ID:</span>{' '}
+                          <span className="text-white/40">{pickLang(lang, { ru: 'ID события:', en: 'Event ID:', by: 'ID падзеі:', de: 'Ereignis-ID:', fr: 'ID événement :', zh: '事件 ID：' })}</span>{' '}
                           <span className="text-white/70 select-all">{log.id}</span>
                         </div>
                         <div>
-                          <span className="text-white/40">Screen & Scale:</span>{' '}
+                          <span className="text-white/40">{pickLang(lang, { ru: 'Экран и масштаб:', en: 'Screen & Scale:', by: 'Экран і маштаб:', de: 'Bildschirm:', fr: 'Écran :', zh: '屏幕与缩放：' })}</span>{' '}
                           <span className="text-white/70">{log.deviceInfo.screenResolution}</span>
                         </div>
                         <div>
-                          <span className="text-white/40">Time Zone / Lang:</span>{' '}
+                          <span className="text-white/40">{pickLang(lang, { ru: 'Часовой пояс / Язык:', en: 'Time Zone / Lang:', by: 'Часавы пояс / Мова:', de: 'Zeitzone / Sprache:', fr: 'Fuseau / Langue :', zh: '时区 / 语言：' })}</span>{' '}
                           <span className="text-white/70">{log.deviceInfo.timeZone} ({log.deviceInfo.language})</span>
                         </div>
                         <div className="sm:col-span-2">
-                          <span className="text-white/40">Full Device Fingerprint:</span>{' '}
+                          <span className="text-white/40">{pickLang(lang, { ru: 'Полный отпечаток устройства:', en: 'Full Device Fingerprint:', by: 'Поўны адбітак прылады:', de: 'Geräte-Fingerabdruck:', fr: 'Empreinte complète :', zh: '完整设备指纹：' })}</span>{' '}
                           <span className="text-amber-300 break-all select-all">{log.deviceInfo.deviceId}</span>
                         </div>
                       </motion.div>
@@ -620,3 +724,4 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
     </div>
   );
 };
+

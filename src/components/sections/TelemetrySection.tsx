@@ -19,6 +19,7 @@ import { AnalyticsCharts } from '../telemetry/AnalyticsCharts';
 import { CustomSelect } from '../ui/CustomSelect';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { extractRegionFromDeviceId } from '../../utils/deviceId';
+import { pickLang, getIntlLocale, getLocalizedSectionLabel } from '../../utils/i18nHelpers';
 
 export interface TelemetryLog {
   id: string;
@@ -106,13 +107,7 @@ const SECTION_CONFIG: Record<string, { labelRu: string; labelEn: string; color: 
 
 const PIE_COLORS = ['#ff4d4d', '#00f0ff', '#a855f7', '#10b981', '#f59e0b', '#ec4899', '#3b82f6', '#8b5cf6'];
 
-const getSectionLabel = (sec: string, lang: Language) => {
-  const s = (sec || 'home').toLowerCase();
-  if (SECTION_CONFIG[s]) {
-    return lang === 'ru' ? SECTION_CONFIG[s].labelRu : SECTION_CONFIG[s].labelEn;
-  }
-  return (sec || 'HOME').toUpperCase();
-};
+const getSectionLabel = (sec: string, lang: Language) => getLocalizedSectionLabel(sec, lang);
 
 const getLogTimestampMs = (log: TelemetryLog): number | null => {
   if (typeof log.createdAt === 'number' && !isNaN(log.createdAt)) return log.createdAt;
@@ -137,11 +132,12 @@ const getLogTimestampMs = (log: TelemetryLog): number | null => {
 };
 
 const formatShortDateTime = (ms: number | null | undefined, fallback?: string, lang: Language = 'ru') => {
+  const locale = getIntlLocale(lang);
   if (ms && !isNaN(ms)) {
     const d = new Date(ms);
     return {
-      time: d.toLocaleTimeString(lang === 'ru' ? 'ru-RU' : 'en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-      date: d.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { day: '2-digit', month: '2-digit', year: '2-digit' })
+      time: d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      date: d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: '2-digit' })
     };
   }
   const parts = (fallback || '').split(', ');
@@ -458,7 +454,14 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
       });
     } catch {
       setResetNotice({
-        message: lang === 'ru' ? 'Не удалось удалить запись телеметрии.' : 'Failed to delete telemetry record.',
+        message: pickLang(lang, {
+          ru: 'Не удалось удалить запись телеметрии.',
+          en: 'Failed to delete telemetry record.',
+          by: 'Не атрымалася выдаліць запіс тэлеметрыі.',
+          de: 'Telemetrie-Eintrag konnte nicht gelöscht werden.',
+          fr: 'Impossible de supprimer l\'entrée de télémétrie.',
+          zh: '删除遥测记录失败。',
+        }),
         type: 'warn'
       });
     }
@@ -496,9 +499,23 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
     }
 
     setResetNotice({
-      message: lang === 'ru'
-        ? (purgeDatabase ? 'База телеметрии и реестр IP очищены.' : 'Локальный экран телеметрии и счётчики сброшены.')
-        : (purgeDatabase ? 'Analytics database and IP registry purged.' : 'Local telemetry screen and timers reset.'),
+      message: purgeDatabase
+        ? pickLang(lang, {
+            ru: 'База телеметрии и реестр IP очищены.',
+            en: 'Analytics database and IP registry purged.',
+            by: 'База тэлеметрыі і рэестр IP ачышчаны.',
+            de: 'Analyse-Datenbank und IP-Register geleert.',
+            fr: 'Base analytique et registre IP purgés.',
+            zh: '分析数据库与 IP 注册表已清空。',
+          })
+        : pickLang(lang, {
+            ru: 'Локальный экран телеметрии и счётчики сброшены.',
+            en: 'Local telemetry screen and timers reset.',
+            by: 'Лакальны экран тэлеметрыі і лічыльнікі скінуты.',
+            de: 'Lokale Telemetrieansicht zurückgesetzt.',
+            fr: 'Vue locale et compteurs réinitialisés.',
+            zh: '本地遥测视图与计时器已重置。',
+          }),
       type: 'success'
     });
     setTimeout(() => setResetNotice(null), 5000);
@@ -514,11 +531,18 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
         if (!res.ok) throw new Error('Purge failed');
         const result = await res.json();
         logAdminAction(user, 'CLEAR_TELEMETRY', 'system', {
-          details: `Очищено ${result?.deleted ?? 0} записей из ${dbEngine}`
+          details: `Cleared ${result?.deleted ?? 0} records from ${dbEngine}`
         });
       } catch (err: any) {
         setResetNotice({
-          message: lang === 'ru' ? 'Ошибка очистки БД: ' + (err?.message || 'error') : 'Database purge error',
+          message: `${pickLang(lang, {
+            ru: 'Ошибка очистки БД:',
+            en: 'Database purge error:',
+            by: 'Памылка ачысткі БД:',
+            de: 'Fehler beim Leeren der DB:',
+            fr: 'Erreur de purge de la BD :',
+            zh: '清空数据库错误：',
+          })} ${err?.message || 'error'}`,
           type: 'warn'
         });
       } finally {
@@ -600,7 +624,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
   const triggerPrintTelemetry = () => {
     if (filteredLogs.length === 0) return;
 
-    const dateStr = new Date().toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US');
+    const dateStr = new Date().toLocaleString(getIntlLocale(lang));
     const adBlockPct = filteredLogs.length > 0
       ? Math.round((filteredLogs.filter((l) => l.adblockDetected).length / filteredLogs.length) * 100)
       : 0;
@@ -637,73 +661,80 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
       <div class="header-box">
         <div>
           <div style="font-size: 10px; font-weight: 800; color: #dc2626; text-transform: uppercase; letter-spacing: 1px;">AHA RADIO STATION — ANALYTICS (${dbEngine})</div>
-          <h1>${lang === 'ru' ? 'Официальный Статистический Отчет' : 'Official Analytics & Telemetry Report'}</h1>
+          <h1>${pickLang(lang, {
+            ru: 'Официальный Статистический Отчет',
+            en: 'Official Analytics & Telemetry Report',
+            by: 'Афіцыйная Статыстычная Справаздача',
+            de: 'Offizieller Analyse- und Telemetriebericht',
+            fr: 'Rapport Officiel Analytique & Télémétrie',
+            zh: '官方分析与遥测报告',
+          })}</h1>
           <div style="font-size: 10px; color: #4b5563; margin-top: 2px;">
-            ${lang === 'ru' ? 'Дата формирования:' : 'Generated:'} ${dateStr} | ${lang === 'ru' ? 'Оператор:' : 'Operator:'} ${user?.email || 'Admin'}
+            ${pickLang(lang, { ru: 'Дата формирования:', en: 'Generated:', by: 'Сфарміравана:', de: 'Erstellt:', fr: 'Généré :', zh: '生成日期：' })} ${dateStr} | ${pickLang(lang, { ru: 'Оператор:', en: 'Operator:', by: 'Аператар:', de: 'Bediener:', fr: 'Opérateur :', zh: '操作员：' })} ${user?.email || 'Admin'}
           </div>
         </div>
         <div style="text-align: right; font-size: 10px; font-family: monospace;">
-          <div>${lang === 'ru' ? 'Период:' : 'Period:'} <strong>${timeRange.toUpperCase()}</strong></div>
-          <div>${lang === 'ru' ? 'Записей:' : 'Records:'} <strong>${filteredLogs.length}</strong> | IP: <strong>${ipRegistry.length}</strong></div>
+          <div>${pickLang(lang, { ru: 'Период:', en: 'Period:', by: 'Перыяд:', de: 'Zeitraum:', fr: 'Période :', zh: '周期：' })} <strong>${timeRange.toUpperCase()}</strong></div>
+          <div>${pickLang(lang, { ru: 'Записей:', en: 'Records:', by: 'Запісаў:', de: 'Einträge:', fr: 'Entrées :', zh: '记录数：' })} <strong>${filteredLogs.length}</strong> | IP: <strong>${ipRegistry.length}</strong></div>
         </div>
       </div>
 
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-title">${lang === 'ru' ? 'Всего визитов' : 'Total Visits'}</div>
+          <div class="kpi-title">${pickLang(lang, { ru: 'Всего визитов', en: 'Total Visits', by: 'Усяго візітаў', de: 'Besuche gesamt', fr: 'Visites totales', zh: '总访问量' })}</div>
           <div class="kpi-val">${totalVisits}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-title">${lang === 'ru' ? 'Уникальные юзеры' : 'Unique Users'}</div>
+          <div class="kpi-title">${pickLang(lang, { ru: 'Уникальные юзеры', en: 'Unique Users', by: 'Унікальныя карыст.', de: 'Einzelne Nutzer', fr: 'Utilisateurs uniques', zh: '独立用户' })}</div>
           <div class="kpi-val">${activeUsersCount}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-title">${lang === 'ru' ? 'Сохранено IP' : 'Saved IPs'}</div>
+          <div class="kpi-title">${pickLang(lang, { ru: 'Сохранено IP', en: 'Saved IPs', by: 'Захавана IP', de: 'Gespeicherte IPs', fr: 'IP enregistrées', zh: '已存 IP' })}</div>
           <div class="kpi-val">${ipRegistry.length}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-title">${lang === 'ru' ? 'Доля AdBlock' : 'AdBlock Share'}</div>
+          <div class="kpi-title">${pickLang(lang, { ru: 'Доля AdBlock', en: 'AdBlock Share', by: 'Доля AdBlock', de: 'AdBlock-Anteil', fr: 'Part AdBlock', zh: 'AdBlock 占比' })}</div>
           <div class="kpi-val">${adBlockPct}%</div>
         </div>
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <h2>${lang === 'ru' ? 'Распределение по ОС' : 'OS Distribution'}</h2>
+          <h2>${pickLang(lang, { ru: 'Распределение по ОС', en: 'OS Distribution', by: 'Размеркаванне па АС', de: 'OS-Verteilung', fr: 'Répartition par OS', zh: '系统分布' })}</h2>
           <table>
             <thead>
               <tr>
-                <th>${lang === 'ru' ? 'ОС' : 'OS'}</th>
-                <th style="text-align: right;">${lang === 'ru' ? 'Визиты' : 'Visits'}</th>
-                <th style="text-align: right;">${lang === 'ru' ? 'Доля' : 'Share'}</th>
+                <th>${pickLang(lang, { ru: 'ОС', en: 'OS', by: 'АС', de: 'OS', fr: 'OS', zh: '系统' })}</th>
+                <th style="text-align: right;">${pickLang(lang, { ru: 'Визиты', en: 'Visits', by: 'Візіты', de: 'Besuche', fr: 'Visites', zh: '访问' })}</th>
+                <th style="text-align: right;">${pickLang(lang, { ru: 'Доля', en: 'Share', by: 'Доля', de: 'Anteil', fr: 'Part', zh: '占比' })}</th>
               </tr>
             </thead>
             <tbody>${osRows}</tbody>
           </table>
         </div>
         <div class="card">
-          <h2>${lang === 'ru' ? 'Параметры базы и фильтра' : 'Database & Filter Info'}</h2>
+          <h2>${pickLang(lang, { ru: 'Параметры базы и фильтра', en: 'Database & Filter Info', by: 'Параметры базы і фільтра', de: 'Datenbank- & Filterinfos', fr: 'Infos base & filtres', zh: '数据库与筛选信息' })}</h2>
           <div style="font-size: 10px; line-height: 1.8; color: #374151; font-family: monospace;">
-            <div>• <strong>Хранилище:</strong> ${dbEngine}</div>
-            <div>• <strong>Записей в выборке:</strong> ${filteredLogs.length} / ${logs.length}</div>
-            <div>• <strong>Уникальных IP:</strong> ${ipRegistry.length}</div>
-            <div>• <strong>Топ раздел:</strong> ${topSection}</div>
+            <div>• <strong>DB:</strong> ${dbEngine}</div>
+            <div>• <strong>${pickLang(lang, { ru: 'Выборка', en: 'Filtered', by: 'Выбарка', de: 'Auswahl', fr: 'Sélection', zh: '筛选' })}:</strong> ${filteredLogs.length} / ${logs.length}</div>
+            <div>• <strong>IP:</strong> ${ipRegistry.length}</div>
+            <div>• <strong>${pickLang(lang, { ru: 'Топ раздел', en: 'Top section', by: 'Топ раздзел', de: 'Top-Bereich', fr: 'Section top', zh: '热门版块' })}:</strong> ${topSection}</div>
           </div>
         </div>
       </div>
 
-      <h2>${lang === 'ru' ? 'Детализированный Реестр Телеметрии' : 'Detailed Telemetry Registry'}</h2>
+      <h2>${pickLang(lang, { ru: 'Детализированный Реестр Телеметрии', en: 'Detailed Telemetry Registry', by: 'Дэталізаваны Рэестр Тэлеметрыі', de: 'Detailliertes Telemetrie-Register', fr: 'Registre Détaillé de Télémétrie', zh: '详细遥测记录' })}</h2>
       <table>
         <thead>
           <tr>
             <th>#</th>
-            <th>${lang === 'ru' ? 'Дата / Время' : 'Date / Time'}</th>
-            <th>${lang === 'ru' ? 'Пользователь' : 'User'}</th>
-            <th>IP (Регион)</th>
-            <th>${lang === 'ru' ? 'Раздел' : 'Section'}</th>
-            <th>${lang === 'ru' ? 'ОС' : 'OS'}</th>
-            <th>${lang === 'ru' ? 'Экран' : 'Screen'}</th>
-            <th>${lang === 'ru' ? 'Статус' : 'Status'}</th>
+            <th>${pickLang(lang, { ru: 'Дата / Время', en: 'Date / Time', by: 'Дата / Час', de: 'Datum / Zeit', fr: 'Date / Heure', zh: '日期/时间' })}</th>
+            <th>${pickLang(lang, { ru: 'Пользователь', en: 'User', by: 'Карыстальнік', de: 'Benutzer', fr: 'Utilisateur', zh: '用户' })}</th>
+            <th>IP / ${pickLang(lang, { ru: 'Регион', en: 'Region', by: 'Рэгіён', de: 'Region', fr: 'Région', zh: '地区' })}</th>
+            <th>${pickLang(lang, { ru: 'Раздел', en: 'Section', by: 'Раздзел', de: 'Bereich', fr: 'Section', zh: '版块' })}</th>
+            <th>${pickLang(lang, { ru: 'ОС', en: 'OS', by: 'АС', de: 'OS', fr: 'OS', zh: '系统' })}</th>
+            <th>${pickLang(lang, { ru: 'Экран', en: 'Screen', by: 'Экран', de: 'Bildschirm', fr: 'Écran', zh: '屏幕' })}</th>
+            <th>${pickLang(lang, { ru: 'Статус', en: 'Status', by: 'Статус', de: 'Status', fr: 'Statut', zh: '状态' })}</th>
           </tr>
         </thead>
         <tbody>${tableRows}</tbody>
@@ -733,10 +764,17 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
           <Lock size={32} />
         </div>
         <h4 className="text-xl font-black text-white uppercase tracking-wider mb-2">
-          {lang === 'ru' ? 'Авторизация' : 'Authorization'}
+          {pickLang(lang, { ru: 'Авторизация', en: 'Authorization', by: 'Аўтарызацыя', de: 'Autorisierung', fr: 'Autorisation', zh: '身份验证' })}
         </h4>
         <p className="text-gray-300/80 mb-6 font-bold uppercase tracking-wider text-xs max-w-sm mx-auto leading-relaxed">
-          {lang === 'ru' ? 'Войдите в систему, чтобы получить доступ к разделу телеметрии.' : 'Please log in to get access to telemetry section.'}
+          {pickLang(lang, {
+            ru: 'Войдите в систему, чтобы получить доступ к разделу аналитики.',
+            en: 'Please sign in to access the analytics section.',
+            by: 'Увайдзіце ў сістэму, каб атрымаць доступ да раздзела аналітыкі.',
+            de: 'Bitte melden Sie sich an, um auf die Analytik zuzugreifen.',
+            fr: 'Veuillez vous connecter pour accéder à la section analytique.',
+            zh: '请登录以访问分析版块。',
+          })}
         </p>
         <div className="flex flex-col sm:flex-row gap-3 items-center justify-center w-full max-w-md mx-auto">
           <GoogleLoginButton lang={lang} className="w-full sm:w-auto" size="md" />
@@ -745,7 +783,14 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full glass-pill border border-white/20 text-white font-black uppercase tracking-wider text-xs hover:bg-[#ff4d4d] hover:text-white hover:border-[#ff4d4d] transition-all active:scale-95 shadow-xl cursor-pointer"
           >
             <Mail size={16} />
-            {lang === 'ru' ? 'Зарегистрироваться через почту' : 'Register via email'}
+            {pickLang(lang, {
+              ru: 'Войти по почте',
+              en: 'Sign in with email',
+              by: 'Увайсці па пошце',
+              de: 'Mit E-Mail anmelden',
+              fr: 'Connexion par e-mail',
+              zh: '邮箱登录',
+            })}
           </button>
         </div>
       </div>
@@ -761,11 +806,25 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
         <div className="min-w-0">
           <h2 className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-[#ff4d4d] to-pink-500 uppercase flex items-center gap-3 tracking-widest">
             <Activity className="w-7 h-7 sm:w-8 sm:h-8 text-[#ff4d4d] shrink-0" />
-            Telemetry &amp; Analytics
+            {pickLang(lang, {
+              ru: 'Телеметрия и Аналитика',
+              en: 'Telemetry & Analytics',
+              by: 'Тэлеметрыя і Аналітыка',
+              de: 'Telemetrie & Analytik',
+              fr: 'Télémétrie & Analytique',
+              zh: '遥测与分析',
+            })}
           </h2>
           <div className="flex items-center gap-2.5 flex-wrap mt-1">
             <p className="text-xs sm:text-sm text-gray-300/85">
-              {lang === 'ru' ? 'Мониторинг визитов, устройств, регионов и IP-адресов.' : 'User visits, device IDs, regions and IP registry.'}
+              {pickLang(lang, {
+                ru: 'Мониторинг визитов, устройств, регионов и IP-адресов.',
+                en: 'User visits, device IDs, regions and IP registry.',
+                by: 'Маніторынг візітаў, прылад, рэгіёнаў і IP-адрасоў.',
+                de: 'Überwachung von Besuchen, Geräten, Regionen und IPs.',
+                fr: 'Suivi des visites, appareils, régions et adresses IP.',
+                zh: '访问、设备标识、地区及 IP 注册表监控。',
+              })}
             </p>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-mono font-bold">
               <Server size={11} />
@@ -781,7 +840,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
               onClick={() => fetchTelemetryData(false)}
               disabled={isRefreshing}
               className="p-1 rounded-full text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40"
-              title={lang === 'ru' ? 'Обновить сейчас' : 'Refresh now'}
+              title={pickLang(lang, { ru: 'Обновить сейчас', en: 'Refresh now', by: 'Абнавіць зараз', de: 'Jetzt aktualisieren', fr: 'Actualiser', zh: '立即刷新' })}
             >
               <RefreshCw size={13} className={isRefreshing ? 'animate-spin text-[#ff4d4d]' : ''} />
             </button>
@@ -797,17 +856,24 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
               className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase transition-colors cursor-pointer ${
                 isLiveSyncActive ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-white/5 text-gray-400'
               }`}
-              title={lang === 'ru' ? 'Авто-обновление (15с)' : 'Auto-sync (15s)'}
+              title={pickLang(lang, { ru: 'Авто-обновление (15с)', en: 'Auto-sync (15s)', by: 'Аўта-абнаўленне (15с)', de: 'Auto-Sync (15s)', fr: 'Synchro auto (15s)', zh: '自动刷新 (15秒)' })}
             >
-              {isLiveSyncActive ? (lang === 'ru' ? 'Авто 15с' : 'Auto 15s') : 'OFF'}
+              {isLiveSyncActive ? pickLang(lang, { ru: 'Авто 15с', en: 'Auto 15s', by: 'Аўта 15с', de: 'Auto 15s', fr: 'Auto 15s', zh: '自动 15s' }) : 'OFF'}
             </button>
           </div>
 
-          <div className="relative flex-1 min-w-[190px] sm:w-60">
+          <div className="relative flex-1 min-w-[180px] sm:w-60">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
             <input
               type="text"
-              placeholder={lang === 'ru' ? 'Поиск: IP, юзер, регион, dev...' : 'Search IP, user, region...'}
+              placeholder={pickLang(lang, {
+                ru: 'Поиск: IP, юзер, регион, dev...',
+                en: 'Search IP, user, region, dev...',
+                by: 'Пошук: IP, юзер, рэгіён...',
+                de: 'Suche: IP, Nutzer, Region...',
+                fr: 'Rechercher IP, utilisateur, région...',
+                zh: '搜索 IP、用户、地区、设备...',
+              })}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -834,10 +900,10 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
           <button
             onClick={() => handleResetTrafficData(false)}
             className="px-3 py-2 rounded-full glass-island hover:bg-amber-500/20 text-amber-300 border border-amber-500/35 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
-            title={lang === 'ru' ? 'Очистить локальный вид и фильтры' : 'Reset local view'}
+            title={pickLang(lang, { ru: 'Очистить локальный вид и фильтры', en: 'Reset local view', by: 'Скінуць выгляд', de: 'Ansicht zurücksetzen', fr: 'Réinitialiser la vue', zh: '重置视图' })}
           >
             <RotateCcw size={13} />
-            <span className="hidden sm:inline">{lang === 'ru' ? 'Сброс' : 'Reset'}</span>
+            <span className="hidden sm:inline">{pickLang(lang, { ru: 'Сброс', en: 'Reset', by: 'Скід', de: 'Reset', fr: 'Reset', zh: '重置' })}</span>
           </button>
 
           <button
@@ -854,10 +920,10 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
             onClick={triggerPrintTelemetry}
             disabled={filteredLogs.length === 0}
             className="px-3 py-2 rounded-full glass-island hover:bg-[#a855f7] text-gray-200 hover:text-white border border-white/20 hover:border-[#a855f7] text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40 cursor-pointer"
-            title={lang === 'ru' ? 'Печать / PDF' : 'Print / PDF'}
+            title={pickLang(lang, { ru: 'Печать / PDF', en: 'Print / PDF', by: 'Друк / PDF', de: 'Drucken / PDF', fr: 'Imprimer / PDF', zh: '打印 / PDF' })}
           >
             <Printer size={13} />
-            <span className="hidden sm:inline">{lang === 'ru' ? 'Печать' : 'Print'}</span>
+            <span className="hidden sm:inline">{pickLang(lang, { ru: 'Печать', en: 'Print', by: 'Друк', de: 'Drucken', fr: 'Imprimer', zh: '打印' })}</span>
           </button>
 
           {role === 'admin' && (
@@ -865,10 +931,12 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
               onClick={() => handleResetTrafficData(true)}
               disabled={isDeletingAll}
               className="px-3 py-2 rounded-full glass-island hover:bg-red-600 text-red-400 hover:text-white border border-red-500/40 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40 cursor-pointer"
-              title={lang === 'ru' ? 'Полная очистка SQLite базы и IP' : 'Purge SQLite database & IPs'}
+              title={pickLang(lang, { ru: 'Полная очистка SQLite базы и IP', en: 'Purge SQLite database & IPs', by: 'Поўная ачыстка БД і IP', de: 'SQLite-DB & IPs leeren', fr: 'Purger la BD SQLite & IPs', zh: '清空数据库与 IP' })}
             >
               <Trash2 size={13} />
-              <span className="hidden sm:inline">{isDeletingAll ? '...' : (lang === 'ru' ? 'Очистить БД' : 'Purge DB')}</span>
+              <span className="hidden sm:inline">
+                {isDeletingAll ? '...' : pickLang(lang, { ru: 'Очистить БД', en: 'Purge DB', by: 'Ачысціць БД', de: 'DB leeren', fr: 'Purger BD', zh: '清空库' })}
+              </span>
             </button>
           )}
         </div>
@@ -912,7 +980,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
           }`}
         >
           <BarChart2 size={15} />
-          <span>{lang === 'ru' ? 'Телеметрия и Визиты' : 'Telemetry & Visits'}</span>
+          <span>{pickLang(lang, { ru: 'Телеметрия и Визиты', en: 'Telemetry & Visits', by: 'Тэлеметрыя і Візіты', de: 'Telemetrie & Besuche', fr: 'Télémétrie & Visites', zh: '遥测与访问' })}</span>
           <span className="px-1.5 py-0.5 rounded-full bg-black/25 text-[10px] font-mono tabular-nums">{logs.length}</span>
         </button>
 
@@ -925,7 +993,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
           }`}
         >
           <Globe size={15} />
-          <span>{lang === 'ru' ? 'Реестр IP-адресов' : 'IP Registry'}</span>
+          <span>{pickLang(lang, { ru: 'Реестр IP-адресов', en: 'IP Registry', by: 'Рэестр IP-адрасоў', de: 'IP-Register', fr: 'Registre IP', zh: 'IP 注册表' })}</span>
           <span className="px-1.5 py-0.5 rounded-full bg-black/25 text-[10px] font-mono tabular-nums">{ipRegistry.length}</span>
         </button>
 
@@ -938,7 +1006,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
           }`}
         >
           <ShieldCheck size={15} />
-          <span>{lang === 'ru' ? 'Журнал Админов' : 'Admin Audit'}</span>
+          <span>{pickLang(lang, { ru: 'Журнал Админов', en: 'Admin Audit', by: 'Журнал Адмінаў', de: 'Admin-Audit', fr: 'Audit Admin', zh: '管理审计' })}</span>
         </button>
       </div>
 
@@ -951,13 +1019,25 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
             <div>
               <h3 className="text-base sm:text-lg font-black text-white uppercase tracking-wider flex items-center gap-2">
                 <Globe className="text-cyan-400" size={20} />
-                {lang === 'ru' ? 'Сохранённые IP-адреса и Гео-профили' : 'Persisted IP Addresses & Geo Profiles'}
+                {pickLang(lang, {
+                  ru: 'Сохранённые IP-адреса и Гео-профили',
+                  en: 'Persisted IP Addresses & Geo Profiles',
+                  by: 'Захаваныя IP-адрасы і Геа-профілі',
+                  de: 'Gespeicherte IPs & Geo-Profile',
+                  fr: 'Adresses IP & Profils Géo enregistrés',
+                  zh: '已保存的 IP 与地理信息',
+                })}
                 <span className="text-xs font-mono text-gray-400 tabular-nums">({filteredIps.length})</span>
               </h3>
               <p className="text-xs text-gray-400 mt-0.5">
-                {lang === 'ru'
-                  ? 'Каждый зафиксированный IP сохраняется в выделенной БД с привязкой к региону, аккаунтам и Device ID.'
-                  : 'Every observed IP is persisted in the dedicated analytics DB with region, accounts and Device IDs.'}
+                {pickLang(lang, {
+                  ru: 'Каждый зафиксированный IP сохраняется в выделенной БД с привязкой к региону, аккаунтам и Device ID.',
+                  en: 'Every observed IP is persisted in the dedicated analytics DB with region, accounts and Device IDs.',
+                  by: 'Кожны зафіксаваны IP захоўваецца ў БД з прывязкай да рэгіёна, акаўнтаў і Device ID.',
+                  de: 'Jede erfasste IP wird mit Region, Konten und Geräte-IDs in der Datenbank gespeichert.',
+                  fr: 'Chaque IP observée est stockée avec sa région, ses comptes et Device ID.',
+                  zh: '每个检测到的 IP 都会连同地区、账号和设备 ID 保存在分析数据库中。',
+                })}
               </p>
             </div>
           </div>
@@ -965,7 +1045,14 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
           {filteredIps.length === 0 ? (
             <div className="py-14 text-center text-gray-400 text-sm">
               <Globe className="w-10 h-10 mx-auto mb-2 text-gray-500" />
-              {lang === 'ru' ? 'Сохранённые IP-адреса пока не найдены.' : 'No saved IP records found yet.'}
+              {pickLang(lang, {
+                ru: 'Сохранённые IP-адреса пока не найдены.',
+                en: 'No saved IP records found yet.',
+                by: 'Захаваныя IP-адрасы пакуль не знойдзены.',
+                de: 'Noch keine gespeicherten IPs gefunden.',
+                fr: 'Aucune adresse IP enregistrée pour le moment.',
+                zh: '暂未找到已保存的 IP 记录。',
+              })}
             </div>
           ) : (
             <>
@@ -998,7 +1085,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                             </button>
                           </div>
                           <span className="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-mono font-bold tabular-nums shrink-0">
-                            {ipItem.hitCount} {lang === 'ru' ? 'хит.' : 'hits'}
+                            {ipItem.hitCount} {pickLang(lang, { ru: 'хит.', en: 'hits', by: 'хіт.', de: 'Hits', fr: 'clics', zh: '次' })}
                           </span>
                         </div>
 
@@ -1026,16 +1113,16 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                             </div>
                           )}
                           <div className="flex items-center justify-between text-[10px] text-gray-400 font-mono tabular-nums pt-0.5">
-                            <span>{lang === 'ru' ? 'Аккаунтов:' : 'Users:'} {ipItem.userIds.length}</span>
-                            <span>{lang === 'ru' ? 'Устройств:' : 'Devices:'} {ipItem.deviceIds.length}</span>
+                            <span>{pickLang(lang, { ru: 'Аккаунтов:', en: 'Users:', by: 'Акаўнтаў:', de: 'Nutzer:', fr: 'Comptes :', zh: '账号：' })} {ipItem.userIds.length}</span>
+                            <span>{pickLang(lang, { ru: 'Устройств:', en: 'Devices:', by: 'Прылад:', de: 'Geräte:', fr: 'Appareils :', zh: '设备：' })} {ipItem.deviceIds.length}</span>
                           </div>
                         </div>
                       </div>
 
                       <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10 text-[10px] font-mono text-gray-400 tabular-nums">
                         <div>
-                          <div>{lang === 'ru' ? 'Первый:' : 'First:'} {firstSeenDt.date} {firstSeenDt.time}</div>
-                          <div>{lang === 'ru' ? 'Посл.:' : 'Last:'} {lastSeenDt.date} {lastSeenDt.time}</div>
+                          <div>{pickLang(lang, { ru: 'Первый:', en: 'First:', by: 'Першы:', de: 'Erste:', fr: 'Première :', zh: '首次：' })} {firstSeenDt.date} {firstSeenDt.time}</div>
+                          <div>{pickLang(lang, { ru: 'Посл.:', en: 'Last:', by: 'Апош.:', de: 'Letzte:', fr: 'Dernière :', zh: '最近：' })} {lastSeenDt.date} {lastSeenDt.time}</div>
                         </div>
                         <button
                           onClick={() => {
@@ -1045,7 +1132,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                           }}
                           className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-[#ff4d4d] text-white font-sans font-bold text-[11px] transition-colors cursor-pointer shrink-0"
                         >
-                          {lang === 'ru' ? 'Логи IP' : 'Filter Logs'}
+                          {pickLang(lang, { ru: 'Логи IP', en: 'Filter Logs', by: 'Логі IP', de: 'IP-Logs', fr: 'Journaux IP', zh: '筛选日志' })}
                         </button>
                       </div>
                     </div>
@@ -1057,7 +1144,14 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
               {totalIpPages > 1 && (
                 <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
                   <span className="text-gray-400 font-mono tabular-nums">
-                    {lang === 'ru' ? `Стр. ${safeIpPage} из ${totalIpPages}` : `Page ${safeIpPage} of ${totalIpPages}`}
+                    {pickLang(lang, {
+                      ru: `Стр. ${safeIpPage} из ${totalIpPages}`,
+                      en: `Page ${safeIpPage} of ${totalIpPages}`,
+                      by: `Стар. ${safeIpPage} з ${totalIpPages}`,
+                      de: `Seite ${safeIpPage} von ${totalIpPages}`,
+                      fr: `Page ${safeIpPage} sur ${totalIpPages}`,
+                      zh: `第 ${safeIpPage} / ${totalIpPages} 页`,
+                    })}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -1099,7 +1193,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
             <div className="flex items-center gap-2 flex-wrap">
               <Filter size={15} className="text-[#ff4d4d] ml-1" />
               <span className="text-xs font-bold text-gray-300 uppercase tracking-wider">
-                {lang === 'ru' ? 'Период:' : 'Period:'}
+                {pickLang(lang, { ru: 'Период:', en: 'Period:', by: 'Перыяд:', de: 'Zeitraum:', fr: 'Période :', zh: '周期：' })}
               </span>
               <div className="flex items-center glass-island border border-white/15 rounded-full p-1 shadow-inner">
                 {(['24h', '7d', '30d', 'all'] as const).map((p) => (
@@ -1131,7 +1225,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                   }`}
                 >
                   <LayoutGrid size={13} />
-                  <span>{lang === 'ru' ? 'Превью' : 'Preview'}</span>
+                  <span>{pickLang(lang, { ru: 'Превью', en: 'Preview', by: 'Прэв’ю', de: 'Vorschau', fr: 'Aperçu', zh: '预览' })}</span>
                 </button>
                 <button
                   onClick={() => setViewMode('table')}
@@ -1140,13 +1234,13 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                   }`}
                 >
                   <Table2 size={13} />
-                  <span>{lang === 'ru' ? 'Таблица' : 'Table'}</span>
+                  <span>{pickLang(lang, { ru: 'Таблица', en: 'Table', by: 'Табліца', de: 'Tabelle', fr: 'Tableau', zh: '表格' })}</span>
                 </button>
               </div>
 
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
-                  {lang === 'ru' ? 'Раздел:' : 'Section:'}
+                  {pickLang(lang, { ru: 'Раздел:', en: 'Section:', by: 'Раздзел:', de: 'Bereich:', fr: 'Section :', zh: '版块：' })}
                 </span>
                 <div className="w-36 sm:w-44">
                   <CustomSelect
@@ -1157,7 +1251,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                     }}
                     className="!glass-island !border-white/20 !text-gray-200 !text-xs !rounded-full !px-3.5 !py-1.5"
                     options={[
-                      { value: 'ALL', label: lang === 'ru' ? 'Все разделы' : 'All Sections' },
+                      { value: 'ALL', label: pickLang(lang, { ru: 'Все разделы', en: 'All Sections', by: 'Усе раздзелы', de: 'Alle Bereiche', fr: 'Toutes sections', zh: '所有版块' }) },
                       ...activeSections.map((sec) => ({
                         value: sec,
                         label: getSectionLabel(sec, lang)
@@ -1177,8 +1271,8 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                 <Database className="text-[#ff4d4d]" size={19} />
                 <h3 className="text-base sm:text-lg font-black text-white uppercase tracking-wider">
                   {viewMode === 'preview'
-                    ? (lang === 'ru' ? 'Превью событий' : 'Telemetry Preview')
-                    : (lang === 'ru' ? 'Таблица событий' : 'Telemetry Table')}
+                    ? pickLang(lang, { ru: 'Превью событий', en: 'Telemetry Preview', by: 'Прэв’ю падзей', de: 'Ereignisvorschau', fr: 'Aperçu télémétrie', zh: '事件预览' })
+                    : pickLang(lang, { ru: 'Таблица событий', en: 'Telemetry Table', by: 'Табліца падзей', de: 'Ereignistabelle', fr: 'Tableau télémétrie', zh: '事件表格' })}
                 </h3>
                 <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-xs font-mono text-gray-200 tabular-nums">
                   {filteredLogs.length}
@@ -1187,7 +1281,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
 
               <div className="flex items-center gap-3 flex-wrap justify-between sm:justify-end">
                 <div className="flex items-center gap-1.5 text-xs text-gray-300">
-                  <span className="text-gray-400">{lang === 'ru' ? 'На стр.:' : 'Per page:'}</span>
+                  <span className="text-gray-400">{pickLang(lang, { ru: 'На стр.:', en: 'Per page:', by: 'На стар.:', de: 'Pro Seite:', fr: 'Par page :', zh: '每页：' })}</span>
                   {[15, 30, 50].map((size) => (
                     <button
                       key={size}
@@ -1209,14 +1303,14 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                     <button
                       onClick={() => tableContainerRef.current?.scrollBy({ left: -260, behavior: 'smooth' })}
                       className="p-1.5 rounded-full glass-island border border-white/20 text-gray-200 hover:text-white cursor-pointer"
-                      title={lang === 'ru' ? 'Листать таблицу влево' : 'Scroll left'}
+                      title={pickLang(lang, { ru: 'Листать таблицу влево', en: 'Scroll left', by: 'Гаротаць улева', de: 'Nach links', fr: 'Défiler à gauche', zh: '向左滚动' })}
                     >
                       <ChevronLeft size={14} />
                     </button>
                     <button
                       onClick={() => tableContainerRef.current?.scrollBy({ left: 260, behavior: 'smooth' })}
                       className="p-1.5 rounded-full glass-island border border-white/20 text-gray-200 hover:text-white cursor-pointer"
-                      title={lang === 'ru' ? 'Листать таблицу вправо' : 'Scroll right'}
+                      title={pickLang(lang, { ru: 'Листать таблицу вправо', en: 'Scroll right', by: 'Гаротаць управа', de: 'Nach rechts', fr: 'Défiler à droite', zh: '向右滚动' })}
                     >
                       <ChevronRight size={14} />
                     </button>
@@ -1228,13 +1322,13 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
             {loading ? (
               <div className="flex items-center justify-center h-48">
                 <span className="text-gray-300 text-sm">
-                  {lang === 'ru' ? 'Загрузка аналитики...' : 'Loading analytics...'}
+                  {pickLang(lang, { ru: 'Загрузка аналитики...', en: 'Loading analytics...', by: 'Загрузка аналітыкі...', de: 'Analytik wird geladen...', fr: 'Chargement analytique...', zh: '加载分析数据...' })}
                 </span>
               </div>
             ) : filteredLogs.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-48 text-center text-gray-400">
                 <Database className="w-11 h-11 text-gray-500 mb-2" />
-                <p className="text-sm">{lang === 'ru' ? 'Записи не найдены или список пуст.' : 'No telemetry logs found.'}</p>
+                <p className="text-sm">{pickLang(lang, { ru: 'Записи не найдены или список пуст.', en: 'No telemetry logs found.', by: 'Запісы не знойдзены.', de: 'Keine Einträge gefunden.', fr: 'Aucune entrée trouvée.', zh: '未找到遥测记录。' })}</p>
               </div>
             ) : viewMode === 'preview' ? (
               /* COMPACT BALANCED PREVIEW CARDS (ZERO CLIPPING) */
@@ -1331,13 +1425,13 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                               className="px-3 py-1.5 rounded-full glass-island border border-white/20 hover:border-cyan-400/60 text-cyan-300 hover:text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                             >
                               <Eye size={13} />
-                              <span>{lang === 'ru' ? 'Карточка' : 'Card'}</span>
+                              <span>{pickLang(lang, { ru: 'Карточка', en: 'Card', by: 'Картка', de: 'Karte', fr: 'Fiche', zh: '卡片' })}</span>
                             </button>
                             {(role === 'admin' || role === 'moderator') && (
                               <button
                                 onClick={() => handleDeleteLog(log.id)}
                                 className="p-2 rounded-full glass-island border border-white/20 hover:border-red-500/60 text-gray-400 hover:text-red-400 transition-colors cursor-pointer"
-                                title={lang === 'ru' ? 'Удалить' : 'Delete'}
+                                title={pickLang(lang, { ru: 'Удалить', en: 'Delete', by: 'Выдаліць', de: 'Löschen', fr: 'Supprimer', zh: '删除' })}
                               >
                                 <Trash2 size={13} />
                               </button>
@@ -1358,14 +1452,14 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                 <table className="w-full min-w-[980px] text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-white/5 border-b border-white/10 text-gray-300 uppercase tracking-wider text-[10px]">
-                      <th className="py-3 px-3.5 font-bold">{lang === 'ru' ? 'Юзер & Устройство' : 'User & Device'}</th>
+                      <th className="py-3 px-3.5 font-bold">{pickLang(lang, { ru: 'Юзер & Устройство', en: 'User & Device', by: 'Юзер і Прылада', de: 'Nutzer & Gerät', fr: 'Utilisateur & Appareil', zh: '用户与设备' })}</th>
                       <th className="py-3 px-3.5 font-bold">IP &amp; Geo</th>
-                      <th className="py-3 px-3.5 font-bold">{lang === 'ru' ? 'Раздел' : 'Section'}</th>
-                      <th className="py-3 px-3.5 font-bold">{lang === 'ru' ? 'Платформа' : 'Platform'}</th>
-                      <th className="py-3 px-3.5 font-bold">{lang === 'ru' ? 'Экран' : 'Screen'}</th>
-                      <th className="py-3 px-3.5 font-bold">{lang === 'ru' ? 'Железо' : 'Hardware'}</th>
+                      <th className="py-3 px-3.5 font-bold">{pickLang(lang, { ru: 'Раздел', en: 'Section', by: 'Раздзел', de: 'Bereich', fr: 'Section', zh: '版块' })}</th>
+                      <th className="py-3 px-3.5 font-bold">{pickLang(lang, { ru: 'Платформа', en: 'Platform', by: 'Платформа', de: 'Plattform', fr: 'Plateforme', zh: '平台' })}</th>
+                      <th className="py-3 px-3.5 font-bold">{pickLang(lang, { ru: 'Экран', en: 'Screen', by: 'Экран', de: 'Bildschirm', fr: 'Écran', zh: '屏幕' })}</th>
+                      <th className="py-3 px-3.5 font-bold">{pickLang(lang, { ru: 'Железо', en: 'Hardware', by: 'Жалеза', de: 'Hardware', fr: 'Matériel', zh: '硬件' })}</th>
                       <th className="py-3 px-3.5 font-bold text-right sticky right-0 bg-[#14141f]/95 backdrop-blur-md">
-                        {lang === 'ru' ? 'Время & Действия' : 'Time & Actions'}
+                        {pickLang(lang, { ru: 'Время & Действия', en: 'Time & Actions', by: 'Час і Дзеянні', de: 'Zeit & Aktionen', fr: 'Heure & Actions', zh: '时间与操作' })}
                       </th>
                     </tr>
                   </thead>
@@ -1433,7 +1527,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                               <button
                                 onClick={() => setSelectedLog(log)}
                                 className="p-1.5 rounded-full glass-island border border-white/20 text-cyan-300 hover:text-white cursor-pointer"
-                                title={lang === 'ru' ? 'Открыть карточку' : 'Inspect'}
+                                title={pickLang(lang, { ru: 'Открыть карточку', en: 'Inspect', by: 'Адкрыць картку', de: 'Details', fr: 'Inspecter', zh: '查看卡片' })}
                               >
                                 <Eye size={13} />
                               </button>
@@ -1441,7 +1535,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                                 <button
                                   onClick={() => handleDeleteLog(log.id)}
                                   className="p-1.5 rounded-full glass-island border border-white/20 text-gray-400 hover:text-red-400 cursor-pointer"
-                                  title={lang === 'ru' ? 'Удалить' : 'Delete'}
+                                  title={pickLang(lang, { ru: 'Удалить', en: 'Delete', by: 'Выдаліць', de: 'Löschen', fr: 'Supprimer', zh: '删除' })}
                                 >
                                   <Trash2 size={13} />
                                 </button>
@@ -1460,9 +1554,19 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
             {filteredLogs.length > 0 && (
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-white/10">
                 <div className="text-xs text-gray-400 font-mono tabular-nums">
-                  {lang === 'ru'
-                    ? `Показано ${(safeCurrentPage - 1) * logsPerPage + 1}–${Math.min(safeCurrentPage * logsPerPage, filteredLogs.length)} из ${filteredLogs.length}`
-                    : `Showing ${(safeCurrentPage - 1) * logsPerPage + 1}–${Math.min(safeCurrentPage * logsPerPage, filteredLogs.length)} of ${filteredLogs.length}`}
+                  {(() => {
+                    const from = (safeCurrentPage - 1) * logsPerPage + 1;
+                    const to = Math.min(safeCurrentPage * logsPerPage, filteredLogs.length);
+                    const total = filteredLogs.length;
+                    return pickLang(lang, {
+                      ru: `Показано ${from}–${to} из ${total}`,
+                      en: `Showing ${from}–${to} of ${total}`,
+                      by: `Паказана ${from}–${to} з ${total}`,
+                      de: `Zeige ${from}–${to} von ${total}`,
+                      fr: `Affichage ${from}–${to} sur ${total}`,
+                      zh: `显示 ${from}–${to} / ${total}`,
+                    });
+                  })()}
                 </div>
 
                 <div className="flex items-center gap-1 flex-wrap justify-center">
@@ -1564,7 +1668,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                         disabled={selectedLogIndex <= 0}
                         onClick={() => selectedLogIndex > 0 && setSelectedLog(filteredLogs[selectedLogIndex - 1])}
                         className="p-1.5 rounded-full text-gray-200 hover:bg-white/10 disabled:opacity-30 cursor-pointer"
-                        title={lang === 'ru' ? 'Предыдущая карточка' : 'Previous card'}
+                        title={pickLang(lang, { ru: 'Предыдущая карточка', en: 'Previous card', by: 'Папярэдняя картка', de: 'Vorherige Karte', fr: 'Fiche précédente', zh: '上一张卡片' })}
                       >
                         <ChevronLeft size={15} />
                       </button>
@@ -1578,7 +1682,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                           setSelectedLog(filteredLogs[selectedLogIndex + 1])
                         }
                         className="p-1.5 rounded-full text-gray-200 hover:bg-white/10 disabled:opacity-30 cursor-pointer"
-                        title={lang === 'ru' ? 'Следующая карточка' : 'Next card'}
+                        title={pickLang(lang, { ru: 'Следующая карточка', en: 'Next card', by: 'Наступная картка', de: 'Nächste Karte', fr: 'Fiche suivante', zh: '下一张卡片' })}
                       >
                         <ChevronRight size={15} />
                       </button>
@@ -1599,7 +1703,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                 {/* Identity & Device */}
                 <div className="glass-island border border-white/15 p-4 rounded-2xl space-y-1.5">
                   <span className="text-gray-400 uppercase tracking-widest text-[10px] block font-sans font-bold">
-                    {lang === 'ru' ? 'Пользователь и Устройство' : 'Identity & Device'}
+                    {pickLang(lang, { ru: 'Пользователь и Устройство', en: 'Identity & Device', by: 'Карыстальнік і Прылада', de: 'Identität & Gerät', fr: 'Identité & Appareil', zh: '用户与设备' })}
                   </span>
                   <div className="text-white font-bold text-sm">{selectedLog.displayName || 'Guest'}</div>
                   <div className="text-gray-300 break-all">{selectedLog.userEmail || 'anonymous'}</div>
@@ -1622,14 +1726,16 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                     <div className="text-cyan-300 text-[11px]">Fingerprint: {selectedLog.fingerprint}</div>
                   )}
                   <div className={`text-[11px] font-bold ${selectedLog.adblockDetected ? 'text-amber-400' : 'text-emerald-400'}`}>
-                    AdBlock: {selectedLog.adblockDetected ? (lang === 'ru' ? 'Активен' : 'Detected') : (lang === 'ru' ? 'Нет' : 'Clean')}
+                    AdBlock: {selectedLog.adblockDetected
+                      ? pickLang(lang, { ru: 'Активен', en: 'Detected', by: 'Актыўны', de: 'Aktiv', fr: 'Détecté', zh: '已检测到' })
+                      : pickLang(lang, { ru: 'Нет', en: 'Clean', by: 'Няма', de: 'Nein', fr: 'Aucun', zh: '无' })}
                   </div>
                 </div>
 
                 {/* IP & GeoIP Block */}
                 <div className="glass-island border border-cyan-500/30 p-4 rounded-2xl space-y-1.5">
                   <span className="text-cyan-400 uppercase tracking-widest text-[10px] block font-sans font-bold">
-                    {lang === 'ru' ? 'IP-Адрес и Геолокация' : 'IP Address & GeoIP'}
+                    {pickLang(lang, { ru: 'IP-Адрес и Геолокация', en: 'IP Address & GeoIP', by: 'IP-Адрас і Геалакацыя', de: 'IP-Adresse & GeoIP', fr: 'Adresse IP & GeoIP', zh: 'IP 地址与地理定位' })}
                   </span>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-white font-black text-sm tabular-nums">{selectedLog.ipAddress || 'unknown'}</span>
@@ -1644,9 +1750,9 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                     )}
                   </div>
                   <div className="text-gray-200">
-                    {lang === 'ru' ? 'Регион' : 'Region'}: <span className="text-[#ff6b6b] font-black">{selectedLog.regionCode || extractRegionFromDeviceId(selectedLog.deviceId)}</span> · {selectedLog.ipCountry || 'Unknown'}
+                    {pickLang(lang, { ru: 'Регион', en: 'Region', by: 'Рэгіён', de: 'Region', fr: 'Région', zh: '地区' })}: <span className="text-[#ff6b6b] font-black">{selectedLog.regionCode || extractRegionFromDeviceId(selectedLog.deviceId)}</span> · {selectedLog.ipCountry || 'Unknown'}
                   </div>
-                  <div className="text-gray-300">{lang === 'ru' ? 'Город' : 'City'}: {selectedLog.ipCity || 'Unknown'}</div>
+                  <div className="text-gray-300">{pickLang(lang, { ru: 'Город', en: 'City', by: 'Горад', de: 'Stadt', fr: 'Ville', zh: '城市' })}: {selectedLog.ipCity || 'Unknown'}</div>
                   <div className="text-gray-400 text-[11px] truncate" title={selectedLog.ipIsp || ''}>
                     ISP: {selectedLog.ipIsp || 'Unknown'}
                   </div>
@@ -1660,13 +1766,13 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                 {/* Session */}
                 <div className="glass-island border border-white/15 p-4 rounded-2xl space-y-1.5">
                   <span className="text-gray-400 uppercase tracking-widest text-[10px] block font-sans font-bold">
-                    {lang === 'ru' ? 'Сессия и Контекст' : 'Session & Context'}
+                    {pickLang(lang, { ru: 'Сессия и Контекст', en: 'Session & Context', by: 'Сесія і Кантэкст', de: 'Sitzung & Kontext', fr: 'Session & Contexte', zh: '会话与上下文' })}
                   </span>
                   <div className="text-cyan-300 font-bold">
-                    {lang === 'ru' ? 'Раздел:' : 'Section:'} {getSectionLabel(selectedLog.currentSection || 'home', lang)} ({selectedLog.currentSection})
+                    {pickLang(lang, { ru: 'Раздел:', en: 'Section:', by: 'Раздзел:', de: 'Bereich:', fr: 'Section :', zh: '版块：' })} {getSectionLabel(selectedLog.currentSection || 'home', lang)} ({selectedLog.currentSection})
                   </div>
                   <div className="text-gray-200 tabular-nums">
-                    {lang === 'ru' ? 'Время:' : 'Time:'} {selectedLog.localTime || selectedLog.timestampIso || '—'}
+                    {pickLang(lang, { ru: 'Время:', en: 'Time:', by: 'Час:', de: 'Zeit:', fr: 'Heure :', zh: '时间：' })} {selectedLog.localTime || selectedLog.timestampIso || '—'}
                   </div>
                   <div className="text-purple-300 text-[11px] break-all">Session: {selectedLog.sessionId || 'N/A'}</div>
                   <div className="text-gray-400 text-[11px] break-all">Referrer: {selectedLog.referrer || 'direct'}</div>
@@ -1675,11 +1781,11 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                 {/* Display & Locale */}
                 <div className="glass-island border border-white/15 p-4 rounded-2xl space-y-1.5 tabular-nums">
                   <span className="text-gray-400 uppercase tracking-widest text-[10px] block font-sans font-bold">
-                    {lang === 'ru' ? 'Экран и Локаль' : 'Display & Locale'}
+                    {pickLang(lang, { ru: 'Экран и Локаль', en: 'Display & Locale', by: 'Экран і Лакаль', de: 'Anzeige & Gebietsschema', fr: 'Écran & Paramètres régionaux', zh: '屏幕与区域设置' })}
                   </span>
-                  <div className="text-gray-200">Screen: {selectedLog.screen} ({selectedLog.colorDepth || '24-bit'})</div>
+                  <div className="text-gray-200">{pickLang(lang, { ru: 'Экран:', en: 'Screen:', by: 'Экран:', de: 'Bildschirm:', fr: 'Écran :', zh: '屏幕：' })} {selectedLog.screen} ({selectedLog.colorDepth || '24-bit'})</div>
                   <div className="text-gray-300">Viewport: {selectedLog.viewport}</div>
-                  <div className="text-gray-300">Orientation: {selectedLog.orientation || 'N/A'} | Touch: {selectedLog.touchPoints ?? 0}</div>
+                  <div className="text-gray-300">{pickLang(lang, { ru: 'Ориентация:', en: 'Orientation:', by: 'Арыентацыя:', de: 'Ausrichtung:', fr: 'Orientation :', zh: '方向：' })} {selectedLog.orientation || 'N/A'} | Touch: {selectedLog.touchPoints ?? 0}</div>
                   <div className="text-cyan-300 text-[11px]">Lang: {selectedLog.language} | TZ: {selectedLog.timezone} ({selectedLog.timezoneOffset ?? 0}m)</div>
                 </div>
 
@@ -1687,7 +1793,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                 {(selectedLog.eventName || selectedLog.eventDetails) && (
                   <div className="glass-island border border-purple-500/35 p-4 rounded-2xl col-span-1 sm:col-span-2 space-y-1.5">
                     <span className="text-purple-300 uppercase tracking-widest text-[10px] block font-sans font-bold">
-                      {lang === 'ru' ? 'Зафиксированное событие' : 'Recorded Event Payload'}
+                      {pickLang(lang, { ru: 'Зафиксированное событие', en: 'Recorded Event Payload', by: 'Зафіксаваная падзея', de: 'Erfasstes Ereignis', fr: 'Événement enregistré', zh: '已记录事件' })}
                     </span>
                     {selectedLog.eventName && (
                       <div className="text-white font-bold">Event: <span className="text-cyan-300">{selectedLog.eventName}</span></div>
@@ -1703,7 +1809,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                 {/* Hardware & GPU */}
                 <div className="glass-island border border-white/15 p-4 rounded-2xl space-y-1.5">
                   <span className="text-gray-400 uppercase tracking-widest text-[10px] block font-sans font-bold">
-                    {lang === 'ru' ? 'Железо и GPU' : 'Hardware & GPU'}
+                    {pickLang(lang, { ru: 'Железо и GPU', en: 'Hardware & GPU', by: 'Жалеза і GPU', de: 'Hardware & GPU', fr: 'Matériel & GPU', zh: '硬件与 GPU' })}
                   </span>
                   <div className="text-emerald-300 font-bold tabular-nums">
                     CPU: {selectedLog.cores} Cores | RAM: {selectedLog.memory} GB
@@ -1716,7 +1822,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                 {/* Network & Battery */}
                 <div className="glass-island border border-white/15 p-4 rounded-2xl space-y-1.5 tabular-nums">
                   <span className="text-gray-400 uppercase tracking-widest text-[10px] block font-sans font-bold">
-                    {lang === 'ru' ? 'Сеть и Питание' : 'Network & Power'}
+                    {pickLang(lang, { ru: 'Сеть и Питание', en: 'Network & Power', by: 'Сетка і Сілкаванне', de: 'Netzwerk & Energie', fr: 'Réseau & Batterie', zh: '网络与电源' })}
                   </span>
                   <div className="text-amber-300">
                     {selectedLog.connectionType || 'Unknown'} · {selectedLog.downlinkMbps || '?'} Mbps · RTT {selectedLog.rttMs || '?'} ms
@@ -1751,7 +1857,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                     className="px-4 py-2 rounded-full bg-red-500/15 hover:bg-red-600 border border-red-500/35 text-red-300 hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Trash2 size={14} />
-                    <span>{lang === 'ru' ? 'Удалить запись' : 'Delete Record'}</span>
+                    <span>{pickLang(lang, { ru: 'Удалить запись', en: 'Delete Record', by: 'Выдаліць запіс', de: 'Eintrag löschen', fr: 'Supprimer', zh: '删除记录' })}</span>
                   </button>
                 ) : <div />}
 
@@ -1759,7 +1865,7 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
                   onClick={() => setSelectedLog(null)}
                   className="px-6 py-2.5 rounded-full bg-gradient-to-r from-red-600 to-[#ff4d4d] hover:opacity-90 text-white font-black uppercase text-xs transition-all cursor-pointer shadow-lg active:scale-95"
                 >
-                  {lang === 'ru' ? 'Закрыть' : 'Close'}
+                  {pickLang(lang, { ru: 'Закрыть', en: 'Close', by: 'Закрыць', de: 'Schließen', fr: 'Fermer', zh: '关闭' })}
                 </button>
               </div>
             </motion.div>
@@ -1771,10 +1877,17 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
         isOpen={!!logToDeleteId}
         onClose={() => setLogToDeleteId(null)}
         onConfirm={confirmDeleteLog}
-        title={lang === 'ru' ? 'Удалить запись телеметрии?' : 'Delete telemetry log?'}
-        message={lang === 'ru' ? 'Удалить выбранную запись из базы данных аналитики?' : 'Remove this telemetry record from the analytics database?'}
-        confirmText={lang === 'ru' ? 'Удалить' : 'Delete'}
-        cancelText={lang === 'ru' ? 'Отмена' : 'Cancel'}
+        title={pickLang(lang, { ru: 'Удалить запись телеметрии?', en: 'Delete telemetry log?', by: 'Выдаліць запіс тэлеметрыі?', de: 'Telemetrie-Eintrag löschen?', fr: 'Supprimer l\'entrée ?', zh: '删除遥测记录？' })}
+        message={pickLang(lang, {
+          ru: 'Удалить выбранную запись из базы данных аналитики?',
+          en: 'Remove this telemetry record from the analytics database?',
+          by: 'Выдаліць абраны запіс з базы даных аналітыкі?',
+          de: 'Diesen Eintrag aus der Analyse-Datenbank entfernen?',
+          fr: 'Supprimer cette entrée de la base analytique ?',
+          zh: '从分析数据库中删除此遥测记录？',
+        })}
+        confirmText={pickLang(lang, { ru: 'Удалить', en: 'Delete', by: 'Выдаліць', de: 'Löschen', fr: 'Supprimer', zh: '删除' })}
+        cancelText={pickLang(lang, { ru: 'Отмена', en: 'Cancel', by: 'Адмена', de: 'Abbrechen', fr: 'Annuler', zh: '取消' })}
         isDestructive={true}
       />
 
@@ -1784,20 +1897,34 @@ export const TelemetrySection: React.FC<{ lang: Language }> = ({ lang }) => {
         onConfirm={() => executeResetTrafficData(resetConfirmMode === 'purge')}
         title={
           resetConfirmMode === 'purge'
-            ? (lang === 'ru' ? 'Очистить базу аналитики и IP?' : 'Purge analytics database & IPs?')
-            : (lang === 'ru' ? 'Сбросить текущий экран?' : 'Reset local view?')
+            ? pickLang(lang, { ru: 'Очистить базу аналитики и IP?', en: 'Purge analytics database & IPs?', by: 'Ачысціць базу аналітыкі і IP?', de: 'Datenbank & IPs leeren?', fr: 'Purger la BD et les IPs ?', zh: '清空分析数据库与 IP？' })
+            : pickLang(lang, { ru: 'Сбросить текущий экран?', en: 'Reset local view?', by: 'Скінуць бягучы экран?', de: 'Lokale Ansicht zurücksetzen?', fr: 'Réinitialiser la vue ?', zh: '重置当前视图？' })
         }
         message={
           resetConfirmMode === 'purge'
-            ? (lang === 'ru'
-                ? 'Удалить все записи телеметрии и реестр IP-адресов из SQLite базы?'
-                : 'Delete all telemetry records and saved IP registry from the SQLite DB?')
-            : (lang === 'ru'
-                ? 'Очистить фильтры и текущий отображаемый список?'
-                : 'Clear filters and current view list?')
+            ? pickLang(lang, {
+                ru: 'Удалить все записи телеметрии и реестр IP-адресов из SQLite базы?',
+                en: 'Delete all telemetry records and saved IP registry from the SQLite DB?',
+                by: 'Выдаліць усе запісы тэлеметрыі і рэестр IP-адрасоў з SQLite базы?',
+                de: 'Alle Telemetriedaten und das IP-Register aus SQLite löschen?',
+                fr: 'Supprimer toutes les entrées et le registre IP de SQLite ?',
+                zh: '删除 SQLite 数据库中的所有遥测记录和 IP 注册表？',
+              })
+            : pickLang(lang, {
+                ru: 'Очистить фильтры и текущий отображаемый список?',
+                en: 'Clear filters and current view list?',
+                by: 'Ачысціць фільтры і бягучы спіс?',
+                de: 'Filter und aktuelle Liste zurücksetzen?',
+                fr: 'Effacer les filtres et la liste actuelle ?',
+                zh: '清除筛选器和当前列表？',
+              })
         }
-        confirmText={resetConfirmMode === 'purge' ? (lang === 'ru' ? 'Очистить БД' : 'Purge DB') : (lang === 'ru' ? 'Сбросить' : 'Reset')}
-        cancelText={lang === 'ru' ? 'Отмена' : 'Cancel'}
+        confirmText={
+          resetConfirmMode === 'purge'
+            ? pickLang(lang, { ru: 'Очистить БД', en: 'Purge DB', by: 'Ачысціць БД', de: 'DB leeren', fr: 'Purger BD', zh: '清空数据库' })
+            : pickLang(lang, { ru: 'Сбросить', en: 'Reset', by: 'Скінуць', de: 'Zurücksetzen', fr: 'Réinitialiser', zh: '重置' })
+        }
+        cancelText={pickLang(lang, { ru: 'Отмена', en: 'Cancel', by: 'Адмена', de: 'Abbrechen', fr: 'Annuler', zh: '取消' })}
         isDestructive={resetConfirmMode === 'purge'}
       />
     </div>

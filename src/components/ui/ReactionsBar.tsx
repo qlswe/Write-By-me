@@ -5,6 +5,7 @@ import { db } from '../../firebase';
 import { useAuth } from '../../hooks/useAuth';
 import { handleFirestoreError, OperationType } from '../../utils/errorHandlers';
 import { Language } from '../../data/translations';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface ReactionsBarProps {
   targetId: string;
@@ -18,8 +19,15 @@ export const ReactionsBar: React.FC<ReactionsBarProps> = ({
   collectionName = 'postReactions',
 }) => {
   const { user } = useAuth();
-  const isRu = lang === 'ru' || lang === 'by';
   const [reactions, setReactions] = useState<Record<string, string[]>>({});
+  const likeLabel = pickLang(lang, {
+    ru: 'Нравится',
+    en: 'Like',
+    by: 'Падабаецца',
+    de: 'Gefällt mir',
+    fr: 'J’aime',
+    zh: '赞',
+  });
 
   useEffect(() => {
     if (!targetId) return;
@@ -92,7 +100,7 @@ export const ReactionsBar: React.FC<ReactionsBarProps> = ({
           e.stopPropagation();
           handleToggleLike();
         }}
-        title={isRu ? 'Нравится' : 'Like'}
+        title={likeLabel}
         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors border shrink-0 cursor-pointer active:scale-95 ${
           hasLiked
             ? 'bg-blue-500/20 border-blue-400/50 text-blue-300'
@@ -100,7 +108,7 @@ export const ReactionsBar: React.FC<ReactionsBarProps> = ({
         }`}
       >
         <ThumbsUp size={14} className={hasLiked ? 'fill-blue-400/30 text-blue-400' : 'text-white/70'} />
-        <span>{isRu ? 'Нравится' : 'Like'}</span>
+        <span>{likeLabel}</span>
         {likeCount > 0 && (
           <span className="font-mono font-bold text-[11px] leading-none tabular-nums ml-0.5">
             {likeCount}

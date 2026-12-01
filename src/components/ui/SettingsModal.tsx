@@ -3,8 +3,9 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Type, Palette, Sparkles, Check, Monitor } from 'lucide-react';
 import { Language } from '../../data/translations';
 import { ACCENT_COLOR_PRESETS } from '../../utils/theme';
-import { useFontSize } from '../../hooks/useFontSize';
+import { useFontSize, getFontSizePresetLabel } from '../../hooks/useFontSize';
 import { ModalPortal } from './ModalPortal';
+import { pickLang } from '../../utils/i18nHelpers';
 
 export type GlassMode = 'auto' | 'legacy' | 'off';
 
@@ -31,30 +32,64 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const { fontSizePercent, setFontSize, presets } = useFontSize();
 
-  const isRu = lang === 'ru' || lang === 'by';
-
   const glassOptions: { id: GlassMode; title: string; desc: string; disabled?: boolean }[] = [
     {
       id: 'auto',
-      title: isRu ? 'Обычное жидкое стекло' : 'Standard Liquid Glass',
-      desc: isRu
-        ? 'Натуральное размытие и прозрачность (Android 12+ / Windows)'
-        : 'Natural blur & translucency (Android 12+ / Windows)',
+      title: pickLang(lang, {
+        ru: 'Обычное жидкое стекло',
+        en: 'Standard Liquid Glass',
+        by: 'Звычайнае вадкае шкло',
+        de: 'Standard-Flüssigglas',
+        fr: 'Verre liquide standard',
+        zh: '标准液态玻璃',
+      }),
+      desc: pickLang(lang, {
+        ru: 'Натуральное размытие и прозрачность (Android 12+ / Windows)',
+        en: 'Natural blur & translucency (Android 12+ / Windows)',
+        by: 'Натуральнае размыццё і празрыстасць (Android 12+ / Windows)',
+        de: 'Natürliche Unschärfe & Transparenz (Android 12+ / Windows)',
+        fr: 'Flou naturel et translucidité (Android 12+ / Windows)',
+        zh: '自然模糊与半透明效果（Android 12+ / Windows）',
+      }),
     },
     {
       id: 'legacy',
-      title: isRu ? 'С натягом (старые устройства)' : 'Legacy Glass (Old Devices)',
-      desc: isRu
-        ? 'Лёгкая прозрачность и мягкое размытие без нагрузки на GPU'
-        : 'Lightweight translucency & soft blur without GPU overload',
+      title: pickLang(lang, {
+        ru: 'С натягом (старые устройства)',
+        en: 'Legacy Glass (Old Devices)',
+        by: 'Палегчанае шкло (старыя прылады)',
+        de: 'Leichtglas (ältere Geräte)',
+        fr: 'Verre léger (anciens appareils)',
+        zh: '轻量玻璃（旧设备）',
+      }),
+      desc: pickLang(lang, {
+        ru: 'Лёгкая прозрачность и мягкое размытие без нагрузки на GPU',
+        en: 'Lightweight translucency & soft blur without GPU overload',
+        by: 'Лёгкая празрыстасць і мяккае размыццё без нагрузкі на GPU',
+        de: 'Leichte Transparenz & sanfte Unschärfe ohne GPU-Last',
+        fr: 'Translucidité légère et flou doux sans surcharge GPU',
+        zh: '轻量透明与柔和模糊，不占用过多 GPU',
+      }),
       disabled: isWindows,
     },
     {
       id: 'off',
-      title: isRu ? 'Без прозрачности' : 'Opaque Surface',
-      desc: isRu
-        ? 'Плотный фон и отключение размытия для экономии батареи'
-        : 'Solid opaque surface to save battery',
+      title: pickLang(lang, {
+        ru: 'Без прозрачности',
+        en: 'Opaque Surface',
+        by: 'Без празрыстасці',
+        de: 'Undurchsichtige Oberfläche',
+        fr: 'Surface opaque',
+        zh: '纯色不透明',
+      }),
+      desc: pickLang(lang, {
+        ru: 'Плотный фон и отключение размытия для экономии батареи',
+        en: 'Solid opaque surface to save battery',
+        by: 'Шчыльны фон і адключэнне размыцця для эканоміі батарэі',
+        de: 'Fester Hintergrund ohne Unschärfe zum Batteriesparen',
+        fr: 'Fond solide sans flou pour économiser la batterie',
+        zh: '纯色背景并关闭模糊以节省电量',
+      }),
       disabled: isWindows,
     },
   ];
@@ -85,7 +120,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               <div className="flex items-center justify-between mb-5">
                 <h2 className="text-lg font-bold tracking-tight">
-                  {isRu ? 'Настройки интерфейса' : 'Interface Settings'}
+                  {pickLang(lang, {
+                    ru: 'Настройки интерфейса',
+                    en: 'Interface Settings',
+                    by: 'Налады інтэрфейсу',
+                    de: 'Oberflächen-Einstellungen',
+                    fr: "Paramètres d'interface",
+                    zh: '界面设置',
+                  })}
                 </h2>
                 <button
                   type="button"
@@ -102,7 +144,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2 text-xs font-semibold text-white/70">
                     <Type size={15} className="text-[#ff4d4d]" />
-                    <span>{isRu ? 'Размер текста' : 'Text Size'}</span>
+                    <span>
+                      {pickLang(lang, {
+                        ru: 'Размер текста',
+                        en: 'Text Size',
+                        by: 'Памер тэксту',
+                        de: 'Textgröße',
+                        fr: 'Taille du texte',
+                        zh: '文字大小',
+                      })}
+                    </span>
                     <span className="ml-auto font-mono text-white/50 tabular-nums">{fontSizePercent}%</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -113,6 +164,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           key={preset.id}
                           type="button"
                           onClick={() => setFontSize(preset.percentage)}
+                          title={getFontSizePresetLabel(preset, lang)}
                           className={`min-h-[44px] px-3 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer border ${
                             active
                               ? 'bg-[#ff4d4d] text-white border-transparent'
@@ -131,7 +183,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-2 text-xs font-semibold text-white/70">
                       <Palette size={15} className="text-[#ff4d4d]" />
-                      <span>{isRu ? 'Акцентный цвет' : 'Accent Color'}</span>
+                      <span>
+                        {pickLang(lang, {
+                          ru: 'Акцентный цвет',
+                          en: 'Accent Color',
+                          by: 'Акцэнтны колер',
+                          de: 'Akzentfarbe',
+                          fr: "Couleur d'accent",
+                          zh: '强调色',
+                        })}
+                      </span>
                     </div>
                     <div className="grid grid-cols-5 gap-2.5">
                       {ACCENT_COLOR_PRESETS.map((preset) => {
@@ -141,7 +202,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             key={preset.hex}
                             type="button"
                             onClick={() => onUpdateUserAccentColor(preset.hex)}
-                            title={isRu ? preset.nameRu : preset.name}
+                            title={pickLang(lang, preset.names)}
                             className={`h-11 rounded-2xl flex items-center justify-center transition-transform active:scale-95 cursor-pointer border ${
                               active ? 'border-white scale-105' : 'border-white/15 hover:border-white/40'
                             }`}
@@ -157,15 +218,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Liquid Glass Mode Selector */}
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-white/70">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-white/70 flex-wrap">
                     <div className="flex items-center gap-2">
                       <Sparkles size={15} className="text-[#ff4d4d]" />
-                      <span>{isRu ? 'Режим жидкого стекла' : 'Liquid Glass Mode'}</span>
+                      <span>
+                        {pickLang(lang, {
+                          ru: 'Режим жидкого стекла',
+                          en: 'Liquid Glass Mode',
+                          by: 'Рэжым вадкага шкла',
+                          de: 'Flüssigglas-Modus',
+                          fr: 'Mode verre liquide',
+                          zh: '液态玻璃模式',
+                        })}
+                      </span>
                     </div>
                     {isWindows && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-semibold">
                         <Monitor size={11} />
-                        {isRu ? 'Windows: всегда вкл.' : 'Windows: Always On'}
+                        {pickLang(lang, {
+                          ru: 'Windows: всегда вкл.',
+                          en: 'Windows: Always On',
+                          by: 'Windows: заўсёды ўкл.',
+                          de: 'Windows: Immer an',
+                          fr: 'Windows : Toujours actif',
+                          zh: 'Windows：始终开启',
+                        })}
                       </span>
                     )}
                   </div>

@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Target, Trophy, Sparkles, Flame, Clock, ArrowRight, CheckCircle2, ChevronRight } from 'lucide-react';
 import { Language } from '../../data/translations';
 import { useDailyMissions } from '../../hooks/useDailyMissions';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface DailyMissionsBannerProps {
   lang: Language;
@@ -54,11 +55,18 @@ export const DailyMissionsBanner: React.FC<DailyMissionsBannerProps> = ({
           <div className="space-y-0.5 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#ff4d4d]/20 text-[#ff4d4d] font-black uppercase tracking-wider border border-[#ff4d4d]/30">
-                {lang === 'ru' ? 'Ежедневная Директива' : 'Daily Directive'}
+                {pickLang(lang, {
+                  ru: 'Ежедневная Директива',
+                  en: 'Daily Directive',
+                  by: 'Штодзённая Дырэктыва',
+                  de: 'Tägliche Direktive',
+                  fr: 'Directive quotidienne',
+                  zh: '每日指令',
+                })}
               </span>
               <div className="flex items-center gap-1 text-[11px] text-yellow-300 font-bold">
                 <Flame size={13} className="text-[#ff4d4d] fill-[#ff4d4d]" />
-                <span>{streak.currentStreak} дн.</span>
+                <span>{streak.currentStreak} {pickLang(lang, { ru: 'дн.', en: 'd', by: 'дз.', de: 'T.', fr: 'j', zh: '天' })}</span>
               </div>
               <div className="flex items-center gap-1 text-[11px] text-gray-400 font-mono">
                 <Clock size={11} className="text-[#ff4d4d]" />
@@ -93,7 +101,14 @@ export const DailyMissionsBanner: React.FC<DailyMissionsBannerProps> = ({
             onClick={onOpenModal}
             className="px-4 py-2 rounded-xl bg-[#2b1747] hover:bg-[#3d1f66] text-white font-black text-xs uppercase tracking-wider border border-[#ff4d4d]/40 hover:border-[#ff4d4d] shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <span>{lang === 'ru' ? 'Все задания' : 'All Missions'}</span>
+            <span>{pickLang(lang, {
+              ru: 'Все задания',
+              en: 'All Missions',
+              by: 'Усе заданні',
+              de: 'Alle Missionen',
+              fr: 'Toutes les missions',
+              zh: '全部任务',
+            })}</span>
             <ChevronRight size={14} className="text-[#ff4d4d]" />
           </button>
         </div>

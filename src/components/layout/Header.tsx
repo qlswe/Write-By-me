@@ -28,6 +28,7 @@ import { EmailLoginModal } from '../ui/EmailLoginModal';
 import { SettingsModal, GlassMode } from '../ui/SettingsModal';
 import { NotificationDrawer } from '../notifications/NotificationDrawer';
 import { useNotifications } from '../../hooks/useNotifications';
+import { pickLang, getLocalizedSectionLabel } from '../../utils/i18nHelpers';
 
 interface HeaderProps {
   lang: Language;
@@ -181,28 +182,100 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   const mobileBottomItems = [
-    { id: 'home', label: t.navHome, icon: Home },
-    { id: 'forum', label: t.navForum, icon: MessageCircle },
-    { id: 'canvas', label: lang === 'ru' ? 'Холст' : (t.navCanvas || 'Canvas'), icon: Palette },
-    { id: 'theories', label: t.navTheories, icon: BookOpen },
-    { id: 'blog', label: t.navBlog, icon: FileText },
+    { id: 'home', label: t.navHome || getLocalizedSectionLabel('home', lang), icon: Home },
+    { id: 'forum', label: t.navForum || getLocalizedSectionLabel('forum', lang), icon: MessageCircle },
+    { id: 'canvas', label: getLocalizedSectionLabel('canvas', lang), icon: Palette },
+    { id: 'theories', label: t.navTheories || getLocalizedSectionLabel('theories', lang), icon: BookOpen },
+    { id: 'blog', label: t.navBlog || getLocalizedSectionLabel('blog', lang), icon: FileText },
   ];
 
   const secondaryNavItems = navItems.filter(
     (item) => !mobileBottomItems.some((b) => b.id === item.id)
   );
 
-  const isRu = lang === 'ru' || lang === 'by';
+  const labelScrollLeft = pickLang(lang, {
+    ru: 'Прокрутить меню влево',
+    en: 'Scroll menu left',
+    by: 'Пракруціць меню ўлева',
+    de: 'Menü nach links scrollen',
+    fr: 'Faire défiler le menu à gauche',
+    zh: '向左滚动菜单',
+  });
+  const labelScrollRight = pickLang(lang, {
+    ru: 'Прокрутить меню вправо',
+    en: 'Scroll menu right',
+    by: 'Пракруціць меню ўправа',
+    de: 'Menü nach rechts scrollen',
+    fr: 'Faire défiler le menu à droite',
+    zh: '向右滚动菜单',
+  });
+  const labelSettings = pickLang(lang, {
+    ru: 'Настройки',
+    en: 'Settings',
+    by: 'Налады',
+    de: 'Einstellungen',
+    fr: 'Paramètres',
+    zh: '设置',
+  });
+  const labelInterfaceSettings = pickLang(lang, {
+    ru: 'Настройки интерфейса',
+    en: 'Interface Settings',
+    by: 'Налады інтэрфейсу',
+    de: 'Oberflächen-Einstellungen',
+    fr: "Paramètres d'interface",
+    zh: '界面设置',
+  });
+  const labelNotifications = pickLang(lang, {
+    ru: 'Уведомления',
+    en: 'Notifications',
+    by: 'Апавяшчэнні',
+    de: 'Benachrichtigungen',
+    fr: 'Notifications',
+    zh: '通知',
+  });
+  const labelSignIn = pickLang(lang, {
+    ru: 'Вход',
+    en: 'Sign In',
+    by: 'Уваход',
+    de: 'Anmelden',
+    fr: 'Connexion',
+    zh: '登录',
+  });
+  const labelSignInEmail = pickLang(lang, {
+    ru: 'Вход по почте',
+    en: 'Sign In with Email',
+    by: 'Уваход па пошце',
+    de: 'Mit E-Mail anmelden',
+    fr: 'Connexion par e-mail',
+    zh: '邮箱登录',
+  });
+  const labelProfile = pickLang(lang, {
+    ru: 'Профиль',
+    en: 'Profile',
+    by: 'Профіль',
+    de: 'Profil',
+    fr: 'Profil',
+    zh: '个人资料',
+  });
+  const labelMenu = pickLang(lang, {
+    ru: 'Меню',
+    en: 'Menu',
+    by: 'Меню',
+    de: 'Menü',
+    fr: 'Menu',
+    zh: '菜单',
+  });
 
   return (
     <>
       <header className="sticky top-2 sm:top-3 z-50 w-full max-w-6xl mx-auto px-2 sm:px-4">
-        <div className="glass-island h-14 px-3 sm:px-4 rounded-2xl flex items-center justify-between gap-4">
+        <div className="glass-island min-h-[3.25rem] sm:h-14 px-2.5 sm:px-3.5 py-1.5 rounded-2xl flex items-center justify-between gap-2 sm:gap-3 w-full max-w-full">
           {/* Brand */}
           <button
             type="button"
             onClick={() => setSection('home')}
-            className="text-base sm:text-lg font-bold text-white tracking-tight whitespace-nowrap shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
+            title={t.siteName}
+            className="min-w-0 shrink truncate text-left text-sm min-[400px]:text-base lg:text-lg font-bold text-white tracking-tight max-w-[138px] min-[380px]:max-w-[172px] sm:max-w-[220px] md:max-w-[155px] lg:max-w-[205px] xl:max-w-none cursor-pointer hover:opacity-90 transition-opacity"
           >
             {t.siteName}
           </button>
@@ -213,7 +286,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => scrollDesktopNav('left')}
-                aria-label={isRu ? 'Прокрутить меню влево' : 'Scroll menu left'}
+                aria-label={labelScrollLeft}
                 className="w-7 h-7 rounded-xl glass-pill flex items-center justify-center text-white/75 hover:text-white hover:bg-white/12 transition-colors shrink-0 cursor-pointer"
               >
                 <ChevronLeft size={15} />
@@ -232,7 +305,7 @@ export const Header: React.FC<HeaderProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => setSection(item.id)}
-                    className={`relative flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`relative flex items-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       isActive
                         ? 'bg-white/14 text-white border border-white/15'
                         : 'text-white/65 hover:text-white hover:bg-white/8 border border-transparent'
@@ -249,7 +322,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => scrollDesktopNav('right')}
-                aria-label={isRu ? 'Прокрутить меню вправо' : 'Scroll menu right'}
+                aria-label={labelScrollRight}
                 className="w-7 h-7 rounded-xl glass-pill flex items-center justify-center text-white/75 hover:text-white hover:bg-white/12 transition-colors shrink-0 cursor-pointer"
               >
                 <ChevronRight size={15} />
@@ -258,7 +331,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {/* Language Selector */}
             <div className="relative" ref={langDropdownRef}>
               <button
@@ -268,10 +341,10 @@ export const Header: React.FC<HeaderProps> = ({
                   setProfileOpen(false);
                 }}
                 aria-expanded={langOpen}
-                className="min-h-[40px] px-2.5 flex items-center gap-1.5 rounded-xl glass-pill text-xs font-semibold text-white/85 hover:text-white transition-colors cursor-pointer"
+                className="min-h-[36px] sm:min-h-[40px] px-2 sm:px-2.5 flex items-center gap-1 sm:gap-1.5 rounded-xl glass-pill text-xs font-semibold text-white/85 hover:text-white transition-colors cursor-pointer"
                 aria-label="Language"
               >
-                <Globe size={14} className="text-[#ff4d4d]" />
+                <Globe size={14} className="text-[#ff4d4d] shrink-0" />
                 <span>{lang.toUpperCase()}</span>
                 <ChevronDown size={13} className={`text-white/55 transition-transform duration-150 ${langOpen ? 'rotate-180 text-[#ff4d4d]' : ''}`} />
               </button>
@@ -323,9 +396,9 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              className="hidden sm:flex min-w-[40px] min-h-[40px] items-center justify-center rounded-xl glass-pill text-white/75 hover:text-white transition-colors cursor-pointer"
-              title={isRu ? 'Настройки' : 'Settings'}
-              aria-label={isRu ? 'Настройки' : 'Settings'}
+              className="hidden sm:flex min-w-[38px] min-h-[38px] lg:min-w-[40px] lg:min-h-[40px] items-center justify-center rounded-xl glass-pill text-white/75 hover:text-white transition-colors cursor-pointer"
+              title={labelSettings}
+              aria-label={labelSettings}
             >
               <Settings size={16} />
             </button>
@@ -334,13 +407,13 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => setNotificationDrawerOpen(true)}
-              className="relative min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl glass-pill text-white/80 hover:text-white transition-colors cursor-pointer"
-              title={isRu ? 'Уведомления' : 'Notifications'}
-              aria-label={isRu ? 'Уведомления' : 'Notifications'}
+              className="relative min-w-[36px] sm:min-w-[40px] min-h-[36px] sm:min-h-[40px] flex items-center justify-center rounded-xl glass-pill text-white/80 hover:text-white transition-colors cursor-pointer"
+              title={labelNotifications}
+              aria-label={labelNotifications}
             >
               <Bell size={16} className={notifUnreadCount > 0 ? 'text-[#ff4d4d]' : ''} />
               {notifUnreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 px-1 min-w-[16px] h-[16px] flex items-center justify-center rounded-full text-[10px] font-bold bg-[#ff4d4d] text-white tabular-nums">
+                <span className="absolute -top-0.5 -right-0.5 px-1 min-w-[16px] h-[16px] flex items-center justify-center rounded-full text-[10px] font-bold bg-[#ff4d4d] text-white tabular-nums">
                   {notifUnreadCount > 99 ? '99+' : notifUnreadCount}
                 </span>
               )}
@@ -357,7 +430,7 @@ export const Header: React.FC<HeaderProps> = ({
                       setLangOpen(false);
                     }}
                     aria-expanded={profileOpen}
-                    className="min-h-[40px] flex items-center gap-2 glass-pill px-2.5 py-1 rounded-xl text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+                    className="min-h-[38px] lg:min-h-[40px] flex items-center gap-1.5 xl:gap-2 glass-pill px-2 xl:px-2.5 py-1 rounded-xl text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
                   >
                     <img
                       src={
@@ -367,9 +440,9 @@ export const Header: React.FC<HeaderProps> = ({
                         )}`
                       }
                       alt="Avatar"
-                      className="w-6 h-6 rounded-full object-cover"
+                      className="w-6 h-6 rounded-full object-cover shrink-0"
                     />
-                    <span className="max-w-[96px] truncate">{user.displayName}</span>
+                    <span className="hidden xl:inline max-w-[96px] truncate">{user.displayName}</span>
                     <ChevronDown size={13} className={`text-white/55 transition-transform duration-150 ${profileOpen ? 'rotate-180 text-[#ff4d4d]' : ''}`} />
                   </button>
 
@@ -399,7 +472,7 @@ export const Header: React.FC<HeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                         >
                           <UserIcon size={15} />
-                          <span>{t.headerProfileSettings}</span>
+                          <span>{t.headerProfileSettings || labelProfile}</span>
                         </button>
 
                         <button
@@ -411,7 +484,7 @@ export const Header: React.FC<HeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                         >
                           <Settings size={15} />
-                          <span>{isRu ? 'Настройки' : 'Settings'}</span>
+                          <span>{labelSettings}</span>
                         </button>
 
                         <button
@@ -435,10 +508,12 @@ export const Header: React.FC<HeaderProps> = ({
                   <button
                     type="button"
                     onClick={() => setEmailLoginModalOpen(true)}
-                    className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 glass-pill hover:bg-white/12 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                    title={labelSignIn}
+                    aria-label={labelSignIn}
+                    className="min-h-[38px] inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 glass-pill hover:bg-white/12 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <UserPlus size={14} className="text-[#ff4d4d]" />
-                    <span>{isRu ? 'Вход' : 'Sign In'}</span>
+                    <span className="hidden xl:inline">{labelSignIn}</span>
                   </button>
                 </div>
               )}
@@ -448,10 +523,10 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl glass-pill text-white/85 hover:text-white cursor-pointer"
-              aria-label="Menu"
+              className="md:hidden min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center rounded-xl glass-pill text-white/85 hover:text-white cursor-pointer"
+              aria-label={labelMenu}
             >
-              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+              {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
             </button>
           </div>
         </div>
@@ -508,7 +583,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className="w-full min-h-[48px] flex items-center gap-3 px-4 py-3 rounded-2xl glass-pill text-sm font-semibold text-white/85 hover:text-white transition-colors cursor-pointer"
                 >
                   <Settings size={18} />
-                  <span>{isRu ? 'Настройки интерфейса' : 'Interface Settings'}</span>
+                  <span>{labelInterfaceSettings}</span>
                 </button>
               </div>
 
@@ -543,7 +618,7 @@ export const Header: React.FC<HeaderProps> = ({
                         className="min-h-[44px] flex items-center justify-center gap-2 glass-pill rounded-xl text-xs font-semibold text-white cursor-pointer"
                       >
                         <UserIcon size={15} />
-                        <span>{isRu ? 'Профиль' : 'Profile'}</span>
+                        <span>{labelProfile}</span>
                       </button>
 
                       <button
@@ -570,7 +645,7 @@ export const Header: React.FC<HeaderProps> = ({
                       className="w-full min-h-[48px] flex items-center justify-center gap-2 glass-pill rounded-2xl text-sm font-semibold text-white cursor-pointer"
                     >
                       <UserPlus size={18} />
-                      <span>{isRu ? 'Вход по почте' : 'Sign In with Email'}</span>
+                      <span>{labelSignInEmail}</span>
                     </button>
                     <GoogleLoginButton
                       lang={lang}

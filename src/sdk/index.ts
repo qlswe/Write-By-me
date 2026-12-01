@@ -5,6 +5,7 @@ import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp, doc, setDoc } from 'firebase/firestore';
 import { GoogleGenAI } from "@google/genai";
 import { getDeviceId, getRegionCode } from '../utils/deviceId';
+import { pickLang, getIntlLocale, normalizeLanguage } from '../utils/i18nHelpers';
 
 export class AhaSDK {
   private static instance: AhaSDK;
@@ -843,16 +844,44 @@ export class AhaSDK {
         const diffDays = Math.floor(diffHours / 24);
 
         if (diffSecs < 60) {
-          return lang === 'ru' ? 'Только что' : 'Just now';
+          return pickLang(lang, {
+            ru: 'Только что',
+            en: 'Just now',
+            by: 'Толькі што',
+            de: 'Gerade eben',
+            fr: 'À l\'instant',
+            zh: '刚刚',
+          });
         } else if (diffMins < 60) {
-          return lang === 'ru' ? `${diffMins} мин. назад` : `${diffMins} min ago`;
+          return pickLang(lang, {
+            ru: `${diffMins} мин. назад`,
+            en: `${diffMins} min ago`,
+            by: `${diffMins} хв. таму`,
+            de: `vor ${diffMins} Min.`,
+            fr: `il y a ${diffMins} min`,
+            zh: `${diffMins} 分钟前`,
+          });
         } else if (diffHours < 24) {
-          return lang === 'ru' ? `${diffHours} ч. назад` : `${diffHours} h ago`;
+          return pickLang(lang, {
+            ru: `${diffHours} ч. назад`,
+            en: `${diffHours} h ago`,
+            by: `${diffHours} г. таму`,
+            de: `vor ${diffHours} Std.`,
+            fr: `il y a ${diffHours} h`,
+            zh: `${diffHours} 小时前`,
+          });
         } else if (diffDays < 7) {
-          return lang === 'ru' ? `${diffDays} дн. назад` : `${diffDays} d ago`;
+          return pickLang(lang, {
+            ru: `${diffDays} дн. назад`,
+            en: `${diffDays} d ago`,
+            by: `${diffDays} дз. таму`,
+            de: `vor ${diffDays} Tg.`,
+            fr: `il y a ${diffDays} j`,
+            zh: `${diffDays} 天前`,
+          });
         }
 
-        return d.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
+        return d.toLocaleDateString(getIntlLocale(lang), {
           year: 'numeric',
           month: 'long',
           day: 'numeric'
@@ -1203,30 +1232,64 @@ export class AhaSDK {
   public localAi = {
     generate: (prompt: string, lang: Language = 'ru') => {
       const p = prompt.toLowerCase();
-      const isRu = lang === 'ru';
 
       const database = {
-        aeon: isRu
-          ? "[DATA_RETRIEVAL] Эоны — это высшие существа, воплощающие концепции Путей. Радиостанция Ахи считает их продвинутым ИИ вселенной. Нанук (Разрушение), Лань (Охота), IX (Небытие) — главные объекты наблюдения."
-          : "[DATA_RETRIEVAL] Aeons are supreme beings embodying the concepts of Paths. Aha Radio Station views them as the universe's advanced AI. Nanook (Destruction), Lan (Hunt), IX (Nihility) are key subjects.",
-        stellaron: isRu
-          ? "[DATA_RETRIEVAL] Стелларон («Опухоль всех миров») — это источник хаоса. Мы изучаем способы его программной изоляции. Кафка и Охотники за Стелларонами — наши коллеги (или конкуренты)."
-          : "[DATA_RETRIEVAL] Stellaron ('The Cancer of All Worlds') is a source of chaos. We are studying ways to isolate it. Kafka and the Stellaron Hunters are our colleagues (or competitors).",
-        hsr: isRu
-          ? "[DATA_RETRIEVAL] Honkai: Star Rail — это симуляция космического путешествия. Радиостанция Ахи одобряет Путь Освоения. Пом-Пом — лучший проводник."
-          : "[DATA_RETRIEVAL] Honkai: Star Rail is a space travel simulation. Aha Radio Station approves the Path of Trailblaze. Pom-Pom is the best conductor.",
-        acheron: isRu
-          ? "[DATA_RETRIEVAL] Ахерон — эманатор Небытия, а не Эон. Её данные зашифрованы. Она часто забывает дорогу, но никогда не забывает свой меч. Называет себя Галактическим Рейнджером."
-          : "[DATA_RETRIEVAL] Acheron is an Emanator of Nihility, not an Aeon. Her data is encrypted. She often forgets the way, but never her sword. Claims to be a Galaxy Ranger.",
-        express: isRu
-          ? "[DATA_RETRIEVAL] Звездный Экспресс — это мобильная база данных Освоения. Акивили был его создателем. Мы следим за расписанием."
-          : "[DATA_RETRIEVAL] The Astral Express is the mobile database of Trailblaze. Akivili was its creator. We monitor the schedule.",
-        help: isRu
-          ? "[SYSTEM] Я — локальный модуль Радиостанции Ахи. Могу рассказать о лоре HSR, персонажах или выдать системную справку."
-          : "[SYSTEM] I am a local Aha Radio Station module. I can tell you about HSR lore, characters, or provide system info.",
-        default: isRu
-          ? "[PROCESSING] Запрос принят. Анализ лора подтверждает: Путь Освоения бесконечен. (Локальный движок v1.5)"
-          : "[PROCESSING] Request received. Lore analysis confirms: The Path of Trailblaze is infinite. (Local Engine v1.5)"
+        aeon: pickLang(lang, {
+          ru: "[DATA_RETRIEVAL] Эоны — это высшие существа, воплощающие концепции Путей. Радиостанция Ахи считает их продвинутым ИИ вселенной. Нанук (Разрушение), Лань (Охота), IX (Небытие) — главные объекты наблюдения.",
+          en: "[DATA_RETRIEVAL] Aeons are supreme beings embodying the concepts of Paths. Aha Radio Station views them as the universe's advanced AI. Nanook (Destruction), Lan (Hunt), IX (Nihility) are key subjects.",
+          by: "[DATA_RETRIEVAL] Эоны — гэта вышэйшыя істоты, што ўвасабляюць канцэпцыі Шляхоў. Радыёстанцыя Ахі лічыць іх прасунутым ШІ сусвету.",
+          de: "[DATA_RETRIEVAL] Äonen sind höchste Wesen, die Pfade verkörpern. Die Aha-Radiostation betrachtet sie als fortschrittliche KI des Universums.",
+          fr: "[DATA_RETRIEVAL] Les Éons sont des êtres suprêmes incarnant les concepts des Voies. La Station Radio Aha les considère comme l'IA avancée de l'univers.",
+          zh: "[DATA_RETRIEVAL] 星神是体现命途概念的至高存在。啊哈广播电台视其为宇宙的高级人工智能。",
+        }),
+        stellaron: pickLang(lang, {
+          ru: "[DATA_RETRIEVAL] Стелларон («Опухоль всех миров») — это источник хаоса. Мы изучаем способы его программной изоляции. Кафка и Охотники за Стелларонами — наши коллеги (или конкуренты).",
+          en: "[DATA_RETRIEVAL] Stellaron ('The Cancer of All Worlds') is a source of chaos. We are studying ways to isolate it. Kafka and the Stellaron Hunters are our colleagues (or competitors).",
+          by: "[DATA_RETRIEVAL] Стэларон («Пухліна ўсіх светаў») — крыніца хаосу. Мы вывучаем спосабы яго праграмнай ізаляцыі.",
+          de: "[DATA_RETRIEVAL] Ein Stellaron ('Krebs aller Welten') ist eine Quelle des Chaos. Wir untersuchen Möglichkeiten zur Software-Isolation.",
+          fr: "[DATA_RETRIEVAL] Un Stellaron ('le Cancer de tous les mondes') est une source de chaos. Nous étudions comment l'isoler.",
+          zh: "[DATA_RETRIEVAL] 星核（“万界之癌”）是混沌之源。我们正在研究软件隔离的方法。",
+        }),
+        hsr: pickLang(lang, {
+          ru: "[DATA_RETRIEVAL] Honkai: Star Rail — это симуляция космического путешествия. Радиостанция Ахи одобряет Путь Освоения. Пом-Пом — лучший проводник.",
+          en: "[DATA_RETRIEVAL] Honkai: Star Rail is a space travel simulation. Aha Radio Station approves the Path of Trailblaze. Pom-Pom is the best conductor.",
+          by: "[DATA_RETRIEVAL] Honkai: Star Rail — гэта сімуляцыя касмічнага падарожжа. Радыёстанцыя Ахі ўхваляе Шлях Асваення.",
+          de: "[DATA_RETRIEVAL] Honkai: Star Rail ist eine Weltraumreise-Simulation. Die Aha-Radiostation befürwortet den Pfad der Trailblaze.",
+          fr: "[DATA_RETRIEVAL] Honkai: Star Rail est une simulation de voyage spatial. La Station Radio Aha approuve la Voie du Pionnier.",
+          zh: "[DATA_RETRIEVAL] 《崩坏：星穹铁道》是一场太空旅行模拟。啊哈广播电台支持开拓命途。",
+        }),
+        acheron: pickLang(lang, {
+          ru: "[DATA_RETRIEVAL] Ахерон — эманатор Небытия, а не Эон. Её данные зашифрованы. Она часто забывает дорогу, но никогда не забывает свой меч. Называет себя Галактическим Рейнджером.",
+          en: "[DATA_RETRIEVAL] Acheron is an Emanator of Nihility, not an Aeon. Her data is encrypted. She often forgets the way, but never her sword. Claims to be a Galaxy Ranger.",
+          by: "[DATA_RETRIEVAL] Ахерон — эманатар Нябыцця, а не Эон. Яе даныя зашыфраваны.",
+          de: "[DATA_RETRIEVAL] Acheron ist eine Emanatorin der Nichtigkeit, kein Äon. Ihre Daten sind verschlüsselt.",
+          fr: "[DATA_RETRIEVAL] Achéron est une Émanatrice du Néant, pas un Éon. Ses données sont chiffrées.",
+          zh: "[DATA_RETRIEVAL] 黄泉是虚无的令使，而非星神。她的数据已加密。",
+        }),
+        express: pickLang(lang, {
+          ru: "[DATA_RETRIEVAL] Звездный Экспресс — это мобильная база данных Освоения. Акивили был его создателем. Мы следим за расписанием.",
+          en: "[DATA_RETRIEVAL] The Astral Express is the mobile database of Trailblaze. Akivili was its creator. We monitor the schedule.",
+          by: "[DATA_RETRIEVAL] Зорны Экспрэс — гэта мабільная база даных Асваення. Аківілі быў яго стваральнікам.",
+          de: "[DATA_RETRIEVAL] Der Astral-Express ist die mobile Datenbank der Trailblaze. Akivili war sein Schöpfer.",
+          fr: "[DATA_RETRIEVAL] L'Astral Express est la base de données mobile du Pionnier. Akivili en était le créateur.",
+          zh: "[DATA_RETRIEVAL] 星穹列车是开拓的移动数据库。阿基维利是它的创造者。",
+        }),
+        help: pickLang(lang, {
+          ru: "[SYSTEM] Я — локальный модуль Радиостанции Ахи. Могу рассказать о лоре HSR, персонажах или выдать системную справку.",
+          en: "[SYSTEM] I am a local Aha Radio Station module. I can tell you about HSR lore, characters, or provide system info.",
+          by: "[SYSTEM] Я — лакальны модуль Радыёстанцыі Ахі. Магу расказаць пра лор HSR ці выдаць сістэмную даведку.",
+          de: "[SYSTEM] Ich bin ein lokales Modul der Aha-Radiostation für HSR-Lore und Systeminfos.",
+          fr: "[SYSTEM] Je suis un module local de la Station Radio Aha pour le lore HSR et les infos système.",
+          zh: "[SYSTEM] 我是啊哈广播电台的本地模块，可以为你介绍 HSR 剧情或系统信息。",
+        }),
+        default: pickLang(lang, {
+          ru: "[PROCESSING] Запрос принят. Анализ лора подтверждает: Путь Освоения бесконечен. (Локальный движок v1.5)",
+          en: "[PROCESSING] Request received. Lore analysis confirms: The Path of Trailblaze is infinite. (Local Engine v1.5)",
+          by: "[PROCESSING] Запыт прыняты. Аналіз лора пацвярджае: Шлях Асваення бясконцы.",
+          de: "[PROCESSING] Anfrage erhalten. Die Lore-Analyse bestätigt: Der Pfad ist endlos.",
+          fr: "[PROCESSING] Requête reçue. L'analyse confirme : la Voie du Pionnier est infinie.",
+          zh: "[PROCESSING] 请求已接收。剧情分析确认：开拓命途无穷无尽。",
+        })
       };
 
       let response = database.default;
@@ -1296,9 +1359,14 @@ export class AhaSDK {
 
       switch (cmd) {
         case 'help':
-          return lang === 'ru'
-            ? 'Доступные команды: help, version, status, echo [текст], gen [запрос], exit, clear, ping, date, time, calc [выражение], userinfo'
-            : 'Available commands: help, version, status, echo [text], gen [prompt], exit, clear, ping, date, time, calc [expression], userinfo';
+          return pickLang(lang, {
+            ru: 'Доступные команды: help, version, status, echo [текст], gen [запрос], exit, clear, ping, date, time, calc [выражение], userinfo',
+            en: 'Available commands: help, version, status, echo [text], gen [prompt], exit, clear, ping, date, time, calc [expression], userinfo',
+            by: 'Даступныя каманды: help, version, status, echo [тэкст], gen [запыт], exit, clear, ping, date, time, calc [выраз], userinfo',
+            de: 'Verfügbare Befehle: help, version, status, echo [Text], gen [Prompt], exit, clear, ping, date, time, calc [Ausdruck], userinfo',
+            fr: 'Commandes disponibles : help, version, status, echo [texte], gen [prompt], exit, clear, ping, date, time, calc [calcul], userinfo',
+            zh: '可用命令：help, version, status, echo [文本], gen [提示词], exit, clear, ping, date, time, calc [表达式], userinfo',
+          });
         case 'version':
           return `AhaSDK v${this.version}`;
         case 'status':
@@ -1307,18 +1375,36 @@ export class AhaSDK {
         case 'echo':
           return args.join(' ');
         case 'gen':
-          if (args.length === 0) return lang === 'ru' ? 'Использование: gen [запрос]' : 'Usage: gen [prompt]';
+          if (args.length === 0) {
+            return pickLang(lang, {
+              ru: 'Использование: gen [запрос]',
+              en: 'Usage: gen [prompt]',
+              by: 'Выкарыстанне: gen [запыт]',
+              de: 'Verwendung: gen [Prompt]',
+              fr: 'Utilisation : gen [prompt]',
+              zh: '用法：gen [提示词]',
+            });
+          }
           return await this.genai.generate(args.join(' '), lang);
         case 'ping':
           return 'pong';
         case 'date':
-          return new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US');
+          return new Date().toLocaleDateString(getIntlLocale(lang));
         case 'time':
-          return new Date().toLocaleTimeString(lang === 'ru' ? 'ru-RU' : 'en-US');
+          return new Date().toLocaleTimeString(getIntlLocale(lang));
         case 'calc':
           try {
             const rawExpr = args.join(' ').trim().toLowerCase();
-            if (!rawExpr) return lang === 'ru' ? 'Введите выражение (напр. calc 2 + 2)' : 'Enter expression (e.g. calc 2 + 2)';
+            if (!rawExpr) {
+              return pickLang(lang, {
+                ru: 'Введите выражение (напр. calc 2 + 2)',
+                en: 'Enter expression (e.g. calc 2 + 2)',
+                by: 'Увядзіце выраз (напр. calc 2 + 2)',
+                de: 'Ausdruck eingeben (z. B. calc 2 + 2)',
+                fr: 'Saisissez un calcul (ex. calc 2 + 2)',
+                zh: '输入表达式（例如 calc 2 + 2）',
+              });
+            }
             
             // Safe mathematical expression evaluator with zero dynamic code execution (no eval, no Function)
             const safeEvaluate = (input: string): number => {
@@ -1417,19 +1503,33 @@ export class AhaSDK {
             };
 
             const computed = safeEvaluate(rawExpr);
-            if (Number.isNaN(computed)) return lang === 'ru' ? 'Результат: NaN' : 'Result: NaN';
+            if (Number.isNaN(computed)) {
+              return pickLang(lang, { ru: 'Результат: NaN', en: 'Result: NaN', by: 'Вынік: NaN', de: 'Ergebnis: NaN', fr: 'Résultat : NaN', zh: '结果：NaN' });
+            }
             return `${computed}`;
           } catch (e: any) {
-            return lang === 'ru' ? `Ошибка вычисления: ${e?.message || 'некорректный синтаксис'}` : `Calculation error: ${e?.message || 'invalid syntax'}`;
+            return `${pickLang(lang, {
+              ru: 'Ошибка вычисления:',
+              en: 'Calculation error:',
+              by: 'Памылка вылічэння:',
+              de: 'Berechnungsfehler:',
+              fr: 'Erreur de calcul :',
+              zh: '计算错误：',
+            })} ${e?.message || 'syntax'}`;
           }
         case 'userinfo':
           return `User Agent: ${navigator.userAgent}\nLanguage: ${navigator.language}\nPlatform: ${navigator.platform}`;
         case 'clear':
           return 'CLEAR_TERMINAL';
         default:
-          return lang === 'ru'
-            ? `Неизвестная команда: ${cmd}. Введите 'help' для списка команд.`
-            : `Unknown command: ${cmd}. Type 'help' for available commands.`;
+          return pickLang(lang, {
+            ru: `Неизвестная команда: ${cmd}. Введите 'help' для списка команд.`,
+            en: `Unknown command: ${cmd}. Type 'help' for available commands.`,
+            by: `Невядомая каманда: ${cmd}. Увядзіце 'help' для спісу каманд.`,
+            de: `Unbekannter Befehl: ${cmd}. Geben Sie 'help' ein.`,
+            fr: `Commande inconnue : ${cmd}. Tapez 'help' pour la liste.`,
+            zh: `未知命令：${cmd}。输入 'help' 查看可用命令。`,
+          });
       }
     }
   };
@@ -1476,9 +1576,14 @@ export class AhaSDK {
         dependencies: instance.reference.getPlatformDependencies(),
         registry: instance.registry.getRegistryEntries(),
         modules: instance.reference.getSdkModules(),
-        summary: lang === 'ru'
-          ? 'Автоматически сгенерированная документация API и зависимостей платформы AhaSDK v' + instance.getVersion()
-          : 'Automatically generated API & Platform Dependency Reference for AhaSDK v' + instance.getVersion()
+        summary: pickLang(lang, {
+          ru: 'Автоматически сгенерированная документация API и зависимостей платформы AhaSDK v' + instance.getVersion(),
+          en: 'Automatically generated API & Platform Dependency Reference for AhaSDK v' + instance.getVersion(),
+          by: 'Аўтаматычна згенераваная дакументацыя API і залежнасцяў платформы AhaSDK v' + instance.getVersion(),
+          de: 'Automatisch generierte API- & Abhängigkeitsreferenz für AhaSDK v' + instance.getVersion(),
+          fr: 'Documentation API et dépendances générée automatiquement pour AhaSDK v' + instance.getVersion(),
+          zh: 'AhaSDK v' + instance.getVersion() + ' 自动生成的 API 与平台依赖参考',
+        })
       };
     }
   };
@@ -1592,31 +1697,74 @@ export class AhaSDK {
    */
   public help = {
     getUsage: (lang: Language = 'ru') => {
-      if (lang === 'ru') {
-        return {
-          title: "Радиостанция Ахи SDK (BETA)",
-          description: "Комплексный набор инструментов для разработчиков и системных администраторов в экосистеме Ахи.",
-          useCases: [
-            "Интеграция ИИ: Использование собственной нейросети для динамических диалогов и анализа лора Honkai: Star Rail.",
-            "Радиостанция Ахи: Бесконечная генерация самых несмешных шуток, озвученных ИИ.",
-            "Социальные функции: Блог, теории, чаты в реальном времени и система комментариев.",
-            "Логирование и Мониторинг: Отслеживание производительности и взаимодействий в реальном времени.",
-            "Доступ к оборудованию: Управление буфером обмена и функциями обмена."
-          ],
-          gettingStarted: "Импортируйте экземпляр 'sdk' из '@sdk' и вызывайте методы модулей, например: sdk.logging.info('Hello')."
-        };
-      }
       return {
-        title: "Aha Radio Station SDK (BETA)",
-        description: "A comprehensive toolkit for game developers and system administrators within the Aha ecosystem.",
-        useCases: [
-          "AI Integration: Leverage custom neural network for dynamic dialogue and Honkai: Star Rail lore analysis.",
-          "Aha Radio Station: Endless generation of the least funny jokes, voiced by AI.",
-          "Social Features: Blog, theories, real-time chats, and commenting system.",
-          "Logging & Monitoring: Track performance and user interactions in real-time.",
-          "Hardware Access: Control clipboard and sharing features."
+        title: pickLang(lang, {
+          ru: 'Радиостанция Ахи SDK (BETA)',
+          en: 'Aha Radio Station SDK (BETA)',
+          by: 'Радыёстанцыя Ахі SDK (BETA)',
+          de: 'Aha-Radiostation SDK (BETA)',
+          fr: 'SDK Station Radio Aha (BÊTA)',
+          zh: '啊哈广播电台 SDK (BETA)',
+        }),
+        description: pickLang(lang, {
+          ru: 'Комплексный набор инструментов для разработчиков и системных администраторов в экосистеме Ахи.',
+          en: 'A comprehensive toolkit for developers and system administrators within the Aha ecosystem.',
+          by: 'Комплексны набор інструментаў для распрацоўшчыкаў і сістэмных адміністратараў у экасістэме Ахі.',
+          de: 'Umfassendes Toolkit für Entwickler und Administratoren im Aha-Ökosystem.',
+          fr: 'Une boîte à outils complète pour les développeurs et administrateurs dans l\'écosystème Aha.',
+          zh: '面向啊哈生态系统开发者和系统管理员的综合工具包。',
+        }),
+        useCases: ({
+          ru: [
+            'Интеграция ИИ: Использование нейросети для динамических диалогов и анализа лора Honkai: Star Rail.',
+            'Социальные функции: Лента активностей, теории, блоги и аналитика.',
+            'Логирование и Мониторинг: Отслеживание производительности и взаимодействий в реальном времени.',
+            'Доступ к оборудованию: Управление буфером обмена и функциями обмена.'
+          ],
+          en: [
+            'AI Integration: Neural network support for dialogue and Honkai: Star Rail lore analysis.',
+            'Social Features: Community feed, theories, blogs, and analytics.',
+            'Logging & Monitoring: Track performance and user interactions in real-time.',
+            'Hardware Access: Control clipboard and sharing features.'
+          ],
+          by: [
+            'Інтэграцыя ШІ: Нейрасеткавая падтрымка дыялогаў і аналізу лора Honkai: Star Rail.',
+            'Сацыяльныя функцыі: Стужка актыўнасцяў, тэорыі, блогі і аналітыка.',
+            'Лагаванне і Маніторынг: Адсочванне прадукцыйнасці і ўзаемадзеянняў у рэальным часе.',
+            'Доступ да абсталявання: Кіраванне буферам абмену і функцыямі абагульвання.'
+          ],
+          de: [
+            'KI-Integration: Neuronale Unterstützung für Dialoge und Honkai: Star Rail Lore-Analyse.',
+            'Soziale Funktionen: Community-Feed, Theorien, Blogs und Analytik.',
+            'Protokollierung & Monitoring: Leistung und Nutzerinteraktionen in Echtzeit erfassen.',
+            'Hardware-Zugriff: Zwischenablage und Teilen-Funktionen steuern.'
+          ],
+          fr: [
+            'Intégration IA : Réseau neuronal pour les dialogues et l’analyse du lore Honkai: Star Rail.',
+            'Fonctions sociales : Fil d’actualité, théories, blogs et analytique.',
+            'Journalisation & Monitoring : Suivi des performances et interactions en temps réel.',
+            'Accès matériel : Contrôle du presse-papiers et du partage.'
+          ],
+          zh: [
+            'AI 集成：支持对话与《崩坏：星穹铁道》世界观分析的神经网络工具。',
+            '社交功能：社区动态、理论探讨、博客文章与数据分析。',
+            '日志与监控：实时追踪系统性能与用户交互事件。',
+            '硬件访问：控制剪贴板读写与内容分享能力。'
+          ]
+        } as Record<string, string[]>)[normalizeLanguage(lang)] || [
+          'AI Integration: Neural network support for dialogue and Honkai: Star Rail lore analysis.',
+          'Social Features: Community feed, theories, blogs, and analytics.',
+          'Logging & Monitoring: Track performance and user interactions in real-time.',
+          'Hardware Access: Control clipboard and sharing features.'
         ],
-        gettingStarted: "Import the 'sdk' instance from '@sdk' and call any module method, e.g., sdk.logging.info('Hello')."
+        gettingStarted: pickLang(lang, {
+          ru: "Импортируйте экземпляр 'sdk' из '@sdk' и вызывайте методы модулей, например: sdk.logging.info('Hello').",
+          en: "Import the 'sdk' instance from '@sdk' and call any module method, e.g., sdk.logging.info('Hello').",
+          by: "Імпартуйце 'sdk' з '@sdk' і выклікайце метады модуляў, напр.: sdk.logging.info('Hello').",
+          de: "Importieren Sie 'sdk' aus '@sdk' und rufen Sie Modulmethoden auf, z. B. sdk.logging.info('Hello').",
+          fr: "Importez 'sdk' depuis '@sdk' et appelez ses méthodes, par ex. sdk.logging.info('Hello').",
+          zh: "从 '@sdk' 导入 'sdk' 实例并调用模块方法，例如 sdk.logging.info('Hello')。",
+        })
       };
     }
   };

@@ -26,6 +26,7 @@ import { getLocalizedCategory } from '../../utils/categories';
 import { PullToRefresh } from '../ui/PullToRefresh';
 import { useContent } from '../../hooks/useContent';
 import { DailyMissionsBanner } from '../gamification/DailyMissionsBanner';
+import { pickLang, getIntlLocale } from '../../utils/i18nHelpers';
 
 interface BlogSectionProps {
   lang: Language;
@@ -161,10 +162,10 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
             <div className="hidden print-cover-page">
               <div className="print-cover-header">
                 <div className="print-cover-logo">
-                  🏛️ AHA PLATFORM | {lang === 'ru' ? 'МИНИСТЕРСТВО АХАХИ' : 'MINISTRY OF AHA'}
+                  🏛️ AHA PLATFORM | {pickLang(lang, { ru: 'МИНИСТЕРСТВО АХАХИ', en: 'MINISTRY OF AHA', by: 'МІНІСТЭРСТВА АХАХІ', de: 'MINISTERIUM FÜR AHA', fr: 'MINISTÈRE D’AHA', zh: '啊哈部' })}
                 </div>
                 <div className="print-cover-doc-type">
-                  {lang === 'ru' ? 'ПУБЛИКАЦИЯ БЛОГА' : 'BLOG PUBLICATION'}
+                  {pickLang(lang, { ru: 'ПУБЛИКАЦИЯ БЛОГА', en: 'BLOG PUBLICATION', by: 'ПУБЛІКАЦЫЯ БЛОГА', de: 'BLOG-BEITRAG', fr: 'PUBLICATION DU BLOG', zh: '博客文章' })}
                 </div>
               </div>
 
@@ -177,7 +178,7 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
                 </h1>
                 {(selectedPost.summary?.[lang] || selectedPost.summary?.['en']) && (
                   <div className="print-cover-summary">
-                    <strong>{lang === 'ru' ? 'Аннотация:' : 'Abstract:'}</strong>{' '}
+                    <strong>{pickLang(lang, { ru: 'Аннотация:', en: 'Abstract:', by: 'Анатацыя:', de: 'Zusammenfassung:', fr: 'Résumé :', zh: '摘要：' })}</strong>{' '}
                     {selectedPost.summary[lang] || selectedPost.summary['en']}
                   </div>
                 )}
@@ -185,10 +186,10 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
 
               <div className="print-cover-footer">
                 <div className="print-cover-meta-grid">
-                  <div><strong>{lang === 'ru' ? 'Автор / Редакция:' : 'Author / Editorial:'}</strong> AHA Editorial Team</div>
-                  <div><strong>{lang === 'ru' ? 'Дата публикации:' : 'Published:'}</strong> {new Date(selectedPost.createdAt || Date.now()).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US')}</div>
-                  <div><strong>{lang === 'ru' ? 'Идентификатор:' : 'ID:'}</strong> {selectedPost.id}</div>
-                  <div><strong>{lang === 'ru' ? 'Статус:' : 'Status:'}</strong> VERIFIED PUBLICATION</div>
+                  <div><strong>{pickLang(lang, { ru: 'Автор / Редакция:', en: 'Author / Editorial:', by: 'Аўтар / Рэдакцыя:', de: 'Autor / Redaktion:', fr: 'Auteur / Rédaction :', zh: '作者 / 编辑：' })}</strong> AHA Editorial Team</div>
+                  <div><strong>{pickLang(lang, { ru: 'Дата публикации:', en: 'Published:', by: 'Дата публікацыі:', de: 'Veröffentlicht:', fr: 'Publié :', zh: '发布日期：' })}</strong> {new Date(selectedPost.createdAt || Date.now()).toLocaleDateString(getIntlLocale(lang))}</div>
+                  <div><strong>{pickLang(lang, { ru: 'Идентификатор:', en: 'ID:', by: 'Ідэнтыфікатар:', de: 'Kennung:', fr: 'Identifiant :', zh: '编号：' })}</strong> {selectedPost.id}</div>
+                  <div><strong>{pickLang(lang, { ru: 'Статус:', en: 'Status:', by: 'Статус:', de: 'Status:', fr: 'Statut :', zh: '状态：' })}</strong> {pickLang(lang, { ru: 'ПРОВЕРЕНО', en: 'VERIFIED PUBLICATION', by: 'ПРАВЕРАНА', de: 'VERIFIZIERT', fr: 'VÉRIFIÉ', zh: '已验证发布' })}</div>
                 </div>
                 <div className="print-cover-stamp">
                   AHA VERIFIED
@@ -250,7 +251,14 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
                 <button
                   onClick={() => setShowCiteModal(true)}
                   className="p-4 rounded-2xl bg-[#3d2b4f]/30 text-white/40 hover:text-purple-400 hover:bg-purple-400/10 hover:border-purple-400/30 transition-all border border-transparent cursor-pointer flex items-center justify-center"
-                  title={lang === 'ru' ? 'Академическое цитирование (ГОСТ / APA / BibTeX)' : 'Cite Article (GOST / APA / BibTeX)'}
+                  title={pickLang(lang, {
+                    ru: 'Академическое цитирование (ГОСТ / APA / BibTeX)',
+                    en: 'Cite Article (GOST / APA / BibTeX)',
+                    by: 'Акадэмічнае цытаванне (ГОСТ / APA / BibTeX)',
+                    de: 'Artikel zitieren (GOST / APA / BibTeX)',
+                    fr: 'Citer l’article (GOST / APA / BibTeX)',
+                    zh: '学术引用 (GOST / APA / BibTeX)'
+                  })}
                 >
                   <Quote size={18} />
                 </button>
@@ -260,14 +268,28 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
                     window.dispatchEvent(new CustomEvent('aha_pdf_exported', { detail: { id: selectedPost.id, section: 'blog' } }));
                   }}
                   className="p-4 rounded-2xl bg-[#3d2b4f]/30 text-white/40 hover:text-emerald-400 hover:bg-emerald-400/10 hover:border-emerald-400/30 transition-all border border-transparent cursor-pointer flex items-center justify-center"
-                  title={lang === 'ru' ? 'Предпросмотр и экспорт в PDF (jsPDF + html2canvas)' : 'PDF Preview & Export (jsPDF + html2canvas)'}
+                  title={pickLang(lang, {
+                    ru: 'Предпросмотр и экспорт в PDF',
+                    en: 'PDF Preview & Export',
+                    by: 'Папярэдні прагляд і экспарт у PDF',
+                    de: 'PDF-Vorschau & Export',
+                    fr: 'Aperçu et export PDF',
+                    zh: 'PDF 预览与导出'
+                  })}
                 >
                   <FileDown size={18} />
                 </button>
                 <button
                   onClick={() => window.print()}
                   className="p-4 rounded-2xl bg-[#3d2b4f]/30 text-white/40 hover:text-cyan-400 hover:bg-cyan-400/10 hover:border-cyan-400/30 transition-all border border-transparent cursor-pointer flex items-center justify-center"
-                  title={lang === 'ru' ? 'Печать статьи (Printer-friendly layout)' : 'Print Article (Printer-friendly layout)'}
+                  title={pickLang(lang, {
+                    ru: 'Печать статьи',
+                    en: 'Print Article',
+                    by: 'Друк артыкула',
+                    de: 'Artikel drucken',
+                    fr: 'Imprimer l’article',
+                    zh: '打印文章'
+                  })}
                 >
                   <Printer size={18} />
                 </button>
@@ -343,7 +365,14 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
                 category: selectedPost.category,
                 createdAt: selectedPost.createdAt,
                 mediaUrl: selectedPost.mediaUrl,
-                sectionName: lang === 'ru' ? 'Блог / Публикация' : 'Blog / Publication',
+                sectionName: pickLang(lang, {
+                  ru: 'Блог / Публикация',
+                  en: 'Blog / Publication',
+                  by: 'Блог / Публікацыя',
+                  de: 'Blog / Beitrag',
+                  fr: 'Blog / Publication',
+                  zh: '博客 / 文章'
+                }),
               }}
             />
           </motion.div>
@@ -382,7 +411,7 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
               </div>
 
               <div className="flex flex-col lg:flex-row gap-6 mb-10">
-                <div className="flex gap-2 p-2 glass-island rounded-full border border-white/20 overflow-x-auto no-scrollbar ml-0 lg:ml-6 shadow-inner">
+                <div className="flex flex-wrap gap-2 p-2 glass-island rounded-3xl border border-white/20 shadow-inner">
                   {['all', 'updates', 'personal', 'favorites'].map((cat) => (
                     <button
                       key={cat}

@@ -1,4 +1,5 @@
 import { GameEvent } from '../data/content';
+import { getIntlLocale } from './i18nHelpers';
 
 // Reference date for alternating weeks: March 2, 2026 was a Monday.
 const REFERENCE_DATE = new Date(2026, 2, 2, 0, 0, 0);
@@ -280,20 +281,21 @@ export function calculateReadingStats(
     speedLabel = '~200 wpm';
   }
 
+  const formattedWords = wordCount.toLocaleString(getIntlLocale(lang));
   const timeLabel = minutes > 0 ? `~${minutes} ${minReadLabel}` : `< 1 ${minReadLabel}`;
-  const badgeLabel = `${minutes > 0 ? `~${minutes}` : '< 1'} ${minReadLabel} • ${wordCount.toLocaleString()} ${wordsLabel}`;
+  const badgeLabel = `${minutes > 0 ? `~${minutes}` : '< 1'} ${minReadLabel} • ${formattedWords} ${wordsLabel}`;
 
-  let tooltip = `Estimated reading time: ~${minutes} min read based on ${wordCount.toLocaleString()} ${wordsLabel} (${speedLabel})`;
+  let tooltip = `Estimated reading time: ~${minutes} min read based on ${formattedWords} ${wordsLabel} (${speedLabel})`;
   if (lang === 'ru') {
-    tooltip = `Примерное время: ~${minutes} мин чтения на основе ${wordCount.toLocaleString()} ${wordsLabel} (${speedLabel})`;
+    tooltip = `Примерное время: ~${minutes} мин чтения на основе ${formattedWords} ${wordsLabel} (${speedLabel})`;
   } else if (lang === 'by') {
-    tooltip = `Разліковы час: ~${minutes} хв чытання на аснове ${wordCount.toLocaleString()} ${wordsLabel} (${speedLabel})`;
+    tooltip = `Разліковы час: ~${minutes} хв чытання на аснове ${formattedWords} ${wordsLabel} (${speedLabel})`;
   } else if (lang === 'de') {
-    tooltip = `Geschätzte Lesezeit: ~${minutes} Min. basierend auf ${wordCount.toLocaleString()} ${wordsLabel} (${speedLabel})`;
+    tooltip = `Geschätzte Lesezeit: ~${minutes} Min. basierend auf ${formattedWords} ${wordsLabel} (${speedLabel})`;
   } else if (lang === 'fr') {
-    tooltip = `Temps de lecture estimé: ~${minutes} min basé sur ${wordCount.toLocaleString()} ${wordsLabel} (${speedLabel})`;
+    tooltip = `Temps de lecture estimé: ~${minutes} min basé sur ${formattedWords} ${wordsLabel} (${speedLabel})`;
   } else if (lang === 'zh') {
-    tooltip = `预计阅读时间：约 ${minutes} 分钟，基于 ${wordCount.toLocaleString()} ${wordsLabel}（${speedLabel}）`;
+    tooltip = `预计阅读时间：约 ${minutes} 分钟，基于 ${formattedWords} ${wordsLabel}（${speedLabel}）`;
   }
 
   return {

@@ -8,6 +8,7 @@ import { EmailLoginModal } from './EmailLoginModal';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { safeStorage } from '../../utils/securityStorage';
+import { getIntlLocale } from '../../utils/i18nHelpers';
 
 interface MaintenanceScreenProps {
   lang: Language;
@@ -22,7 +23,6 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
 }) => {
   const { user, logout } = useAuth();
   const t = translations[lang] || translations.ru;
-  const isRu = lang === 'ru';
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
 
   useEffect(() => {
@@ -107,21 +107,21 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
         </div>
 
         <h1 className="text-2xl sm:text-4xl font-black text-white mb-3 uppercase tracking-wider font-sans leading-tight">
-          {t.maintenanceSiteClosed || loc('Сайт временно закрыт', 'Site Temporarily Closed', 'Сайт часова зачынены', 'Website vorübergehend geschlossen', 'Site temporairement fermé', '网站 Gem 闭维护中')}
+          {t.maintenanceSiteClosed || loc('Сайт временно закрыт', 'Site Temporarily Closed', 'Сайт часова зачынены', 'Website vorübergehend geschlossen', 'Site temporairement fermé', '网站暂时关闭维护中')}
         </h1>
 
         {displayReason && displayReason.trim().length > 0 ? (
           <div className="my-6 text-left bg-[#1a1226] border-l-4 border-[#ff4d4d] border-y border-r border-[#3d2b4f]/80 rounded-2xl p-4 sm:p-5 shadow-lg relative overflow-hidden group">
             <div className="flex items-center gap-2 text-[#ff4d4d] text-xs font-bold uppercase tracking-wider mb-2 font-mono">
               <MessageSquare size={14} />
-              <span>{loc('Причина закрытия от администрации:', 'Official Closure Reason:', 'Прычына зачынення ад адміністрацыі:', 'Оffizieller Grund der Schließung:', 'Raison officielle de fermeture :', '来自管理员的关闭原因：')}</span>
+              <span>{loc('Причина закрытия от администрации:', 'Official Closure Reason:', 'Прычына зачынення ад адміністрацыі:', 'Offizieller Grund der Schließung:', 'Raison officielle de fermeture :', '来自管理员的关闭原因：')}</span>
             </div>
             <p className="text-white sm:text-lg font-medium leading-relaxed font-sans whitespace-pre-wrap break-words">
               "{displayReason.trim()}"
             </p>
             {displayUpdatedAt && (
               <div className="mt-3 pt-2 border-t border-[#3d2b4f]/40 text-[11px] text-gray-500 font-mono text-right">
-                {loc('Обновлено: ', 'Updated: ', 'Абноўлена: ', 'Aktualisiert: ', 'Mis à jour : ', '更新于：')}{new Date(displayUpdatedAt).toLocaleString(lang === 'ru' ? 'ru-RU' : lang === 'by' ? 'be-BY' : lang === 'de' ? 'de-DE' : lang === 'fr' ? 'fr-FR' : lang === 'zh' ? 'zh-CN' : 'en-US')}
+                {loc('Обновлено: ', 'Updated: ', 'Абноўлена: ', 'Aktualisiert: ', 'Mis à jour : ', '更新于：')}{new Date(displayUpdatedAt).toLocaleString(getIntlLocale(lang))}
               </div>
             )}
           </div>

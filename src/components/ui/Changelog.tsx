@@ -2,6 +2,7 @@ import React from 'react';
 import { translations, Language } from '../../data/translations';
 import { GitCommit, Star, Bug, Zap, FileText, Download } from 'lucide-react';
 import { generatePatchNotesPDF } from '../../utils/pdfPatchNotes';
+import { pickLang } from '../../utils/i18nHelpers';
 
 interface ChangelogProps {
   lang: Language;
@@ -141,7 +142,14 @@ export const Changelog: React.FC<ChangelogProps> = ({ lang }) => {
           className="flex items-center gap-2 bg-[#ff4d4d] hover:bg-white text-white hover:text-[#15101e] px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(255,77,77,0.3)] cursor-pointer"
         >
           <FileText size={16} />
-          {lang === 'ru' ? 'Скачать Patch Notes (PDF)' : 'Download Patch Notes (PDF)'}
+          {pickLang(lang, {
+            ru: 'Скачать Patch Notes (PDF)',
+            en: 'Download Patch Notes (PDF)',
+            by: 'Спампаваць Patch Notes (PDF)',
+            de: 'Patch Notes herunterladen (PDF)',
+            fr: 'Télécharger les notes de patch (PDF)',
+            zh: '下载更新说明 (PDF)',
+          })}
         </button>
       </div>
 
