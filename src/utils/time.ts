@@ -128,6 +128,188 @@ export function formatCountdown(targetDate: Date | null, t: any, lang: string, n
 }
 
 /**
+ * Extracts and cleans plain text from Markdown and HTML strings or localized objects
+ */
+export function extractCleanText(
+  field: string | Record<string, string> | undefined | null,
+  lang: string = 'ru'
+): string {
+  if (!field) return '';
+  let str = '';
+  if (typeof field === 'string') {
+    str = field;
+  } else if (typeof field === 'object') {
+    str = field[lang] || field['en'] || field['ru'] || Object.values(field).find(v => typeof v === 'string') || '';
+  }
+
+  if (!str) return '';
+
+  return str
+    // Remove fenced code blocks
+    .replace(/```[\s\S]*?```/g, ' ')
+    // Remove inline code
+    .replace(/`([^`]+)`/g, '$1')
+    // Remove HTML comments
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    // Remove script / style tags
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    // Remove HTML tags
+    .replace(/<[^>]+>/g, ' ')
+    // Remove markdown images
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    // Remove markdown links but keep text
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    // Remove header markers
+    .replace(/^#{1,6}\s+/gm, ' ')
+    // Remove blockquotes
+    .replace(/^\s*>\s+/gm, ' ')
+    // Remove markdown formatting
+    .replace(/(\*\*|__)(.*?)\1/g, '$2')
+    .replace(/(\*|_)(.*?)\1/g, '$2')
+    .replace(/~~(.*?)~~/g, '$1')
+    // Remove HTML entities
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&#[0-9]+;/g, ' ')
+    // Normalize spaces
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Accurately counts words and characters across Latin, Cyrillic, and CJK (Chinese, Japanese, Korean) text
+ */
+export function countWords(cleanText: string): {
+  wordCount: number;
+  charCount: number;
+  cjkCount: number;
+  nonCjkWords: number;
+} {
+  if (!cleanText || !cleanText.trim()) {
+    return { wordCount: 0, charCount: 0, cjkCount: 0, nonCjkWords: 0 };
+  }
+
+  const charCount = cleanText.length;
+
+  // CJK characters detection (Chinese, Japanese Kanji/Kana, Korean Hangul)
+  const cjkMatches = cleanText.match(/[\u4e00-\u9fa5\u3040-\u30ff\uac00-\ud7af]/g);
+  const cjkCount = cjkMatches ? cjkMatches.length : 0;
+
+  // Remove CJK characters to count segmented non-CJK words
+  const nonCjkText = cleanText.replace(/[\u4e00-\u9fa5\u3040-\u30ff\uac00-\ud7af]/g, ' ');
+  const nonCjkWordsList = nonCjkText.trim().split(/\s+/).filter(Boolean);
+  const nonCjkWords = nonCjkWordsList.length;
+
+  // In CJK, each character carries semantic weight roughly comparable to a word
+  const wordCount = nonCjkWords + cjkCount;
+
+  return { wordCount, charCount, cjkCount, nonCjkWords };
+}
+
+export interface ReadingStats {
+  minutes: number;
+  seconds: number;
+  wordCount: number;
+  charCount: number;
+  wpm: number;
+  wordsLabel: string;
+  timeLabel: string;
+  badgeLabel: string;
+  tooltip: string;
+}
+
+/**
+ * Calculates detailed reading statistics based on word count
+ * Uses ~200 WPM for Latin/Cyrillic and ~300 CPM for CJK
+ */
+export function calculateReadingStats(
+  content: string | Record<string, string> | undefined | null,
+  summary?: string | Record<string, string> | undefined | null,
+  lang: string = 'ru',
+  customWpm?: number
+): ReadingStats {
+  const contentText = extractCleanText(content, lang);
+  const summaryText = extractCleanText(summary, lang);
+  const combined = `${contentText} ${summaryText}`.trim();
+
+  const { wordCount, charCount, cjkCount, nonCjkWords } = countWords(combined);
+
+  // Determine reading rate
+  const baseWpm = customWpm || (lang === 'ru' || lang === 'by' ? 190 : 200);
+  const cjkCpm = 300;
+
+  // Fractional reading minutes
+  const readingMinutesDec = (nonCjkWords / baseWpm) + (cjkCount / cjkCpm);
+  const totalSeconds = Math.round(readingMinutesDec * 60);
+
+  // If there are words, minimum reading time is 1 minute
+  const minutes = wordCount > 0 ? Math.max(1, Math.ceil(readingMinutesDec)) : 0;
+
+  // Pluralized word label
+  let wordsLabel = 'words';
+  let minReadLabel = 'min read';
+  let speedLabel = '~200 wpm';
+
+  if (lang === 'ru') {
+    wordsLabel = pluralize(wordCount, ['слово', 'слова', 'слов'], 'ru');
+    minReadLabel = 'мин чтения';
+    speedLabel = '~190 слов/мин';
+  } else if (lang === 'by') {
+    wordsLabel = pluralize(wordCount, ['слова', 'словы', 'слоў'], 'by');
+    minReadLabel = 'хв чытання';
+    speedLabel = '~190 слоў/хв';
+  } else if (lang === 'de') {
+    wordsLabel = pluralize(wordCount, ['Wort', 'Wörter'], 'de');
+    minReadLabel = 'Min. Lesezeit';
+    speedLabel = '~200 WpM';
+  } else if (lang === 'fr') {
+    wordsLabel = pluralize(wordCount, ['mot', 'mots'], 'fr');
+    minReadLabel = 'min de lecture';
+    speedLabel = '~200 mots/min';
+  } else if (lang === 'zh') {
+    wordsLabel = '字';
+    minReadLabel = '分钟阅读';
+    speedLabel = '~300字/分';
+  } else {
+    wordsLabel = pluralize(wordCount, ['word', 'words'], 'en');
+    minReadLabel = 'min read';
+    speedLabel = '~200 wpm';
+  }
+
+  const timeLabel = minutes > 0 ? `~${minutes} ${minReadLabel}` : `< 1 ${minReadLabel}`;
+  const badgeLabel = `${minutes > 0 ? `~${minutes}` : '< 1'} ${minReadLabel} • ${wordCount.toLocaleString()} ${wordsLabel}`;
+
+  let tooltip = `Estimated reading time: ~${minutes} min read based on ${wordCount.toLocaleString()} ${wordsLabel} (${speedLabel})`;
+  if (lang === 'ru') {
+    tooltip = `Примерное время: ~${minutes} мин чтения на основе ${wordCount.toLocaleString()} ${wordsLabel} (${speedLabel})`;
+  } else if (lang === 'by') {
+    tooltip = `Разліковы час: ~${minutes} хв чытання на аснове ${wordCount.toLocaleString()} ${wordsLabel} (${speedLabel})`;
+  } else if (lang === 'de') {
+    tooltip = `Geschätzte Lesezeit: ~${minutes} Min. basierend auf ${wordCount.toLocaleString()} ${wordsLabel} (${speedLabel})`;
+  } else if (lang === 'fr') {
+    tooltip = `Temps de lecture estimé: ~${minutes} min basé sur ${wordCount.toLocaleString()} ${wordsLabel} (${speedLabel})`;
+  } else if (lang === 'zh') {
+    tooltip = `预计阅读时间：约 ${minutes} 分钟，基于 ${wordCount.toLocaleString()} ${wordsLabel}（${speedLabel}）`;
+  }
+
+  return {
+    minutes,
+    seconds: totalSeconds,
+    wordCount,
+    charCount,
+    wpm: baseWpm,
+    wordsLabel,
+    timeLabel,
+    badgeLabel,
+    tooltip
+  };
+}
+
+/**
  * Calculates estimated read time in minutes based on word count (~200 words per minute)
  */
 export function calculateReadTime(
@@ -135,33 +317,6 @@ export function calculateReadTime(
   summary: string | Record<string, string> | undefined | null,
   lang: string = 'ru'
 ): number {
-  const extractText = (field: string | Record<string, string> | undefined | null) => {
-    if (!field) return '';
-    if (typeof field === 'string') return field;
-    if (typeof field === 'object') {
-      return field[lang] || field['en'] || field['ru'] || Object.values(field).find(v => typeof v === 'string') || '';
-    }
-    return '';
-  };
-
-  const contentText = extractText(content);
-  const summaryText = extractText(summary);
-  const combined = `${contentText} ${summaryText}`.trim();
-
-  // Remove HTML tags and markdown formatting
-  const cleanText = combined
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/#+ /g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  if (!cleanText) return 1;
-
-  // Split on whitespace to get word count
-  const words = cleanText.split(/\s+/).filter(Boolean).length;
-  
-  // ~200 WPM reading rate
-  const minutes = Math.ceil(words / 200);
-  return Math.max(1, minutes);
+  return calculateReadingStats(content, summary, lang).minutes;
 }
 

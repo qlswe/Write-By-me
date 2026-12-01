@@ -10,6 +10,7 @@ import { usePerfLogger } from '../../utils/logger';
 import { useDebounce } from '../../utils/performanceOptimizer';
 import { CommentsSection } from './CommentsSection';
 import { BlogCard } from './BlogCard';
+import { ReactionsBar } from '../ui/ReactionsBar';
 
 import { deleteDoc, doc } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -39,7 +40,6 @@ interface BlogSectionProps {
   blogPosts?: any[];
   onEdit?: (post: any) => void;
   onCreate?: () => void;
-  onOpenChat?: (uid: string, name: string) => void;
   onRefresh?: () => Promise<any> | void;
   role?: 'admin' | 'moderator' | 'user' | 'beta-tester';
   onOpenDailyMissions?: () => void;
@@ -58,7 +58,6 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
   blogPosts = blogPostsData,
   onEdit,
   onCreate,
-  onOpenChat,
   onRefresh,
   role,
   onOpenDailyMissions
@@ -204,7 +203,7 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
               onClick={() => setSelectedPostId(null)}
               className="group flex items-center gap-3 text-[#ff4d4d] hover:text-white transition-all mb-8 font-black uppercase tracking-tighter print:hidden cursor-pointer"
             >
-              <div className="p-2 rounded-full bg-[#3d2b4f]/30 group-hover:bg-[#ff4d4d] group-hover:text-[#15101e] transition-all">
+              <div className="p-2 rounded-full bg-[#3d2b4f]/30 group-hover:bg-[#ff4d4d] group-hover:text-white transition-all">
                 <ArrowLeft size={16} />
               </div>
               {t.navBlog}
@@ -233,6 +232,7 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
                 {/* Article Statistics & Reading Meta */}
                 <ArticleReadingMeta
                   htmlContent={selectedPost.content[lang] || selectedPost.content['en']}
+                  summary={selectedPost.summary?.[lang] || selectedPost.summary?.['en']}
                   lang={lang}
                 />
               </div>
@@ -310,8 +310,12 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
               <span>ID: {selectedPost.id}</span>
             </div>
 
-            <div className="pt-10 border-t border-[#3d2b4f] print:hidden">
-              <CommentsSection targetId={selectedPost.id} lang={lang} lowPerfMode={lowPerfMode} role={role} onOpenChat={onOpenChat} />
+            <div className="pt-6 border-t border-white/10 print:hidden">
+              <ReactionsBar targetId={`blog_${selectedPost.id}`} lang={lang} collectionName="postReactions" />
+            </div>
+
+            <div className="pt-8 border-t border-[#3d2b4f] print:hidden">
+              <CommentsSection targetId={selectedPost.id} lang={lang} lowPerfMode={lowPerfMode} role={role} />
             </div>
 
             {/* Academic Citation Modal */}
@@ -369,7 +373,7 @@ export const BlogSection: React.FC<BlogSectionProps> = ({
                 {isModerator && (
                   <button
                     onClick={onCreate}
-                    className="flex items-center gap-3 bg-[#ff4d4d] text-[#15101e] px-6 py-3 rounded-2xl font-black uppercase tracking-widest hover:bg-white hover:scale-105 active:scale-95 transition-all shadow-lg shadow-[#ff4d4d]/20"
+                    className="flex items-center gap-3 bg-[#ff4d4d] text-white px-6 py-3 rounded-2xl font-black uppercase tracking-widest hover:bg-white hover:text-[#15101e] hover:scale-105 active:scale-95 transition-all shadow-lg shadow-[#ff4d4d]/20 cursor-pointer"
                   >
                     <Plus size={20} />
                     {t.createBlog}

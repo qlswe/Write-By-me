@@ -68,8 +68,8 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
           safeStorage.setItem('aha_cached_maintenance_updated_at', updated.toString());
         }
       }
-    }, (err) => {
-      console.warn("MaintenanceScreen settings subscription error:", err);
+    }, () => {
+      // Ignore transient listener errors cleanly
     });
 
     return () => unsub();
@@ -156,7 +156,7 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
             <GoogleLoginButton lang={lang} className="w-full" />
             <button
               onClick={() => window.dispatchEvent(new Event('openEmailLogin'))}
-              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#3d2b4f]/40 border border-[#3d2b4f] text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-[#ff4d4d] hover:text-[#15101e] hover:border-[#ff4d4d] transition-all active:scale-95 shadow-xl cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#3d2b4f]/40 border border-[#3d2b4f] text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-[#ff4d4d] hover:text-white hover:border-[#ff4d4d] transition-all active:scale-95 shadow-xl cursor-pointer"
             >
               <Mail size={14} />
               {loc('Войти через почту / Email', 'Login via Email', 'Увайсці праз пошту / Email', 'Mit E-Mail anmelden', 'Connexion par e-mail', '通过电子邮箱登录')}

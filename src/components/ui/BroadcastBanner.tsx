@@ -55,8 +55,8 @@ export const BroadcastBanner: React.FC<BroadcastBannerProps> = ({ lang = 'ru' })
           setActiveBroadcast(null);
         }
       }
-    }, (err) => {
-      console.warn("Broadcast listener error:", err);
+    }, () => {
+      // Ignore transient listener errors cleanly
     });
 
     return () => unsub();

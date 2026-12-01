@@ -128,12 +128,26 @@ export async function purgeTelemetryOnly(): Promise<boolean> {
       if (k.includes('telemetry')) localStorage.removeItem(k);
     });
 
-    // Firestore telemetry docs
-    const snap = await getDocs(collection(db, 'telemetry'));
-    if (!snap.empty) {
-      const deletePromises = snap.docs.map((d) => deleteDoc(d.ref));
-      await Promise.all(deletePromises);
-    }
+    // Dedicated SQLite Analytics DB purge
+    try {
+      const { auth } = await import('../firebase');
+      const token = await auth.currentUser?.getIdToken();
+      if (token) {
+        await fetch('/api/telemetry?includeIps=true', {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      }
+    } catch {}
+
+    // Legacy Firestore telemetry docs
+    try {
+      const snap = await getDocs(collection(db, 'telemetry'));
+      if (!snap.empty) {
+        const deletePromises = snap.docs.map((d) => deleteDoc(d.ref));
+        await Promise.all(deletePromises);
+      }
+    } catch {}
 
     logger.info('🧹 [Telemetry Purge] All local and cloud telemetry records removed', null, 'TelemetryPurge');
     return true;

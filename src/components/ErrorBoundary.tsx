@@ -62,7 +62,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
             <p className="text-white/80 mb-6">{errorMessage}</p>
             <button
               onClick={() => window.location.reload()}
-              className="bg-[#ff4d4d] hover:bg-[#ff7a7a] text-[#15101e] px-6 py-2 rounded-xl font-bold transition-colors w-full"
+              className="bg-[#ff4d4d] hover:bg-[#ff7a7a] text-white px-6 py-2 rounded-xl font-bold transition-colors w-full cursor-pointer"
             >
               Reload Application
             </button>

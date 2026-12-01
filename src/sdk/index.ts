@@ -4,6 +4,7 @@ import { defaultSystemPrompt } from '../constants/aiPrompt';
 import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp, doc, setDoc } from 'firebase/firestore';
 import { GoogleGenAI } from "@google/genai";
+import { getDeviceId, getRegionCode } from '../utils/deviceId';
 
 export class AhaSDK {
   private static instance: AhaSDK;
@@ -29,21 +30,7 @@ export class AhaSDK {
   };
 
   private constructor() {
-
-    console.log(
-      `%c ⚡ AHA RADIO STATION SDK INITIALIZED %c\n\n` +
-      `%c Version: %c v${this.version}\n` +
-      `%c Status:  %c Online & Ready\n` +
-      `%c Modules: %c Security, Data, UI, Analytics, Terminal\n` +
-      `%c Mode:    %c ${this.sdkConfig.debug ? 'Development' : 'Production'}\n\n` +
-      `%c "May the Aeons guide your path." %c`,
-      'background: #ff4d4d; color: #15101e; font-size: 20px; font-weight: 900; padding: 8px 16px; border-radius: 8px;', '',
-      'color: #888; font-weight: bold; font-size: 14px;', 'color: #ff4d4d; font-size: 14px;',
-      'color: #888; font-weight: bold; font-size: 14px;', 'color: #00FF00; font-size: 14px;',
-      'color: #888; font-weight: bold; font-size: 14px;', 'color: #4A90E2; font-size: 14px;',
-      'color: #888; font-weight: bold; font-size: 14px;', 'color: #F8E71C; font-size: 14px;',
-      'color: #ff4d4d; font-style: italic; font-size: 12px;', ''
-    );
+    this.emitBootConsoleShowcase();
 
     this.logging.system(`Aha Radio Station SDK v${this.version} initialized.`, {
       timestamp: new Date().toISOString(),
@@ -52,6 +39,39 @@ export class AhaSDK {
 
     this.ready = true;
     this.events.emit('ready');
+  }
+
+  private emitBootConsoleShowcase() {
+    if (typeof window === 'undefined') return;
+    if ((window as any).__AHA_SDK_CONSOLE_BOOTED__) return;
+    (window as any).__AHA_SDK_CONSOLE_BOOTED__ = true;
+
+    const region = getRegionCode();
+    const deviceId = getDeviceId();
+    const shortDev = deviceId.length > 28 ? `${deviceId.slice(0, 28)}…` : deviceId;
+    const modeLabel = this.sdkConfig.debug ? 'DEVELOPMENT' : 'PRODUCTION';
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+
+    console.log(
+      `%c ✦ МИНИСТЕРСТВО АХАХИ %c AHA RADIO SDK v${this.version} %c ${modeLabel} \n\n` +
+      `%c  ╔══════════════════════════════════════════════════════════════╗\n` +
+      `  ║  ⚡ CORE ONLINE · LIQUID GLASS ENGINE · ZERO CONSOLE SPAM    ║\n` +
+      `  ╚══════════════════════════════════════════════════════════════╝\n\n` +
+      `%c  ▸ Регион / Устройство  %c ${region} · ${shortDev}\n` +
+      `%c  ▸ База Аналитики и IP  %c SQLite Analytics Vault + Firebase Cloud\n` +
+      `%c  ▸ Активные Модули      %c Security · Telemetry · Canvas · Forum · AI\n` +
+      `%c  ▸ Часовой Пояс         %c ${tz}\n\n` +
+      `%c  «Пусть Эоны осветят твой путь!»  ·  window.AhaSDKReady = true  `,
+      'background: linear-gradient(135deg, #ff4d4d 0%, #e11d48 55%, #9333ea 100%); color: #ffffff; font-size: 13px; font-weight: 900; padding: 6px 12px; border-radius: 10px 0 0 10px; letter-spacing: 0.06em;',
+      'background: rgba(25, 22, 38, 0.96); color: #ffffff; border: 1px solid rgba(255,77,77,0.5); font-size: 12px; font-weight: 800; padding: 5px 10px;',
+      'background: #10b981; color: #052e16; font-size: 10px; font-weight: 900; padding: 6px 9px; border-radius: 0 10px 10px 0; letter-spacing: 0.08em;',
+      'color: #ff6b6b; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700;',
+      'color: #94a3b8; font-weight: 700; font-size: 11px;', 'color: #f8fafc; font-family: "JetBrains Mono", monospace; font-size: 11px;',
+      'color: #94a3b8; font-weight: 700; font-size: 11px;', 'color: #38bdf8; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700;',
+      'color: #94a3b8; font-weight: 700; font-size: 11px;', 'color: #c084fc; font-family: "JetBrains Mono", monospace; font-size: 11px;',
+      'color: #94a3b8; font-weight: 700; font-size: 11px;', 'color: #fbbf24; font-family: "JetBrains Mono", monospace; font-size: 11px;',
+      'background: rgba(255,77,77,0.12); color: #fda4af; border: 1px solid rgba(255,77,77,0.28); padding: 4px 10px; border-radius: 8px; font-style: italic; font-size: 11px;'
+    );
   }
 
   public static getInstance(): AhaSDK {
@@ -730,8 +750,6 @@ export class AhaSDK {
   public reloadApp() {
     if (this.logging && typeof this.logging.system === 'function') {
       this.logging.system("Manual app update requested. Clearing cache keys and doing a hard reload.");
-    } else {
-      console.log("Manual app update requested. Clearing cache keys and doing a hard reload.");
     }
 
     try {
@@ -740,9 +758,7 @@ export class AhaSDK {
           for (const name of names) {
             caches.delete(name);
           }
-        }).catch((e) => {
-          console.warn('Failed to clear cache keys:', e);
-        });
+        }).catch(() => {});
       }
 
       if ('serviceWorker' in navigator) {
@@ -750,13 +766,9 @@ export class AhaSDK {
           for (const registration of registrations) {
             registration.unregister();
           }
-        }).catch((e) => {
-          console.warn('Failed to unregister service workers:', e);
-        });
+        }).catch(() => {});
       }
-    } catch (e) {
-      console.warn('Error during cache cleanup:', e);
-    }
+    } catch {}
 
     // Hard reload by navigating with a unique time query parameter
     const url = new URL(window.location.href);
@@ -887,14 +899,9 @@ export class AhaSDK {
       this.notifyLogSubscribers('info', message, data);
     };
     const warn = (message: string, data?: any) => {
-      if (!this.hasWarned) {
-        console.warn(`%c[MINISTRY_WARN] %c${message}`, 'color: #F27D26; font-weight: bold;', 'color: white;', data || '');
-        this.hasWarned = true;
-      }
       this.notifyLogSubscribers('warn', message, data);
     };
     const error = (message: string, data?: any) => {
-      console.error(`%c[MINISTRY_ERROR] %c${message}`, 'color: #FF4444; font-weight: bold;', 'color: white;', data || '');
       this.notifyLogSubscribers('error', message, data);
     };
     const perf = (label: string, duration: number) => {
@@ -1148,8 +1155,8 @@ export class AhaSDK {
             return data.text.trim();
           }
         }
-      } catch (proxyError) {
-        console.warn('Backend proxy /api/generate error, falling back to direct global neural API...', proxyError);
+      } catch {
+        // Fallback silently to secondary global neural API
       }
 
       // 2. Secondary: Direct client-side Pollinations AI text endpoint (Works 100% without VPN anywhere)
@@ -1184,8 +1191,8 @@ export class AhaSDK {
             return text;
           }
         }
-      } catch (pollinationsError) {
-        console.error('Pollinations API Error:', pollinationsError);
+      } catch {
+        // Fallback silently to local AI engine
       }
 
       AhaSDK.getInstance().logging.system('Switching to local AI engine');

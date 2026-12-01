@@ -96,7 +96,7 @@ export default defineConfig(({mode}) => {
           ]
         },
         devOptions: {
-          enabled: true,
+          enabled: false,
           type: 'module',
         }
       })
@@ -108,6 +108,27 @@ export default defineConfig(({mode}) => {
       alias: {
         '@': path.resolve(process.cwd(), '.'),
       },
+      dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
+    },
+    optimizeDeps: {
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'react-markdown',
+        'remark-gfm',
+        'rehype-raw',
+        'rehype-sanitize',
+        'recharts',
+        'motion/react',
+        'lucide-react',
+        'sonner',
+        'react-i18next',
+        'i18next',
+        'dompurify',
+      ],
     },
     envPrefix: ['VITE_', 'WBM_STATIC_'],
     build: {
@@ -125,7 +146,7 @@ export default defineConfig(({mode}) => {
               if (id.includes('recharts') || id.includes('d3')) return 'vendor-charts';
               if (id.includes('motion') || id.includes('framer-motion')) return 'vendor-motion';
               if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf';
-              if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) return 'vendor-react';
+              if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'vendor-react';
             }
           }
         }

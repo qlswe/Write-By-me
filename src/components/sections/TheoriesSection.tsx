@@ -11,6 +11,7 @@ import { usePerfLogger } from '../../utils/logger';
 import { useDebounce } from '../../utils/performanceOptimizer';
 import { CommentsSection } from './CommentsSection';
 import { TheoryCard } from './TheoryCard';
+import { ReactionsBar } from '../ui/ReactionsBar';
 
 import { deleteDoc, doc } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -22,7 +23,6 @@ import { ConfirmModal } from '../ui/ConfirmModal';
 import { SafeHtml } from '../security/AhaSecurity';
 import { MediaViewer } from '../ui/MediaViewer';
 import { TheorySkeletonGrid } from '../ui/SkeletonLoaders';
-import { AhaProtocolDiagram } from '../ui/AhaProtocolDiagram';
 import { getLocalizedCategory } from '../../utils/categories';
 import { PullToRefresh } from '../ui/PullToRefresh';
 import { useContent } from '../../hooks/useContent';
@@ -41,7 +41,6 @@ interface TheoriesSectionProps {
   theories?: any[];
   onEdit?: (theory: any) => void;
   onCreate?: () => void;
-  onOpenChat?: (uid: string, name: string) => void;
   onRefresh?: () => Promise<any> | void;
   role?: 'admin' | 'moderator' | 'user' | 'beta-tester';
   onOpenDailyMissions?: () => void;
@@ -60,7 +59,6 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
   theories = theoriesData,
   onEdit,
   onCreate,
-  onOpenChat,
   onRefresh,
   role,
   onOpenDailyMissions
@@ -232,7 +230,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
               onClick={() => setSelectedTheoryId(null)}
               className="group flex items-center gap-3 text-[#ff4d4d] hover:text-white transition-all mb-8 font-black uppercase tracking-tighter print:hidden cursor-pointer"
             >
-              <div className="p-2 rounded-full bg-[#3d2b4f]/30 group-hover:bg-[#ff4d4d] group-hover:text-[#15101e] transition-all">
+              <div className="p-2 rounded-full bg-[#3d2b4f]/30 group-hover:bg-[#ff4d4d] group-hover:text-white transition-all">
                 <ArrowLeft size={16} />
               </div>
               {t.navTheories}
@@ -261,6 +259,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                 {/* Article Statistics & Reading Meta */}
                 <ArticleReadingMeta
                   htmlContent={selectedTheory.content[lang] || selectedTheory.content['en']}
+                  summary={selectedTheory.summary?.[lang] || selectedTheory.summary?.['en']}
                   lang={lang}
                 />
               </div>
@@ -333,7 +332,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
             )}
 
             {(selectedTheory.summary?.[lang] || selectedTheory.summary?.['en']) && (
-              <div className="mb-6 p-4 rounded-2xl bg-[#15101e]/40 border-l-4 border-[#ff4d4d] text-white/80 font-medium italic">
+              <div className="mb-6 p-4 rounded-2xl glass-panel border border-white/10 text-white/85 font-medium italic">
                 {selectedTheory.summary[lang] || selectedTheory.summary['en']}
               </div>
             )}
@@ -351,20 +350,18 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
               <SafeHtml html={selectedTheory.content[lang] || selectedTheory.content['en']} />
             </div>
 
-            {selectedTheory.id === 'theory-aha-protocol' && (
-              <div className="mb-8">
-                <AhaProtocolDiagram lang={lang} />
-              </div>
-            )}
-
             {/* Print-Only Footer Watermark */}
             <div className="hidden print-footer-watermark">
               <span>AHA Platform Theory Archives — Printed Document</span>
               <span>ID: {selectedTheory.id}</span>
             </div>
 
-            <div className="pt-10 border-t border-[#3d2b4f] print:hidden">
-              <CommentsSection targetId={selectedTheory.id} lang={lang} lowPerfMode={lowPerfMode} role={role} onOpenChat={onOpenChat} />
+            <div className="pt-6 border-t border-white/10 print:hidden">
+              <ReactionsBar targetId={`theory_${selectedTheory.id}`} lang={lang} collectionName="postReactions" />
+            </div>
+
+            <div className="pt-8 border-t border-[#3d2b4f] print:hidden">
+              <CommentsSection targetId={selectedTheory.id} lang={lang} lowPerfMode={lowPerfMode} role={role} />
             </div>
 
             {/* Academic Citation Modal */}
@@ -423,7 +420,7 @@ export const TheoriesSection: React.FC<TheoriesSectionProps> = ({
                 {isModerator && (
                   <button
                     onClick={onCreate}
-                    className="flex items-center gap-3 bg-[#ff4d4d] text-[#15101e] px-6 py-3 rounded-2xl font-black uppercase tracking-widest hover:bg-white hover:scale-105 active:scale-95 transition-all shadow-lg shadow-[#ff4d4d]/20"
+                    className="flex items-center gap-3 bg-[#ff4d4d] text-white px-6 py-3 rounded-2xl font-black uppercase tracking-widest hover:bg-white hover:text-[#15101e] hover:scale-105 active:scale-95 transition-all shadow-lg shadow-[#ff4d4d]/20 cursor-pointer"
                   >
                     <Plus size={20} />
                     {t.createTheory}

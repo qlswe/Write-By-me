@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Check } from 'lucide-react';
 
 export interface Option {
   value: string;
@@ -15,11 +15,17 @@ interface CustomSelectProps {
   className?: string;
 }
 
-export const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, options, placeholder = "Select...", className = "" }) => {
+export const CustomSelect: React.FC<CustomSelectProps> = ({
+  value,
+  onChange,
+  options,
+  placeholder = 'Select...',
+  className = '',
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const selectedOption = options.find(opt => opt.value === value);
+  const selectedOption = options.find((opt) => opt.value === value);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -27,47 +33,71 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, opt
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   return (
     <div className="relative w-full" ref={containerRef}>
-      <div
-        onClick={() => setIsOpen(!isOpen)}
-        className={`w-full bg-[#1A1528]/50 border border-[#3d2b4f]/30 rounded-2xl px-6 py-4 text-white font-bold focus:outline-none focus:border-[#ff4d4d] transition-all cursor-pointer flex items-center justify-between select-none ${isOpen ? 'border-[#ff4d4d]' : ''} ${className}`}
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        aria-haspopup="listbox"
+        className={`w-full glass-panel rounded-2xl px-4 py-3 text-left text-sm font-semibold text-white hover:border-white/25 focus:outline-none transition-all cursor-pointer flex items-center justify-between gap-2 select-none ${
+          isOpen ? 'border-[#ff4d4d]/60 ring-2 ring-[#ff4d4d]/20' : ''
+        } ${className}`}
       >
-        <span>{selectedOption ? selectedOption.label : placeholder}</span>
-        <motion.div animate={{ rotate: isOpen ? 180 : 0 }}>
-          <ChevronDown className="w-5 h-5 text-gray-400" />
-        </motion.div>
-      </div>
+        <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
+        <ChevronDown
+          className={`w-4 h-4 shrink-0 text-white/60 transition-transform duration-150 ${
+            isOpen ? 'rotate-180 text-[#ff4d4d]' : ''
+          }`}
+        />
+      </button>
 
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -10, scale: 0.98 }}
+            role="listbox"
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.98 }}
-            transition={{ duration: 0.15 }}
-            className="absolute z-50 w-full mt-2 bg-[#251c35] border border-[#3d2b4f] rounded-2xl shadow-2xl overflow-hidden py-2 max-h-60 overflow-y-auto hidden-scrollbar"
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.14 }}
+            className="absolute z-[90] w-full min-w-[180px] mt-2 glass-dropdown rounded-2xl p-1.5 max-h-64 overflow-y-auto no-scrollbar space-y-0.5"
           >
-            {options.map((opt) => (
-              <div
-                key={opt.value}
-                onClick={() => {
-                  onChange(opt.value);
-                  setIsOpen(false);
-                }}
-                className={`px-6 py-3 cursor-pointer text-sm font-semibold transition-colors ${
-                  value === opt.value
-                    ? 'bg-[#ff4d4d]/10 text-[#ff4d4d] border-l-2 border-[#ff4d4d] pl-[22px]'
-                    : 'text-gray-300 hover:bg-white/5 hover:text-white border-l-2 border-transparent'
-                }`}
-              >
-                {opt.label}
-              </div>
-            ))}
+            {options.map((opt) => {
+              const isSelected = value === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setIsOpen(false);
+                  }}
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#ff4d4d]/18 text-white'
+                      : 'text-white/75 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className="truncate">{opt.label}</span>
+                  {isSelected && <Check size={14} className="text-[#ff4d4d] shrink-0" />}
+                </button>
+              );
+            })}
           </motion.div>
         )}
       </AnimatePresence>

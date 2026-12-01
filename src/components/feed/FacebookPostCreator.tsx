@@ -1,34 +1,25 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Camera,
   Smile,
-  Tag,
   Link as LinkIcon,
   Palette as PaletteIcon,
   X,
   Send,
   Sparkles,
-  Lock,
   Globe,
-  Flame,
-  Lightbulb,
-  Coffee,
-  Rocket,
-  Gamepad2,
-  Laugh,
-  Plus,
-  Bot,
-  Wand2,
   ChevronDown,
   Check
 } from 'lucide-react';
 import { sdk } from '../../sdk';
-import { Language, translations } from '../../data/translations';
+import { Language } from '../../data/translations';
 import { useAuth } from '../../hooks/useAuth';
 import { uploadMediaFile, compressImageBase64 } from '../../utils/mediaUploader';
 import { MediaViewer } from '../ui/MediaViewer';
-import { sanitizePlainText } from '../../utils/sanitizer';
+import { MarkdownEditorToolbar } from '../ui/MarkdownEditorToolbar';
+import { MarkdownRenderer } from '../ui/MarkdownRenderer';
+import { sanitizePlainText, sanitizeMarkdownText } from '../../utils/sanitizer';
 
 interface FacebookPostCreatorProps {
   lang: Language;
@@ -49,11 +40,15 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
   isSubmitting
 }) => {
   const { user } = useAuth();
-  const t = translations[lang];
+  const isRu = lang === 'ru' || lang === 'by';
 
   const [isExpanded, setIsExpanded] = useState(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [viewMode, setViewMode] = useState<'edit' | 'split' | 'preview'>('edit');
+  const [historyPast, setHistoryPast] = useState<string[]>([]);
+  const [historyFuture, setHistoryFuture] = useState<string[]>([]);
+
   const [selectedFeeling, setSelectedFeeling] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('general');
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
@@ -61,24 +56,80 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
   const [isProtected, setIsProtected] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+  const [showLinkInput, setShowLinkInput] = useState(false);
+  const [linkUrlInput, setLinkUrlInput] = useState('');
+
+  const contentTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const categoryDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showCategoryDropdown) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (categoryDropdownRef.current && !categoryDropdownRef.current.contains(e.target as Node)) {
+        setShowCategoryDropdown(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowCategoryDropdown(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showCategoryDropdown]);
+
+  const handleContentChange = useCallback((nextText: string) => {
+    setContent((prev) => {
+      if (prev === nextText) return prev;
+      setHistoryPast((past) => [...past, prev].slice(-40));
+      setHistoryFuture([]);
+      return nextText;
+    });
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    setHistoryPast((past) => {
+      if (past.length === 0) return past;
+      const previous = past[past.length - 1];
+      setContent((current) => {
+        setHistoryFuture((future) => [current, ...future]);
+        return previous;
+      });
+      return past.slice(0, -1);
+    });
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    setHistoryFuture((future) => {
+      if (future.length === 0) return future;
+      const next = future[0];
+      setContent((current) => {
+        setHistoryPast((past) => [...past, current].slice(-40));
+        return next;
+      });
+      return future.slice(1);
+    });
+  }, []);
 
   const handleGenerateAiPost = async (style: 'meme' | 'theory' | 'joy' | 'banner') => {
     setIsGeneratingAi(true);
     setIsExpanded(true);
     try {
       const prompts = {
-        meme: lang === 'ru'
-          ? 'Напиши смешной пост для форума Honkai Star Rail про недотёп в масках, Аху или неудачные крутки баннера. Сделай заголовок и текст с эмодзи.'
-          : 'Write a funny Honkai Star Rail forum post about Masked Fools, Aha or unlucky banner warps. Include title and text with emojis.',
-        theory: lang === 'ru'
-          ? 'Напиши интригующую безумную теорию по лору HSR про Эонов и Аху. Сделай заголовок и текст с эмодзи.'
-          : 'Write an intriguing wild HSR lore theory about Aeons and Aha. Include title and text with emojis.',
-        joy: lang === 'ru'
-          ? 'Напиши короткий манифест чистой Радости и веселья в стиле Ахи для соцсети. Заголовок и текст с эмодзи.'
-          : 'Write a short manifesto of Joy in the style of Aha. Include title and text with emojis.',
-        banner: lang === 'ru'
-          ? 'Напиши пост с отчетом о крутках нового баннера и призывом благословения Ахи. Заголовок и текст.'
-          : 'Write a post reporting recent banner warps and asking for Aha blessing. Include title and text.'
+        meme: isRu
+          ? 'Напиши смешной пост для форума Honkai Star Rail про недотёп в масках, Аху или неудачные крутки баннера. Сделай заголовок и текст с эмодзи и Markdown-форматированием.'
+          : 'Write a funny Honkai Star Rail forum post about Masked Fools, Aha or unlucky banner warps. Include title and formatted Markdown text.',
+        theory: isRu
+          ? 'Напиши интригующую безумную теорию по лору HSR про Эонов и Аху. Сделай заголовок и текст с Markdown-форматированием.'
+          : 'Write an intriguing wild HSR lore theory about Aeons and Aha. Include title and Markdown text.',
+        joy: isRu
+          ? 'Напиши короткий манифест чистой Радости и веселья в стиле Ахи для соцсети.'
+          : 'Write a short manifesto of Joy in the style of Aha.',
+        banner: isRu
+          ? 'Напиши пост с отчетом о крутках нового баннера и призывом благословения Ахи.'
+          : 'Write a post reporting recent banner warps and asking for Aha blessing.'
       };
 
       const result = await sdk.genai.generate(prompts[style], lang);
@@ -86,13 +137,13 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
         const lines = result.split('\n').filter(l => l.trim().length > 0);
         if (lines.length > 1) {
           setTitle(lines[0].replace(/^[#* \t]+/, '').slice(0, 80));
-          setContent(lines.slice(1).join('\n'));
+          handleContentChange(lines.slice(1).join('\n'));
         } else {
-          setContent(result);
+          handleContentChange(result);
         }
       }
     } catch (e) {
-      console.warn("AI generation failed", e);
+      console.warn('AI generation failed', e);
     } finally {
       setIsGeneratingAi(false);
     }
@@ -102,7 +153,7 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
 
   const [isDoodling, setIsDoodling] = useState(false);
   const [doodleColor, setDoodleColor] = useState('#ff4d4d');
-  const [doodleBrushSize, setDoodleBrushSize] = useState(4);
+  const [doodleBrushSize] = useState(4);
   const doodleCanvasRef = useRef<HTMLCanvasElement>(null);
   const doodleDrawingRef = useRef(false);
 
@@ -205,7 +256,9 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
       }
     } catch (err) {
       console.error(err);
-      alert(lang === 'ru' ? 'Ошибка загрузки медиафайла' : 'Failed to upload media file');
+      window.dispatchEvent(new CustomEvent('aha_toast', {
+        detail: isRu ? 'Ошибка загрузки медиафайла' : 'Failed to upload media file'
+      }));
     } finally {
       setIsUploading(false);
     }
@@ -216,8 +269,8 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
     const rawTitle = title.trim();
     if (!rawContent && !rawTitle && !attachedMedia) return;
 
-    const safeTitle = sanitizePlainText(rawTitle || rawContent.slice(0, 50), 120);
-    const safeContent = sanitizePlainText(rawContent, 5000);
+    const safeTitle = sanitizePlainText(rawTitle || rawContent.slice(0, 60), 120);
+    const safeContent = sanitizeMarkdownText(rawContent, 8000);
 
     await onSubmit({
       title: safeTitle,
@@ -230,31 +283,35 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
 
     setTitle('');
     setContent('');
+    setHistoryPast([]);
+    setHistoryFuture([]);
+    setViewMode('edit');
     setSelectedFeeling(null);
     setAttachedMedia(null);
     setIsExpanded(false);
     setIsDoodling(false);
+    setShowLinkInput(false);
   };
 
   if (!user) {
     return (
       <div className="glass-card border border-white/10 p-5 mb-6 text-center shadow-lg">
         <p className="text-sm text-white/60 mb-3">
-          {lang === 'ru' ? 'Войдите в аккаунт, чтобы публиковать посты и делиться активностями' : 'Sign in to share posts and publish activities'}
+          {isRu ? 'Войдите в аккаунт, чтобы публиковать посты и делиться активностями' : 'Sign in to share posts and publish activities'}
         </p>
         <button
+          type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('openEmailLogin'))}
-          className="px-6 py-2.5 bg-gradient-to-r from-[#e04343] to-amber-500 text-white font-black text-xs uppercase tracking-wider rounded-2xl hover:brightness-110 transition-all shadow-[0_0_20px_rgba(224,67,67,0.3)]"
+          className="px-6 py-2.5 bg-gradient-to-r from-[#e04343] to-amber-500 text-white font-black text-xs uppercase tracking-wider rounded-2xl hover:brightness-110 transition-all shadow-[0_0_20px_rgba(224,67,67,0.3)] cursor-pointer"
         >
-          {lang === 'ru' ? 'Войти в аккаунт' : 'Sign In'}
+          {isRu ? 'Войти в аккаунт' : 'Sign In'}
         </button>
       </div>
     );
   }
 
   return (
-    <div className="glass-card border border-white/10 hover:border-[#e04343]/30 transition-all p-4 sm:p-5 mb-6 relative overflow-hidden">
-
+    <div className="glass-card border border-white/15 hover:border-[#e04343]/35 transition-all p-4 sm:p-5 mb-6 relative overflow-visible">
       <div className="flex items-start gap-3">
         <img
           src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`}
@@ -266,10 +323,10 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
           {!isExpanded ? (
             <div
               onClick={() => setIsExpanded(true)}
-              className="w-full glass-panel border border-white/10 hover:border-[#e04343]/40 rounded-2xl py-3 px-4 text-white/50 hover:text-white/80 text-sm cursor-pointer transition-all flex items-center justify-between"
+              className="w-full glass-panel border border-white/12 hover:border-[#e04343]/40 rounded-2xl py-3 px-4 text-white/55 hover:text-white/85 text-sm cursor-pointer transition-all flex items-center justify-between"
             >
               <span className="truncate">
-                {lang === 'ru'
+                {isRu
                   ? `Что у вас нового, ${user.displayName?.split(' ')[0] || 'Путник'}?`
                   : `What's on your mind, ${user.displayName?.split(' ')[0] || 'Traveler'}?`}
               </span>
@@ -277,29 +334,29 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
             </div>
           ) : (
             <div className="space-y-3">
-
+              {/* Top Meta Controls: Category, Feeling, Public */}
               <div className="flex flex-wrap items-center gap-2">
                 {selectedFeeling && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-pill border border-[#e04343]/30 text-xs font-bold text-[#e04343]">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-pill border border-[#e04343]/30 text-xs font-bold text-[#ff7a7a]">
                     <span>{selectedFeeling}</span>
                     <button
                       type="button"
                       onClick={() => setSelectedFeeling(null)}
-                      className="hover:text-white ml-1 text-xs"
+                      className="hover:text-white ml-1 text-xs cursor-pointer"
                     >
                       ×
                     </button>
                   </span>
                 )}
 
-                <div className="relative">
+                <div className="relative" ref={categoryDropdownRef}>
                   <button
                     type="button"
                     onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
-                    className="glass-pill border border-white/15 hover:border-[#e04343]/60 rounded-xl px-3 py-1.5 text-xs font-bold text-white/90 focus:outline-none transition-all flex items-center gap-1.5 shadow-sm"
+                    className="glass-pill border border-white/15 hover:border-[#e04343]/60 rounded-xl px-3 py-1.5 text-xs font-bold text-white/90 focus:outline-none transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
                   >
                     <span>
-                      {categories.find(c => c.id === selectedCategory)?.[lang === 'ru' ? 'labelRu' : 'labelEn'] || '💬 Всеобщий'}
+                      {categories.find(c => c.id === selectedCategory)?.[isRu ? 'labelRu' : 'labelEn'] || '💬 Всеобщий'}
                     </span>
                     <ChevronDown size={12} className={`text-white/50 transition-transform ${showCategoryDropdown ? 'rotate-180 text-[#e04343]' : ''}`} />
                   </button>
@@ -307,9 +364,9 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
                   <AnimatePresence>
                     {showCategoryDropdown && (
                       <motion.div
-                        initial={{ opacity: 0, y: 5, scale: 0.95 }}
+                        initial={{ opacity: 0, y: 5, scale: 0.96 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 5, scale: 0.95 }}
+                        exit={{ opacity: 0, y: 5, scale: 0.96 }}
                         className="absolute left-0 top-full mt-1.5 z-40 glass-dropdown border border-white/15 rounded-2xl shadow-2xl p-1.5 w-48 space-y-0.5"
                       >
                         {categories.map((c) => (
@@ -320,14 +377,14 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
                               setSelectedCategory(c.id);
                               setShowCategoryDropdown(false);
                             }}
-                            className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-between ${
+                            className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold transition-colors flex items-center justify-between cursor-pointer ${
                               selectedCategory === c.id
-                                ? 'bg-[#e04343]/20 text-[#e04343]'
-                                : 'text-white/70 hover:text-white hover:bg-white/10'
+                                ? 'bg-[#e04343]/20 text-[#ff6b6b]'
+                                : 'text-white/75 hover:text-white hover:bg-white/10'
                             }`}
                           >
-                            <span>{lang === 'ru' ? c.labelRu : c.labelEn}</span>
-                            {selectedCategory === c.id && <Check size={12} className="text-[#e04343]" />}
+                            <span>{isRu ? c.labelRu : c.labelEn}</span>
+                            {selectedCategory === c.id && <Check size={12} className="text-[#ff6b6b]" />}
                           </button>
                         ))}
                       </motion.div>
@@ -335,38 +392,117 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
                   </AnimatePresence>
                 </div>
 
-                <div className="ml-auto text-[11px] text-white/40 flex items-center gap-1">
-                  <Globe size={12} /> {lang === 'ru' ? 'Публично' : 'Public'}
+                <div className="ml-auto text-[11px] text-white/45 flex items-center gap-1">
+                  <Globe size={12} /> {isRu ? 'Публично' : 'Public'}
                 </div>
               </div>
 
-              {/* Title input (optional) */}
+              {/* Title Input */}
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder={lang === 'ru' ? 'Заголовок темы (по желанию)...' : 'Post title (optional)...'}
-                className="w-full glass-input px-3.5 py-2 text-sm font-bold text-white placeholder-white/40 focus:outline-none"
+                placeholder={isRu ? 'Заголовок темы (по желанию)...' : 'Post title (optional)...'}
+                className="w-full glass-input px-3.5 py-2.5 text-sm font-bold text-white placeholder-white/40 focus:outline-none"
               />
 
-              {/* Main Content input */}
-              <textarea
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder={lang === 'ru'
-                  ? 'Поделитесь новостью, теорией, мемом или задайте вопрос...'
-                  : 'Share a thought, lore theory, meme, or ask a question...'}
-                className="w-full glass-input p-3.5 text-sm text-white placeholder-white/40 focus:outline-none min-h-[110px] resize-y"
+              {/* Rich Markdown Formatting Toolbar */}
+              <MarkdownEditorToolbar
+                textareaRef={contentTextareaRef}
+                content={content}
+                onChange={handleContentChange}
+                viewMode={viewMode}
+                setViewMode={setViewMode}
+                lang={lang}
+                onUndo={handleUndo}
+                onRedo={handleRedo}
+                canUndo={historyPast.length > 0}
+                canRedo={historyFuture.length > 0}
               />
+
+              {/* Editor / Split / Live Preview Body */}
+              <div className={viewMode === 'split' ? 'grid grid-cols-1 md:grid-cols-2 gap-3' : ''}>
+                {(viewMode === 'edit' || viewMode === 'split') && (
+                  <textarea
+                    ref={contentTextareaRef}
+                    value={content}
+                    onChange={(e) => handleContentChange(e.target.value)}
+                    placeholder={isRu
+                      ? 'Поделитесь новостью, теорией или гайдом... Поддерживается Markdown (**жирный**, *курсив*, > цитата, # заголовок, `код`).'
+                      : 'Share a thought, lore theory, or guide... Supports Markdown (**bold**, *italic*, > quote, # heading, `code`).'}
+                    className="w-full glass-input p-3.5 text-sm text-white placeholder-white/40 focus:outline-none min-h-[140px] resize-y leading-relaxed"
+                  />
+                )}
+
+                {(viewMode === 'preview' || viewMode === 'split') && (
+                  <div className="glass-panel border border-white/15 rounded-2xl p-3.5 min-h-[140px] max-h-[340px] overflow-y-auto custom-scrollbar">
+                    {content.trim() ? (
+                      <MarkdownRenderer content={content} />
+                    ) : (
+                      <p className="text-xs text-white/40 italic">
+                        {isRu ? 'Предпросмотр форматирования появится здесь...' : 'Formatted preview will appear here...'}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Inline Media URL Input */}
+              {showLinkInput && (
+                <div className="glass-panel border border-white/15 rounded-2xl p-2.5 flex items-center gap-2">
+                  <LinkIcon size={14} className="text-sky-400 shrink-0 ml-1" />
+                  <input
+                    type="url"
+                    value={linkUrlInput}
+                    onChange={(e) => setLinkUrlInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (linkUrlInput.trim()) {
+                          setAttachedMedia(linkUrlInput.trim());
+                          setLinkUrlInput('');
+                          setShowLinkInput(false);
+                        }
+                      } else if (e.key === 'Escape') {
+                        setShowLinkInput(false);
+                      }
+                    }}
+                    placeholder={isRu ? 'Вставьте ссылку на YouTube, видео или фото...' : 'Paste YouTube or image URL...'}
+                    className="flex-1 min-w-0 bg-transparent text-xs text-white placeholder-white/40 focus:outline-none"
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (linkUrlInput.trim()) {
+                        setAttachedMedia(linkUrlInput.trim());
+                        setLinkUrlInput('');
+                        setShowLinkInput(false);
+                      }
+                    }}
+                    disabled={!linkUrlInput.trim()}
+                    className="px-3 py-1.5 rounded-xl bg-[#ff4d4d] text-white text-xs font-black disabled:opacity-40 cursor-pointer"
+                  >
+                    {isRu ? 'Добавить' : 'Add'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowLinkInput(false)}
+                    className="p-1.5 rounded-xl text-white/60 hover:text-white hover:bg-white/10 cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
 
               {/* Attached Media Preview */}
               {attachedMedia && (
-                <div className="relative max-w-sm bg-[#0d0b14] border border-[#3d2b4f]/60 rounded-2xl p-2 group">
+                <div className="relative max-w-sm glass-panel border border-white/15 rounded-2xl p-2 group">
                   <MediaViewer url={attachedMedia} maxHeight="max-h-[200px]" />
                   <button
                     type="button"
                     onClick={() => setAttachedMedia(null)}
-                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors z-10"
+                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors z-10 cursor-pointer"
                   >
                     <X size={14} />
                   </button>
@@ -375,16 +511,16 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
 
               {/* Doodle Drawing Pad */}
               {isDoodling && (
-                <div className="bg-[#0d0b14] border border-[#ff4d4d]/30 rounded-2xl p-4 space-y-3">
+                <div className="glass-panel border border-[#ff4d4d]/35 rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black uppercase text-white tracking-wider flex items-center gap-1.5">
                       <PaletteIcon size={14} className="text-[#ff4d4d]" />
-                      {lang === 'ru' ? 'Нарисуйте дудл' : 'Aha Doodle Pad'}
+                      {isRu ? 'Нарисуйте дудл' : 'Aha Doodle Pad'}
                     </span>
                     <button
                       type="button"
                       onClick={() => setIsDoodling(false)}
-                      className="text-white/40 hover:text-white"
+                      className="text-white/50 hover:text-white cursor-pointer"
                     >
                       <X size={16} />
                     </button>
@@ -402,7 +538,7 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
                       onTouchStart={startDoodling}
                       onTouchMove={drawDoodle}
                       onTouchEnd={stopDoodling}
-                      className="bg-[#15101e] border border-[#3d2b4f]/60 rounded-xl cursor-crosshair touch-none w-full max-w-[320px] h-[200px]"
+                      className="bg-black/40 border border-white/15 rounded-2xl cursor-crosshair touch-none w-full max-w-[320px] h-[200px]"
                     />
                     <div className="space-y-3 w-full sm:w-auto">
                       <div className="flex flex-wrap gap-1.5">
@@ -411,7 +547,7 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
                             key={color}
                             type="button"
                             onClick={() => setDoodleColor(color)}
-                            className={`w-6 h-6 rounded-full border transition-all ${doodleColor === color ? 'scale-110 border-white ring-2 ring-[#ff4d4d]/40' : 'border-[#3d2b4f]/50'}`}
+                            className={`w-6 h-6 rounded-full border transition-all cursor-pointer ${doodleColor === color ? 'scale-110 border-white ring-2 ring-[#ff4d4d]/40' : 'border-white/25'}`}
                             style={{ backgroundColor: color }}
                           />
                         ))}
@@ -421,16 +557,16 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
                         <button
                           type="button"
                           onClick={clearDoodle}
-                          className="px-3 py-1.5 bg-white/5 hover:bg-white/10 rounded-lg text-xs font-bold text-white/60"
+                          className="px-3 py-1.5 glass-pill hover:bg-white/15 rounded-xl text-xs font-bold text-white/75 cursor-pointer"
                         >
-                          {lang === 'ru' ? 'Очистить' : 'Clear'}
+                          {isRu ? 'Очистить' : 'Clear'}
                         </button>
                         <button
                           type="button"
                           onClick={saveDoodle}
-                          className="px-4 py-1.5 bg-[#ff4d4d] text-[#15101e] rounded-lg text-xs font-black"
+                          className="px-4 py-1.5 bg-[#ff4d4d] text-white hover:bg-white hover:text-zinc-950 rounded-xl text-xs font-black cursor-pointer transition-colors"
                         >
-                          {lang === 'ru' ? 'Прикрепить' : 'Attach'}
+                          {isRu ? 'Прикрепить' : 'Attach'}
                         </button>
                       </div>
                     </div>
@@ -442,10 +578,9 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
         </div>
       </div>
 
-      {/* Action Bar (Facebook-like) */}
-      <div className="border-t border-[#3d2b4f]/30 mt-4 pt-3 flex flex-wrap items-center justify-between gap-2">
+      {/* Action Bar */}
+      <div className="border-t border-white/10 mt-4 pt-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          {/* Photo / Video Button */}
           <input
             type="file"
             id="fb-post-file-upload"
@@ -457,86 +592,84 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
           <label
             htmlFor="fb-post-file-upload"
             onClick={() => setIsExpanded(true)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white/70 hover:text-white hover:bg-[#251c35] border border-transparent hover:border-[#3d2b4f]/50 cursor-pointer transition-all ${isUploading ? 'opacity-50' : ''}`}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-white/75 hover:text-white glass-pill border border-white/10 hover:bg-white/15 cursor-pointer transition-all ${isUploading ? 'opacity-50' : ''}`}
           >
             <Camera size={16} className="text-emerald-400" />
-            <span className="hidden sm:inline">{lang === 'ru' ? 'Фото / Видео' : 'Photo / Video'}</span>
+            <span className="hidden sm:inline">{isRu ? 'Фото / Видео' : 'Photo / Video'}</span>
           </label>
 
-          {/* Feeling / Activity Picker */}
           <button
             type="button"
             onClick={() => {
               setIsExpanded(true);
               setShowFeelingPicker(true);
             }}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-white/70 hover:text-white glass-pill hover:bg-white/15 transition-all"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-white/75 hover:text-white glass-pill border border-white/10 hover:bg-white/15 transition-all cursor-pointer"
           >
             <Smile size={16} className="text-amber-400" />
-            <span className="hidden sm:inline">{lang === 'ru' ? 'Чувство / Статус' : 'Feeling / Activity'}</span>
+            <span className="hidden sm:inline">{isRu ? 'Чувство / Статус' : 'Feeling / Activity'}</span>
           </button>
 
-          {/* Doodle Drawing */}
           <button
             type="button"
             onClick={() => {
               setIsExpanded(true);
               setIsDoodling(!isDoodling);
             }}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-white/70 hover:text-white glass-pill hover:bg-white/15 transition-all"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-white/75 hover:text-white glass-pill border border-white/10 hover:bg-white/15 transition-all cursor-pointer"
           >
             <PaletteIcon size={16} className="text-pink-400" />
-            <span className="hidden sm:inline">{lang === 'ru' ? 'Дудл' : 'Doodle'}</span>
+            <span className="hidden sm:inline">{isRu ? 'Дудл' : 'Doodle'}</span>
           </button>
 
-          {/* Direct Link */}
           <button
             type="button"
             onClick={() => {
               setIsExpanded(true);
-              const url = prompt(lang === 'ru' ? 'Вставьте ссылку на YouTube, видео или фото:' : 'Paste YouTube or Image URL:');
-              if (url) setAttachedMedia(url.trim());
+              setShowLinkInput((prev) => !prev);
             }}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-white/70 hover:text-white glass-pill hover:bg-white/15 transition-all"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-white/75 hover:text-white glass-pill border border-white/10 hover:bg-white/15 transition-all cursor-pointer"
           >
             <LinkIcon size={16} className="text-sky-400" />
-            <span className="hidden sm:inline">{lang === 'ru' ? 'Ссылка' : 'Link'}</span>
+            <span className="hidden sm:inline">{isRu ? 'Ссылка' : 'Link'}</span>
           </button>
 
-          {/* Aha AI Inspiration */}
           <button
             type="button"
             onClick={() => handleGenerateAiPost('meme')}
             disabled={isGeneratingAi}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-fuchsia-300 hover:text-white glass-pill bg-gradient-to-r from-fuchsia-600/20 to-purple-600/20 hover:from-fuchsia-600/35 hover:to-purple-600/35 border border-fuchsia-500/30 transition-all active:scale-95 disabled:opacity-50"
-            title={lang === 'ru' ? 'Сгенерировать пост с Аха-ИИ' : 'Generate post with Aha AI'}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-fuchsia-300 hover:text-white glass-pill bg-gradient-to-r from-fuchsia-600/20 to-purple-600/20 hover:from-fuchsia-600/35 hover:to-purple-600/35 border border-fuchsia-500/30 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+            title={isRu ? 'Сгенерировать пост с Аха-ИИ' : 'Generate post with Aha AI'}
           >
             <Sparkles size={16} className={`text-fuchsia-400 ${isGeneratingAi ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">{isGeneratingAi ? (lang === 'ru' ? 'Генерация...' : 'Generating...') : (lang === 'ru' ? 'Аха-ИИ Пост' : 'Aha AI Post')}</span>
+            <span className="hidden sm:inline">{isGeneratingAi ? (isRu ? 'Генерация...' : 'Generating...') : (isRu ? 'Аха-ИИ Пост' : 'Aha AI Post')}</span>
           </button>
         </div>
 
         {isExpanded && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 ml-auto">
             <button
               type="button"
-              onClick={() => setIsExpanded(false)}
-              className="px-3 py-2 text-xs font-bold text-white/40 hover:text-white transition-colors"
+              onClick={() => {
+                setIsExpanded(false);
+                setShowLinkInput(false);
+              }}
+              className="px-3 py-2 text-xs font-bold text-white/55 hover:text-white transition-colors cursor-pointer"
             >
-              {lang === 'ru' ? 'Отмена' : 'Cancel'}
+              {isRu ? 'Отмена' : 'Cancel'}
             </button>
             <button
               type="button"
               onClick={handleSubmit}
               disabled={(!content.trim() && !title.trim() && !attachedMedia) || isSubmitting || isUploading}
-              className="px-5 py-2 bg-gradient-to-r from-[#e04343] to-amber-500 text-white font-black text-xs uppercase tracking-wider rounded-2xl hover:brightness-110 transition-all disabled:opacity-50 shadow-[0_0_20px_rgba(224,67,67,0.3)] flex items-center gap-1.5 active:scale-95"
+              className="px-5 py-2 bg-gradient-to-r from-[#e04343] to-amber-500 text-white font-black text-xs uppercase tracking-wider rounded-2xl hover:brightness-110 transition-all disabled:opacity-50 shadow-[0_0_20px_rgba(224,67,67,0.3)] flex items-center gap-1.5 active:scale-95 cursor-pointer"
             >
               {isSubmitting ? (
                 <span>...</span>
               ) : (
                 <>
                   <Send size={13} />
-                  <span>{lang === 'ru' ? 'Опубликовать' : 'Post'}</span>
+                  <span>{isRu ? 'Опубликовать' : 'Post'}</span>
                 </>
               )}
             </button>
@@ -550,15 +683,19 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-sm glass-island border border-white/15 rounded-3xl p-5 shadow-2xl space-y-3"
+            className="w-full max-w-sm glass-modal border border-white/20 rounded-3xl p-5 shadow-2xl space-y-3"
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h4 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
                 <Smile size={18} className="text-[#e04343]" />
-                {lang === 'ru' ? 'Как вы себя чувствуете?' : 'How are you feeling?'}
+                {isRu ? 'Как вы себя чувствуете?' : 'How are you feeling?'}
               </h4>
-              <button onClick={() => setShowFeelingPicker(false)} className="text-white/40 hover:text-white">
-                ✕
+              <button
+                type="button"
+                onClick={() => setShowFeelingPicker(false)}
+                className="text-white/50 hover:text-white cursor-pointer"
+              >
+                <X size={16} />
               </button>
             </div>
 
@@ -568,13 +705,13 @@ export const FacebookPostCreator: React.FC<FacebookPostCreatorProps> = ({
                   key={f.emoji + f.labelRu}
                   type="button"
                   onClick={() => {
-                    setSelectedFeeling(`${f.emoji} ${lang === 'ru' ? f.labelRu : f.labelEn}`);
+                    setSelectedFeeling(`${f.emoji} ${isRu ? f.labelRu : f.labelEn}`);
                     setShowFeelingPicker(false);
                   }}
-                  className="flex items-center gap-3 p-2.5 rounded-xl bg-[#0d0b14] hover:bg-[#ff4d4d]/10 hover:border-[#ff4d4d]/30 border border-transparent text-left text-xs font-bold text-white transition-all"
+                  className="flex items-center gap-3 p-2.5 rounded-2xl glass-panel hover:bg-[#ff4d4d]/15 hover:border-[#ff4d4d]/40 border border-white/10 text-left text-xs font-bold text-white transition-all cursor-pointer"
                 >
                   <span className="text-xl">{f.emoji}</span>
-                  <span>{lang === 'ru' ? f.labelRu : f.labelEn}</span>
+                  <span>{isRu ? f.labelRu : f.labelEn}</span>
                 </button>
               ))}
             </div>

@@ -205,7 +205,7 @@ export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({
                   onClick={() => { setStoryType('text'); setMediaUrl(null); }}
                   className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                     storyType === 'text' && !mediaUrl
-                      ? 'bg-[#ff4d4d] text-[#15101e] shadow-md'
+                      ? 'bg-[#ff4d4d] text-white shadow-md'
                       : 'text-white/60 hover:text-white'
                   }`}
                 >

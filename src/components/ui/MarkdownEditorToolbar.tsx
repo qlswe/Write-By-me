@@ -1,10 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useCallback } from 'react';
 import {
   Bold,
   Italic,
-  Heading1,
-  Heading2,
-  Heading3,
   Quote,
   List,
   ListOrdered,
@@ -15,10 +12,10 @@ import {
   Edit3,
   Columns,
   Minus,
-  Sparkles,
-  HelpCircle,
+  ImagePlus,
   Undo2,
-  Redo2
+  Redo2,
+  Strikethrough,
 } from 'lucide-react';
 import { Language, translations } from '../../data/translations';
 
@@ -35,6 +32,7 @@ interface MarkdownEditorToolbarProps {
   onRedo?: () => void;
   canUndo?: boolean;
   canRedo?: boolean;
+  compact?: boolean;
 }
 
 export const MarkdownEditorToolbar: React.FC<MarkdownEditorToolbarProps> = ({
@@ -44,14 +42,58 @@ export const MarkdownEditorToolbar: React.FC<MarkdownEditorToolbarProps> = ({
   viewMode,
   setViewMode,
   lang = 'ru',
-  showMediaInsert,
+  showMediaInsert = false,
   onInsertMedia,
   onUndo,
   onRedo,
   canUndo = false,
   canRedo = false,
+  compact = false,
 }) => {
   const t = translations[lang] || translations.ru;
+  const isRu = lang === 'ru' || lang === 'by';
+
+  const insertSyntax = useCallback((before: string, after: string = '', defaultText: string = '') => {
+    const textarea = textareaRef?.current;
+    if (!textarea) {
+      onChange(content + before + defaultText + after);
+      return;
+    }
+
+    const start = textarea.selectionStart ?? content.length;
+    const end = textarea.selectionEnd ?? content.length;
+    const selectedText = content.substring(start, end) || defaultText;
+    const replacement = before + selectedText + after;
+    const newContent = content.substring(0, start) + replacement + content.substring(end);
+
+    onChange(newContent);
+
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(
+        start + before.length,
+        start + before.length + selectedText.length
+      );
+    });
+  }, [textareaRef, content, onChange]);
+
+  const insertLinePrefix = useCallback((prefix: string) => {
+    const textarea = textareaRef?.current;
+    if (!textarea) {
+      onChange(content ? `${content}\n${prefix}` : prefix);
+      return;
+    }
+
+    const start = textarea.selectionStart ?? content.length;
+    const lineStart = content.lastIndexOf('\n', start - 1) + 1;
+    const newContent = content.substring(0, lineStart) + prefix + content.substring(lineStart);
+    onChange(newContent);
+
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + prefix.length, start + prefix.length);
+    });
+  }, [textareaRef, content, onChange]);
 
   useEffect(() => {
     const textarea = textareaRef?.current;
@@ -60,161 +102,129 @@ export const MarkdownEditorToolbar: React.FC<MarkdownEditorToolbarProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
       const isCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+      if (!isCmdOrCtrl) return;
 
-      if (isCmdOrCtrl && e.key.toLowerCase() === 'z') {
+      const key = e.key.toLowerCase();
+      if (key === 'z') {
         if (e.shiftKey) {
-
           if (onRedo && canRedo) {
             e.preventDefault();
             onRedo();
           }
-        } else {
-
-          if (onUndo && canUndo) {
-            e.preventDefault();
-            onUndo();
-          }
+        } else if (onUndo && canUndo) {
+          e.preventDefault();
+          onUndo();
         }
-      } else if (isCmdOrCtrl && e.key.toLowerCase() === 'y') {
-
+      } else if (key === 'y') {
         if (onRedo && canRedo) {
           e.preventDefault();
           onRedo();
         }
+      } else if (key === 'b') {
+        e.preventDefault();
+        insertSyntax('**', '**', isRu ? 'жирный текст' : 'bold text');
+      } else if (key === 'i') {
+        e.preventDefault();
+        insertSyntax('*', '*', isRu ? 'курсив' : 'italic text');
       }
     };
 
     textarea.addEventListener('keydown', handleKeyDown);
     return () => textarea.removeEventListener('keydown', handleKeyDown);
-  }, [textareaRef, onUndo, onRedo, canUndo, canRedo]);
+  }, [textareaRef, onUndo, onRedo, canUndo, canRedo, insertSyntax, isRu]);
 
-  const insertSyntax = (before: string, after: string = '', defaultText: string = '') => {
-    const textarea = textareaRef?.current;
-    if (!textarea) {
-      onChange(content + before + defaultText + after);
-      return;
-    }
-
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selectedText = content.substring(start, end) || defaultText;
-    const replacement = before + selectedText + after;
-    const newContent = content.substring(0, start) + replacement + content.substring(end);
-
-    onChange(newContent);
-
-    setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(
-        start + before.length,
-        start + before.length + selectedText.length
-      );
-    }, 10);
-  };
-
-  const insertLinePrefix = (prefix: string) => {
-    const textarea = textareaRef?.current;
-    if (!textarea) {
-      onChange(content + '\n' + prefix);
-      return;
-    }
-
-    const start = textarea.selectionStart;
-    const lineStart = content.lastIndexOf('\n', start - 1) + 1;
-    const newContent = content.substring(0, lineStart) + prefix + content.substring(lineStart);
-    onChange(newContent);
-
-    setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(start + prefix.length, start + prefix.length);
-    }, 10);
-  };
-
-  const isRu = lang === 'ru';
+  const btnClass =
+    'p-1.5 sm:p-2 rounded-xl text-white/75 hover:text-white hover:bg-white/12 transition-colors cursor-pointer shrink-0 flex items-center justify-center';
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-[#1A1528] rounded-2xl border border-[#3d2b4f]/60 mb-2">
+    <div className="flex flex-wrap items-center justify-between gap-2 p-2 glass-panel border border-white/15 rounded-2xl mb-2">
+      <div className="flex flex-wrap items-center gap-0.5 sm:gap-1 min-w-0">
+        {(onUndo || onRedo) && (
+          <>
+            <button
+              type="button"
+              onClick={onUndo}
+              disabled={!canUndo}
+              className={`${btnClass} disabled:opacity-30 disabled:pointer-events-none`}
+              title={`${t.undoBtn || (isRu ? 'Отменить' : 'Undo')} (Ctrl+Z)`}
+            >
+              <Undo2 size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={onRedo}
+              disabled={!canRedo}
+              className={`${btnClass} disabled:opacity-30 disabled:pointer-events-none`}
+              title={`${t.redoBtn || (isRu ? 'Повторить' : 'Redo')} (Ctrl+Y)`}
+            >
+              <Redo2 size={15} />
+            </button>
+            <div className="w-px h-5 bg-white/12 mx-1 shrink-0" />
+          </>
+        )}
 
-      <div className="flex flex-wrap items-center gap-1">
-
-        <button
-          type="button"
-          onClick={onUndo}
-          disabled={!canUndo}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer flex items-center gap-1"
-          title={`${t.undoBtn || (isRu ? 'Отменить' : 'Undo')} (Ctrl+Z)`}
-        >
-          <Undo2 size={15} />
-        </button>
-
-        {/* Redo Button */}
-        <button
-          type="button"
-          onClick={onRedo}
-          disabled={!canRedo}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer flex items-center gap-1"
-          title={`${t.redoBtn || (isRu ? 'Повторить' : 'Redo')} (Ctrl+Y / Ctrl+Shift+Z)`}
-        >
-          <Redo2 size={15} />
-        </button>
-
-        <div className="w-[1px] h-5 bg-[#3d2b4f] mx-1" />
-
-        {/* Bold */}
         <button
           type="button"
           onClick={() => insertSyntax('**', '**', isRu ? 'жирный текст' : 'bold text')}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 transition-all cursor-pointer"
-          title={isRu ? 'Жирный шрифт (**текст**)' : 'Bold (**text**)'}
+          className={btnClass}
+          title={isRu ? 'Жирный (Ctrl+B)' : 'Bold (Ctrl+B)'}
         >
           <Bold size={15} />
         </button>
 
-        {/* Italic */}
         <button
           type="button"
           onClick={() => insertSyntax('*', '*', isRu ? 'курсив' : 'italic text')}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 transition-all cursor-pointer"
-          title={isRu ? 'Курсив (*текст*)' : 'Italic (*text*)'}
+          className={btnClass}
+          title={isRu ? 'Курсив (Ctrl+I)' : 'Italic (Ctrl+I)'}
         >
           <Italic size={15} />
         </button>
 
-        <div className="w-[1px] h-5 bg-[#3d2b4f] mx-1" />
+        <button
+          type="button"
+          onClick={() => insertSyntax('~~', '~~', isRu ? 'зачеркнутый' : 'strikethrough')}
+          className={btnClass}
+          title={isRu ? 'Зачёркнутый (~~текст~~)' : 'Strikethrough (~~text~~)'}
+        >
+          <Strikethrough size={15} />
+        </button>
 
-        {/* Headers */}
+        <div className="w-px h-5 bg-white/12 mx-1 shrink-0" />
+
         <button
           type="button"
           onClick={() => insertLinePrefix('# ')}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 transition-all cursor-pointer font-black text-xs"
-          title={isRu ? 'Заголовок H1 (# Заголовок)' : 'Heading 1 (# Heading)'}
+          className={`${btnClass} font-black text-[11px] min-w-[28px]`}
+          title={isRu ? 'Заголовок H1 (# )' : 'Heading 1 (# )'}
         >
           H1
         </button>
         <button
           type="button"
           onClick={() => insertLinePrefix('## ')}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 transition-all cursor-pointer font-black text-xs"
-          title={isRu ? 'Заголовок H2 (## Заголовок)' : 'Heading 2 (## Heading)'}
+          className={`${btnClass} font-black text-[11px] min-w-[28px]`}
+          title={isRu ? 'Заголовок H2 (## )' : 'Heading 2 (## )'}
         >
           H2
         </button>
-        <button
-          type="button"
-          onClick={() => insertLinePrefix('### ')}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 transition-all cursor-pointer font-black text-xs"
-          title={isRu ? 'Заголовок H3 (### Заголовок)' : 'Heading 3 (### Heading)'}
-        >
-          H3
-        </button>
+        {!compact && (
+          <button
+            type="button"
+            onClick={() => insertLinePrefix('### ')}
+            className={`${btnClass} font-black text-[11px] min-w-[28px]`}
+            title={isRu ? 'Заголовок H3 (### )' : 'Heading 3 (### )'}
+          >
+            H3
+          </button>
+        )}
 
-        <div className="w-[1px] h-5 bg-[#3d2b4f] mx-1" />
+        <div className="w-px h-5 bg-white/12 mx-1 shrink-0" />
 
-        {/* Quotes & Lists */}
         <button
           type="button"
           onClick={() => insertLinePrefix('> ')}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 transition-all cursor-pointer"
+          className={btnClass}
           title={isRu ? 'Цитата (> Цитата)' : 'Blockquote (> Quote)'}
         >
           <Quote size={15} />
@@ -222,76 +232,94 @@ export const MarkdownEditorToolbar: React.FC<MarkdownEditorToolbarProps> = ({
         <button
           type="button"
           onClick={() => insertLinePrefix('- ')}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 transition-all cursor-pointer"
-          title={isRu ? 'Маркированный список (- Элемент)' : 'Bullet List (- Item)'}
+          className={btnClass}
+          title={isRu ? 'Список (- Элемент)' : 'Bullet List (- Item)'}
         >
           <List size={15} />
         </button>
         <button
           type="button"
           onClick={() => insertLinePrefix('1. ')}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 transition-all cursor-pointer"
+          className={btnClass}
           title={isRu ? 'Нумерованный список (1. Элемент)' : 'Numbered List (1. Item)'}
         >
           <ListOrdered size={15} />
         </button>
 
-        <div className="w-[1px] h-5 bg-[#3d2b4f] mx-1" />
+        <div className="w-px h-5 bg-white/12 mx-1 shrink-0" />
 
-        {/* Code */}
         <button
           type="button"
-          onClick={() => insertSyntax('```\n', '\n```', isRu ? '// ваш код здесь' : '// your code here')}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 transition-all cursor-pointer"
+          onClick={() => insertSyntax('`', '`', isRu ? 'код' : 'code')}
+          className={`${btnClass} font-mono text-[11px] font-bold`}
+          title={isRu ? 'Инлайн-код (`код`)' : 'Inline Code (`code`)'}
+        >
+          {'</>'}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => insertSyntax('```\n', '\n```', isRu ? '// код' : '// code')}
+          className={btnClass}
           title={isRu ? 'Блок кода (``` код ```)' : 'Code Block (``` code ```)'}
         >
           <Code size={15} />
         </button>
 
-        {/* Link */}
         <button
           type="button"
           onClick={() => insertSyntax('[', '](https://example.com)', isRu ? 'Текст ссылки' : 'Link Title')}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 transition-all cursor-pointer"
+          className={btnClass}
           title={isRu ? 'Ссылка ([текст](url))' : 'Link ([text](url))'}
         >
           <Link size={15} />
         </button>
 
-        {/* Table */}
-        <button
-          type="button"
-          onClick={() => insertSyntax(
-            '\n| ' + (isRu ? 'Параметр' : 'Feature') + ' | ' + (isRu ? 'Значение' : 'Value') + ' |\n| --- | --- |\n| ',
-            ' | ... |\n',
-            isRu ? 'Пример' : 'Sample'
-          )}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 transition-all cursor-pointer"
-          title={isRu ? 'Таблица (| Заголовок 1 | Заголовок 2 |)' : 'Table'}
-        >
-          <Table size={15} />
-        </button>
+        {!compact && (
+          <button
+            type="button"
+            onClick={() => insertSyntax(
+              '\n| ' + (isRu ? 'Параметр' : 'Feature') + ' | ' + (isRu ? 'Значение' : 'Value') + ' |\n| --- | --- |\n| ',
+              ' | ... |\n',
+              isRu ? 'Пример' : 'Sample'
+            )}
+            className={btnClass}
+            title={isRu ? 'Таблица' : 'Table'}
+          >
+            <Table size={15} />
+          </button>
+        )}
 
-        {/* Divider */}
         <button
           type="button"
           onClick={() => insertSyntax('\n---\n')}
-          className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-[#ff4d4d]/20 transition-all cursor-pointer"
-          title={isRu ? 'Разделительная линия (---)' : 'Horizontal Rule (---)'}
+          className={btnClass}
+          title={isRu ? 'Разделитель (---)' : 'Horizontal Rule (---)'}
         >
           <Minus size={15} />
         </button>
+
+        {showMediaInsert && onInsertMedia && (
+          <button
+            type="button"
+            onClick={onInsertMedia}
+            className={btnClass}
+            title={isRu ? 'Вставить медиа в текст' : 'Insert media into text'}
+          >
+            <ImagePlus size={15} className="text-emerald-400" />
+          </button>
+        )}
       </div>
 
-      {/* View Switcher (Edit / Preview / Split) */}
-      <div className="flex items-center gap-1 bg-[#120c1b] p-1 rounded-xl border border-[#3d2b4f]/40">
+      {/* View Switcher (Edit / Split / Preview) */}
+      <div className="flex items-center gap-1 bg-black/35 p-1 rounded-xl border border-white/10 shrink-0">
         <button
           type="button"
           onClick={() => setViewMode('edit')}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             viewMode === 'edit'
-              ? 'bg-[#ff4d4d] text-[#15101e] shadow-md shadow-[#ff4d4d]/20'
-              : 'text-white/50 hover:text-white'
+              ? 'bg-[#ff4d4d] text-white shadow-sm'
+              : 'text-white/60 hover:text-white'
           }`}
           title={isRu ? 'Редактировать разметку' : 'Edit Markdown'}
         >
@@ -302,10 +330,10 @@ export const MarkdownEditorToolbar: React.FC<MarkdownEditorToolbarProps> = ({
         <button
           type="button"
           onClick={() => setViewMode('split')}
-          className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+          className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             viewMode === 'split'
-              ? 'bg-[#ff4d4d] text-[#15101e] shadow-md shadow-[#ff4d4d]/20'
-              : 'text-white/50 hover:text-white'
+              ? 'bg-[#ff4d4d] text-white shadow-sm'
+              : 'text-white/60 hover:text-white'
           }`}
           title={isRu ? 'Раздельный экран (Редактор + Просмотр)' : 'Split View'}
         >
@@ -316,10 +344,10 @@ export const MarkdownEditorToolbar: React.FC<MarkdownEditorToolbarProps> = ({
         <button
           type="button"
           onClick={() => setViewMode('preview')}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             viewMode === 'preview'
-              ? 'bg-[#ff4d4d] text-[#15101e] shadow-md shadow-[#ff4d4d]/20'
-              : 'text-white/50 hover:text-white'
+              ? 'bg-[#ff4d4d] text-white shadow-sm'
+              : 'text-white/60 hover:text-white'
           }`}
           title={isRu ? 'Предпросмотр Markdown' : 'Preview'}
         >

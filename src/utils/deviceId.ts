@@ -13,10 +13,93 @@
 const DEVICE_ID_KEY = 'aha_device_id';
 const DEVICE_ID_SESSION_KEY = 'aha_device_id_backup';
 const DEVICE_ID_COOKIE = 'aha_dev_id_cookie';
+const REGION_CACHE_KEY = 'aha_region_code';
+const IP_CACHE_KEY = 'aha_client_ip';
 const DB_NAME = 'AhaDeviceVault';
 const STORE_NAME = 'device_store';
 
 let inMemoryDeviceId: string | null = null;
+let serverSyncPromise: Promise<{ ip: string; regionCode: string }> | null = null;
+
+export function inferRegionCodeSync(): string {
+  if (typeof window === 'undefined') return 'GL';
+
+  try {
+    const cached = localStorage.getItem(REGION_CACHE_KEY);
+    if (cached && /^[A-Z]{2}$/.test(cached) && cached !== 'GL') {
+      return cached;
+    }
+  } catch {}
+
+  try {
+    const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toUpperCase();
+    const russianZones = [
+      'MOSCOW', 'YEKATERINBURG', 'NOVOSIBIRSK', 'VLADIVOSTOK', 'SAMARA', 'KALININGRAD',
+      'KRASNOYARSK', 'IRKUTSK', 'OMSK', 'KAMCHATKA', 'MAGADAN', 'SAKHALIN', 'YAKUTSK',
+      'TOMSK', 'BARNAUL', 'CHITA', 'SARATOV', 'VOLGOGRAD', 'ASTRAKHAN', 'ULYANOVSK', 'KIROV', 'ANADYR'
+    ];
+    if (russianZones.some((z) => tz.includes(z))) return 'RU';
+    if (tz.includes('MINSK')) return 'BY';
+    if (tz.includes('ALMATY') || tz.includes('ASTANA') || tz.includes('QYZYLORDA') || tz.includes('AQTOBE')) return 'KZ';
+    if (tz.includes('KYIV') || tz.includes('KIEV')) return 'UA';
+    if (tz.includes('TASHKENT')) return 'UZ';
+    if (tz.includes('TBILISI')) return 'GE';
+    if (tz.includes('YEREVAN')) return 'AM';
+    if (tz.includes('BAKU')) return 'AZ';
+    if (tz.includes('LONDON')) return 'GB';
+    if (tz.includes('BERLIN')) return 'DE';
+    if (tz.includes('PARIS')) return 'FR';
+    if (tz.includes('AMSTERDAM')) return 'NL';
+    if (tz.includes('WARSAW')) return 'PL';
+    if (tz.includes('ISTANBUL')) return 'TR';
+    if (tz.includes('NEW_YORK') || tz.includes('LOS_ANGELES') || tz.includes('CHICAGO') || tz.includes('DENVER')) return 'US';
+    if (tz.includes('TORONTO') || tz.includes('VANCOUVER')) return 'CA';
+    if (tz.includes('TOKYO')) return 'JP';
+    if (tz.includes('SEOUL')) return 'KR';
+    if (tz.includes('SHANGHAI') || tz.includes('BEIJING')) return 'CN';
+
+    const lang = (navigator.language || '').trim();
+    if (lang.includes('-')) {
+      const country = lang.split('-')[1]?.toUpperCase();
+      if (country && /^[A-Z]{2}$/.test(country)) return country;
+    }
+    if (lang.toLowerCase().startsWith('ru')) return 'RU';
+  } catch {}
+
+  return 'GL';
+}
+
+export function extractRegionFromDeviceId(deviceId?: string | null): string {
+  if (!deviceId || typeof deviceId !== 'string') return 'GL';
+  const match = deviceId.match(/^dev_([A-Z]{2})_/);
+  return match ? match[1] : inferRegionCodeSync();
+}
+
+export function applyRegionToDeviceId(deviceId: string, regionCode: string): string {
+  const cleanRegion = /^[A-Z]{2}$/.test(regionCode.toUpperCase()) ? regionCode.toUpperCase() : 'GL';
+  if (!deviceId.startsWith('dev_')) return deviceId;
+  if (/^dev_[A-Z]{2}_/.test(deviceId)) {
+    const existingRegion = deviceId.slice(4, 6);
+    if (existingRegion === 'GL' && cleanRegion !== 'GL') {
+      return `dev_${cleanRegion}_${deviceId.slice(7)}`;
+    }
+    return deviceId;
+  }
+  return `dev_${cleanRegion}_${deviceId.slice(4)}`;
+}
+
+export function getCachedClientIp(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return localStorage.getItem(IP_CACHE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function getRegionCode(): string {
+  return inferRegionCodeSync();
+}
 
 /**
  * Generates a cryptographically strong 128-bit random hex string.
@@ -216,24 +299,47 @@ export function isDeviceIdValid(id: any): boolean {
 /**
  * Generates a brand new, collision-proof Device ID with cryptographic entropy
  */
-export function createNewUniqueDeviceId(): string {
+export function createNewUniqueDeviceId(regionOverride?: string): string {
+  const region = (regionOverride && /^[A-Z]{2}$/.test(regionOverride.toUpperCase()))
+    ? regionOverride.toUpperCase()
+    : inferRegionCodeSync();
   const fingerprint = getDeviceFingerprint().replace('fp_', '');
   const cryptoEntropy = generateCryptographicEntropy(12);
   const timestamp = Date.now().toString(36);
   const randomSalt = Math.random().toString(36).substring(2, 6);
-  return `dev_${fingerprint}_${timestamp}_${cryptoEntropy}${randomSalt}`;
+  return `dev_${region}_${fingerprint}_${timestamp}_${cryptoEntropy}${randomSalt}`;
+}
+
+function persistDeviceIdEverywhere(deviceId: string) {
+  inMemoryDeviceId = deviceId;
+  try {
+    localStorage.setItem(DEVICE_ID_KEY, deviceId);
+  } catch {}
+  try {
+    sessionStorage.setItem(DEVICE_ID_SESSION_KEY, deviceId);
+  } catch {}
+  try {
+    setCookie(DEVICE_ID_COOKIE, deviceId);
+  } catch {}
+  syncToIndexedDB(deviceId);
 }
 
 /**
- * Gets or creates a collision-proof unique device ID.
+ * Gets or creates a collision-proof unique device ID embedded with the 2-letter region code.
  * Multi-layer persistence across localStorage, sessionStorage, cookies, IndexedDB, and memory.
  */
 export function getDeviceId(): string {
-  if (typeof window === 'undefined') return 'dev_server_node_instance';
+  if (typeof window === 'undefined') return 'dev_GL_server_node_instance';
+
+  const currentRegion = inferRegionCodeSync();
 
   // 1. Fast in-memory check
   if (inMemoryDeviceId && isDeviceIdValid(inMemoryDeviceId)) {
-    return inMemoryDeviceId;
+    const upgraded = applyRegionToDeviceId(inMemoryDeviceId, currentRegion);
+    if (upgraded !== inMemoryDeviceId) {
+      persistDeviceIdEverywhere(upgraded);
+    }
+    return upgraded;
   }
 
   let deviceId: string | null = null;
@@ -244,7 +350,7 @@ export function getDeviceId(): string {
     if (isDeviceIdValid(raw)) {
       deviceId = raw;
     }
-  } catch (e) {}
+  } catch {}
 
   // 3. Tier 2: sessionStorage backup
   if (!deviceId) {
@@ -253,7 +359,7 @@ export function getDeviceId(): string {
       if (isDeviceIdValid(raw)) {
         deviceId = raw;
       }
-    } catch (e) {}
+    } catch {}
   }
 
   // 4. Tier 3: Persistent Cookie backup
@@ -264,29 +370,62 @@ export function getDeviceId(): string {
     }
   }
 
-  // 5. If missing or corrupted, generate a collision-proof unique device ID
+  // 5. If missing or corrupted, generate a collision-proof unique device ID with region prefix
   if (!deviceId) {
-    deviceId = createNewUniqueDeviceId();
+    deviceId = createNewUniqueDeviceId(currentRegion);
+  } else {
+    deviceId = applyRegionToDeviceId(deviceId, currentRegion);
   }
 
-  // 6. Cache in memory
-  inMemoryDeviceId = deviceId;
-
-  // 7. Synchronize across all persistence layers
-  try {
-    localStorage.setItem(DEVICE_ID_KEY, deviceId);
-  } catch (e) {}
-  try {
-    sessionStorage.setItem(DEVICE_ID_SESSION_KEY, deviceId);
-  } catch (e) {}
-  try {
-    setCookie(DEVICE_ID_COOKIE, deviceId);
-  } catch (e) {}
-
-  // 8. Sync to IndexedDB asynchronously
-  syncToIndexedDB(deviceId);
+  // 6-8. Cache and synchronize across all persistence layers
+  persistDeviceIdEverywhere(deviceId);
 
   return deviceId;
+}
+
+/**
+ * Non-blocking sync of client IP + verified GeoIP region code from backend /api/client-info.
+ */
+export function syncDeviceRegionFromServer(): Promise<{ ip: string; regionCode: string }> {
+  if (typeof window === 'undefined') {
+    return Promise.resolve({ ip: '', regionCode: 'GL' });
+  }
+  if (serverSyncPromise) return serverSyncPromise;
+
+  serverSyncPromise = (async () => {
+    try {
+      const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+      const lang = encodeURIComponent(navigator.language || '');
+      const res = await fetch(`/api/client-info?tz=${tz}&lang=${lang}`);
+      if (!res.ok) throw new Error('client-info failed');
+      const info = await res.json();
+      const regionCode = typeof info?.regionCode === 'string' && /^[A-Z]{2}$/.test(info.regionCode)
+        ? info.regionCode
+        : inferRegionCodeSync();
+      const ip = typeof info?.ip === 'string' ? info.ip : '';
+
+      try {
+        if (regionCode && regionCode !== 'GL') {
+          localStorage.setItem(REGION_CACHE_KEY, regionCode);
+        }
+        if (ip && ip !== 'unknown') {
+          localStorage.setItem(IP_CACHE_KEY, ip);
+        }
+      } catch {}
+
+      const currentId = getDeviceId();
+      const updatedId = applyRegionToDeviceId(currentId, regionCode);
+      if (updatedId !== currentId) {
+        persistDeviceIdEverywhere(updatedId);
+      }
+
+      return { ip, regionCode };
+    } catch {
+      return { ip: getCachedClientIp(), regionCode: inferRegionCodeSync() };
+    }
+  })();
+
+  return serverSyncPromise;
 }
 
 /**

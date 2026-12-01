@@ -176,7 +176,7 @@ export const PromoEditor: React.FC<PromoEditorProps> = ({ lang, role, onClose, i
             {!isAdding && (
               <button
                 onClick={() => setIsAdding(true)}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 sm:gap-3 bg-[#ff4d4d] text-[#15101e] px-4 sm:px-6 py-2 sm:py-3 rounded-xl font-black uppercase tracking-widest text-[8px] sm:text-[10px] hover:scale-105 active:scale-95 transition-all shadow-[0_0_20px_rgba(255,77,77,0.3)] border border-white/20 shrink-0"
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 sm:gap-3 bg-[#ff4d4d] text-white px-4 sm:px-6 py-2 sm:py-3 rounded-xl font-black uppercase tracking-widest text-[8px] sm:text-[10px] hover:scale-105 active:scale-95 transition-all shadow-[0_0_20px_rgba(255,77,77,0.3)] border border-white/20 shrink-0 cursor-pointer"
               >
                 <Plus size={16} />
                 {t.addPromoBtn}
@@ -267,7 +267,7 @@ export const PromoEditor: React.FC<PromoEditorProps> = ({ lang, role, onClose, i
                   </button>
                   <button
                     type="submit"
-                    className="w-full sm:w-auto bg-[#ff4d4d] text-[#15101e] px-10 py-4 rounded-2xl font-black uppercase tracking-widest text-xs hover:scale-105 active:scale-95 transition-all shadow-[0_0_20px_rgba(255,77,77,0.3)] border border-white/20"
+                    className="w-full sm:w-auto bg-[#ff4d4d] text-white px-10 py-4 rounded-2xl font-black uppercase tracking-widest text-xs hover:scale-105 active:scale-95 transition-all shadow-[0_0_20px_rgba(255,77,77,0.3)] border border-white/20 cursor-pointer"
                   >
                     {editingId ? t.updatePromoBtn : t.addPromoBtn}
                   </button>

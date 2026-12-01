@@ -141,7 +141,7 @@ export const EventEditor: React.FC<EventEditorProps> = ({ event, onClose, lang }
                   key={l}
                   onClick={() => setCurrentLang(l as Language)}
                   className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[8px] sm:text-[10px] font-black uppercase tracking-widest transition-all shrink-0 flex-1 sm:flex-none ${
-                    currentLang === l ? 'bg-[#ff4d4d] text-[#15101e]' : 'text-white/40 hover:text-white'
+                    currentLang === l ? 'bg-[#ff4d4d] text-white' : 'text-white/50 hover:text-white'
                   }`}
                 >
                   {l}
@@ -263,10 +263,10 @@ export const EventEditor: React.FC<EventEditorProps> = ({ event, onClose, lang }
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 sm:gap-3 bg-[#ff4d4d] text-[#15101e] px-6 sm:px-10 py-3 sm:py-4 rounded-xl sm:rounded-2xl font-black uppercase tracking-widest text-[10px] sm:text-xs hover:bg-white hover:scale-105 active:scale-95 transition-all disabled:opacity-50 shadow-[0_0_30px_rgba(255,77,77,0.3)]"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 sm:gap-3 bg-[#ff4d4d] text-white px-6 sm:px-10 py-3 sm:py-4 rounded-xl sm:rounded-2xl font-black uppercase tracking-widest text-[10px] sm:text-xs hover:bg-white hover:text-[#15101e] hover:scale-105 active:scale-95 transition-all disabled:opacity-50 shadow-[0_0_30px_rgba(255,77,77,0.3)] cursor-pointer"
           >
             {isSaving ? (
-              <div className="w-5 h-5 border-2 border-[#15101e] border-t-transparent rounded-full animate-spin" />
+              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
             ) : (
               <Save size={20} />
             )}

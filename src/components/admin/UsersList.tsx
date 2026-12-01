@@ -2,18 +2,18 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useUsers, UserData } from '../../hooks/useUsers';
 import { useAuth } from '../../hooks/useAuth';
 import { translations, Language } from '../../data/translations';
-import { Shield, User, UserCheck, MessageSquare, ChevronDown, Search, X, Settings, Lock, Trash2, Ban, ImageOff, Plus, Mail, Smartphone, Copy, Check, Megaphone, Bell, Send, AlertTriangle, CheckCircle2, Sparkles, AlertOctagon } from 'lucide-react';
+import { Shield, User, UserCheck, ChevronDown, Search, X, Settings, Lock, Trash2, Ban, ImageOff, Plus, Mail, Smartphone, Copy, Check, Megaphone, Bell, Send, AlertTriangle, CheckCircle2, Sparkles, AlertOctagon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { doc, onSnapshot, updateDoc, setDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { CachedAvatar } from '../ui/CachedAvatar';
 import { logTelemetryEvent } from '../../utils/telemetry';
-import { auditDeviceDuplicates, isDeviceIdValid } from '../../utils/deviceId';
+import { auditDeviceDuplicates, isDeviceIdValid, extractRegionFromDeviceId } from '../../utils/deviceId';
 import { PullToRefresh } from '../ui/PullToRefresh';
+import { CustomSelect } from '../ui/CustomSelect';
 
 interface UsersListProps {
   lang: Language;
-  onOpenChat: (uid: string, name: string, photoURL?: string) => void;
   onViewProfile?: (user: UserData) => void;
 }
 
@@ -73,7 +73,7 @@ const RoleSelector: React.FC<{
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -4 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 top-full mt-2 w-48 bg-[#181124]/95 border border-white/15 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.8)] z-50 p-1.5 backdrop-blur-2xl overflow-hidden"
+            className="absolute right-0 top-full mt-2 w-48 glass-dropdown border border-white/15 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.8)] z-50 p-1.5 backdrop-blur-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-3 py-1.5 border-b border-white/10 mb-1">
@@ -95,12 +95,12 @@ const RoleSelector: React.FC<{
                     }}
                     className={`w-full text-left px-3 py-2 text-[11px] font-black uppercase tracking-wider transition-all rounded-xl flex items-center justify-between cursor-pointer ${
                       isSelected
-                        ? 'bg-[#ff4d4d] text-[#15101e] font-black shadow-md'
+                        ? 'bg-[#ff4d4d] text-white font-black shadow-md'
                         : 'text-white/80 hover:text-white hover:bg-white/10'
                     }`}
                   >
                     <span>{role.label}</span>
-                    {isSelected && <Check size={12} className="text-[#15101e] stroke-[3]" />}
+                    {isSelected && <Check size={12} className="text-white stroke-[3]" />}
                   </button>
                 );
               })}
@@ -121,7 +121,6 @@ const UserListItem = React.memo(({
   openDropdownId,
   setOpenDropdownId,
   onViewProfile,
-  onOpenChat,
   updateUserRole,
   updateUserVerification,
   deleteUser,
@@ -142,7 +141,6 @@ const UserListItem = React.memo(({
   openDropdownId: string | null,
   setOpenDropdownId: (id: string | null) => void,
   onViewProfile?: (user: UserData) => void,
-  onOpenChat: (uid: string, name: string, photoURL?: string) => void,
   updateUserRole: (uid: string, role: 'admin' | 'user' | 'moderator' | 'beta-tester') => void,
   updateUserVerification: (uid: string, isVerified: boolean) => void,
   deleteUser: (uid: string) => void,
@@ -206,8 +204,10 @@ const UserListItem = React.memo(({
           <div className="flex items-center gap-2.5 flex-wrap mt-1">
             {isAdmin && user.email && <p className="text-[10px] text-white/40 truncate font-mono">{user.email}</p>}
             {isAdmin && user.deviceId && (
-              <div className="flex items-center gap-1 text-[10px] font-mono text-purple-300/90 bg-purple-950/40 border border-purple-500/30 px-2 py-0.5 rounded-lg">
+              <div className="flex items-center gap-1.5 text-[10px] font-mono text-purple-300/90 bg-purple-950/40 border border-purple-500/30 px-2 py-0.5 rounded-lg">
                 <Smartphone size={10} className="text-purple-400 shrink-0" />
+                <span className="font-bold text-cyan-300">{extractRegionFromDeviceId(user.deviceId)}</span>
+                <span className="text-white/30">·</span>
                 <span className="truncate max-w-[150px]">{user.deviceId}</span>
                 <button
                   onClick={(e) => {
@@ -249,15 +249,6 @@ const UserListItem = React.memo(({
         >
           <User className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
-        {user.uid !== currentUserId && (
-          <button
-            onClick={() => onOpenChat(user.uid, user.displayName, user.photoURL)}
-            className="p-2.5 sm:p-3 glass-pill text-white/80 hover:text-white hover:border-white/25 rounded-2xl transition-all active:scale-95 border border-white/10 shadow-md cursor-pointer"
-            title={t.sendMessage}
-          >
-            <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5" />
-          </button>
-        )}
 
         {isModeratorOrAdmin && (
           <button
@@ -404,7 +395,7 @@ const UserListItem = React.memo(({
   );
 });
 
-export const UsersList: React.FC<UsersListProps> = ({ lang, onOpenChat, onViewProfile }) => {
+export const UsersList: React.FC<UsersListProps> = ({ lang, onViewProfile }) => {
   const {
     users,
     blockedEmails,
@@ -806,7 +797,7 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onOpenChat, onViewPr
             <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-2xl bg-[#ff4d4d]/20 text-[#ff4d4d] border border-[#ff4d4d]/30 shadow-md">
-                  <Megaphone size={22} className="animate-pulse" />
+                  <Megaphone size={22} />
                 </div>
                 <div>
                   <h3 className="font-black text-white uppercase tracking-wider text-base flex items-center gap-2">
@@ -871,16 +862,17 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onOpenChat, onViewPr
                   />
                 </div>
                 <div>
-                  <select
+                  <CustomSelect
                     value={broadcastType}
-                    onChange={(e) => setBroadcastType(e.target.value as any)}
-                    className="w-full bg-[#181124] border border-white/10 focus:border-[#ff4d4d]/60 text-white text-xs rounded-xl px-3 py-2.5 outline-none transition-all font-mono"
-                  >
-                    <option value="info">🔵 Info / Информация</option>
-                    <option value="warning">🟡 Warning / Предупреждение</option>
-                    <option value="alert">🔴 Alert / Важное</option>
-                    <option value="success">🟢 Success / Успех</option>
-                  </select>
+                    onChange={(val) => setBroadcastType(val as 'info' | 'warning' | 'alert' | 'success')}
+                    className="!glass-input !border-white/15 !text-xs !rounded-xl !px-3 !py-2.5 font-mono"
+                    options={[
+                      { value: 'info', label: lang === 'ru' ? 'Info / Информация' : 'Info' },
+                      { value: 'warning', label: lang === 'ru' ? 'Warning / Предупреждение' : 'Warning' },
+                      { value: 'alert', label: lang === 'ru' ? 'Alert / Важное' : 'Alert' },
+                      { value: 'success', label: lang === 'ru' ? 'Success / Успех' : 'Success' },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -889,12 +881,12 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onOpenChat, onViewPr
                 onChange={(e) => setBroadcastMessage(e.target.value)}
                 placeholder={lang === 'ru' ? 'Текст моментального системного уведомления...' : 'Instant system broadcast message...'}
                 rows={2}
-                className="w-full bg-white/5 border border-white/10 focus:border-[#ff4d4d]/60 text-white text-xs rounded-xl p-3 outline-none transition-all leading-relaxed resize-none"
+                className="w-full glass-input border border-white/15 focus:border-[#ff4d4d]/60 text-white text-xs rounded-xl p-3 outline-none transition-all leading-relaxed resize-none"
               />
 
               <div className="flex items-center justify-between gap-3 pt-1">
                 {broadcastStatusMsg ? (
-                  <span className="text-xs font-bold text-emerald-400 font-mono animate-pulse">
+                  <span className="text-xs font-bold text-emerald-400 font-mono">
                     {broadcastStatusMsg}
                   </span>
                 ) : (
@@ -930,7 +922,7 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onOpenChat, onViewPr
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className={`p-2.5 rounded-2xl ${maintenanceMode ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-white/10 text-[#ff4d4d]'}`}>
-                  <Settings size={22} className={maintenanceMode ? 'animate-spin' : ''} />
+                  <Settings size={22} />
                 </div>
                 <div>
                   <h3 className="font-black text-white uppercase tracking-wider text-sm flex items-center gap-2">
@@ -1115,7 +1107,6 @@ export const UsersList: React.FC<UsersListProps> = ({ lang, onOpenChat, onViewPr
                 openDropdownId={openDropdownId}
                 setOpenDropdownId={setOpenDropdownId}
                 onViewProfile={onViewProfile}
-                onOpenChat={onOpenChat}
                 updateUserRole={updateUserRole}
                 updateUserVerification={updateUserVerification}
                 deleteUser={deleteUser}

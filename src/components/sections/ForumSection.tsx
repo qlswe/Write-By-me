@@ -1,27 +1,25 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { motion } from 'motion/react';
 import {
   Activity,
   Search,
   ShieldCheck,
   Cpu,
-  Key,
   ShieldAlert,
   Sparkles,
   Flame,
   Lightbulb,
   Laugh,
-  Calendar,
   Ticket,
   Shield,
   Check,
-  RefreshCw,
   X,
-  Lock
+  Camera,
+  Link as LinkIcon,
+  Smile,
 } from 'lucide-react';
-import { Language, translations } from '../../data/translations';
+import { Language } from '../../data/translations';
 import { useAuth } from '../../hooks/useAuth';
-import { sdk } from '../../sdk';
 import { db } from '../../firebase';
 import {
   collection,
@@ -33,6 +31,7 @@ import {
   serverTimestamp,
   updateDoc,
   deleteDoc,
+  deleteField,
   limit
 } from 'firebase/firestore';
 import { handleFirestoreError, OperationType } from '../../utils/errorHandlers';
@@ -40,20 +39,19 @@ import { ConfirmModal } from '../ui/ConfirmModal';
 import { ModalPortal } from '../ui/ModalPortal';
 import { StoriesBar } from '../feed/StoriesBar';
 import { FacebookPostCreator } from '../feed/FacebookPostCreator';
-import {
-  notifyPostComment,
-  notifyCommentReply,
-  notifyPostReaction
-} from '../../utils/notificationService';
-import { FacebookPostCard, PostData, CommentData } from '../feed/FacebookPostCard';
+import { notifyPostReaction } from '../../utils/notificationService';
+import { FacebookPostCard, PostData } from '../feed/FacebookPostCard';
 import { PostDetailModal } from '../feed/PostDetailModal';
 import { PromoSection } from './PromoSection';
-import { vercelFallback } from '../../utils/vercelFallback';
 import { safeStorage } from '../../utils/securityStorage';
+import { MarkdownEditorToolbar } from '../ui/MarkdownEditorToolbar';
+import { MarkdownRenderer } from '../ui/MarkdownRenderer';
+import { MediaViewer } from '../ui/MediaViewer';
+import { uploadMediaFile, compressImageBase64 } from '../../utils/mediaUploader';
+import { sanitizePlainText, sanitizeMarkdownText } from '../../utils/sanitizer';
 
 interface ForumSectionProps {
   lang: Language;
-  onOpenChat: (uid: string, name: string, photoURL?: string) => void;
   role?: 'admin' | 'moderator' | 'user' | 'beta-tester';
   lowPerfMode?: boolean;
   events?: any[];
@@ -65,35 +63,82 @@ interface ForumSectionProps {
   onCreatePromo?: () => void;
 }
 
+const POST_CATEGORIES = [
+  { id: 'general', labelRu: '💬 Всеобщий', labelEn: '💬 General' },
+  { id: 'theories', labelRu: '💡 Теории', labelEn: '💡 Theories' },
+  { id: 'memes', labelRu: '🎭 Мемы и Аха', labelEn: '🎭 Memes & Aha' },
+  { id: 'events', labelRu: '🎉 Ивенты', labelEn: '🎉 Events' },
+  { id: 'art', labelRu: '🎨 Творчество', labelEn: '🎨 Fan Art' },
+  { id: 'guides', labelRu: '📖 Гайды', labelEn: '📖 Guides' },
+];
+
+const FEELING_OPTIONS = [
+  { emoji: '🎭', labelRu: 'веселится с Ахой', labelEn: 'feeling joyful with Aha' },
+  { emoji: '💡', labelRu: 'размышляет над лором', labelEn: 'pondering deep lore' },
+  { emoji: '🔥', labelRu: 'горит азартом круток', labelEn: 'hyped for warps' },
+  { emoji: '☕', labelRu: 'отдыхает на Экспрессе', labelEn: 'chilling on Express' },
+  { emoji: '🎉', labelRu: 'празднует победу', labelEn: 'celebrating victory' },
+  { emoji: '🚀', labelRu: 'бороздит космос', labelEn: 'exploring cosmos' },
+  { emoji: '🎮', labelRu: 'проходит Виртуальную Вселенную', labelEn: 'clearing Simulated Universe' },
+  { emoji: '✨', labelRu: 'творит шедевр', labelEn: 'creating art' },
+];
+
 export const ForumSection: React.FC<ForumSectionProps> = ({
   lang,
-  onOpenChat,
   role,
-  lowPerfMode,
   events = [],
   promoCodes = [],
   handleCopy,
-  onEditEvent,
-  onCreateEvent,
   onEditPromo,
   onCreatePromo
 }) => {
   const { user } = useAuth();
-  const t = translations[lang];
+  const isRu = lang === 'ru' || lang === 'by';
 
   const [threads, setThreads] = useState<PostData[]>([]);
-  const [comments, setComments] = useState<CommentData[]>([]);
   const [activeTab, setActiveTab] = useState<'all' | 'popular' | 'memes' | 'theories' | 'promo' | 'security'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(10);
 
+  // Full-featured Edit Post Modal state
   const [editingPost, setEditingPost] = useState<PostData | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editContent, setEditContent] = useState('');
-  const [postToDelete, setPostToDelete] = useState<string | null>(null);
-  const [commentToDelete, setCommentToDelete] = useState<{ id: string; postId: string } | null>(null);
+  const [editCategory, setEditCategory] = useState('general');
+  const [editFeeling, setEditFeeling] = useState<string | null>(null);
+  const [editImageUrl, setEditImageUrl] = useState<string | null>(null);
+  const [editViewMode, setEditViewMode] = useState<'edit' | 'split' | 'preview'>('edit');
+  const [editHistoryPast, setEditHistoryPast] = useState<string[]>([]);
+  const [editHistoryFuture, setEditHistoryFuture] = useState<string[]>([]);
+  const [isUploadingEditMedia, setIsUploadingEditMedia] = useState(false);
+  const [showEditLinkInput, setShowEditLinkInput] = useState(false);
+  const [editLinkUrlInput, setEditLinkUrlInput] = useState('');
+  const [showEditFeelingPicker, setShowEditFeelingPicker] = useState(false);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const editTextareaRef = useRef<HTMLTextAreaElement>(null);
 
+  const [postToDelete, setPostToDelete] = useState<string | null>(null);
   const [activeDetailPostId, setActiveDetailPostId] = useState<string | null>(null);
+
+  const filterTabsRef = useRef<HTMLDivElement>(null);
+  const threadsRef = useRef(threads);
+  threadsRef.current = threads;
+
+  // Allow mouse wheel horizontal scrolling on category filter bar on PC
+  useEffect(() => {
+    const el = filterTabsRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth + 2) return;
+      const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (delta === 0) return;
+      e.preventDefault();
+      el.scrollLeft += delta;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   useEffect(() => {
     const handleHash = () => {
@@ -119,9 +164,8 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
     };
   }, []);
 
-  const [isE2EEEnabled, setIsE2EEEnabled] = useState(() => safeStorage.getItem('aha_e2ee_enabled') === 'true');
   const [isAntiIPCCensorEnabled, setIsAntiIPCCensorEnabled] = useState(() => safeStorage.getItem('aha_anti_ipc_enabled') === 'true');
-  const [protectedViewFeatureEnabled, setProtectedViewFeatureEnabled] = useState(() => safeStorage.getItem('aha_protected_view') === 'true');
+  const [protectedViewFeatureEnabled] = useState(() => safeStorage.getItem('aha_protected_view') === 'true');
   const [securityLogs, setSecurityLogs] = useState<{ id: string; time: string; type: string; msg: string }[]>(() => {
     const saved = safeStorage.getItem('aha_security_logs_feed');
     return saved ? JSON.parse(saved) : [
@@ -166,22 +210,7 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
     return () => unsubscribe();
   }, []);
 
-  useEffect(() => {
-    const q = query(collection(db, 'forum_comments'), orderBy('createdAt', 'asc'), limit(200));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const commentsData = snapshot.docs.map(docSnap => ({
-        id: docSnap.id,
-        ...docSnap.data()
-      })) as CommentData[];
-      setComments(commentsData);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'forum_comments');
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  const handleCreatePost = async (postData: {
+  const handleCreatePost = useCallback(async (postData: {
     title: string;
     content: string;
     imageUrl?: string;
@@ -195,13 +224,31 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
     }
 
     setIsSubmitting(true);
+    const optimisticId = `optimistic_${Date.now()}`;
+    const optimisticPost: PostData = {
+      id: optimisticId,
+      title: postData.title,
+      content: postData.content,
+      authorId: user.uid,
+      authorName: user.displayName || 'Путник Радости',
+      authorPhoto: user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=18181b&color=fff`,
+      createdAt: new Date().toISOString(),
+      commentCount: 0,
+      reactions: {},
+      category: postData.category || 'general',
+      isProtected: postData.isProtected || false,
+      ...(postData.imageUrl ? { imageUrl: postData.imageUrl } : {}),
+      ...(postData.feeling ? { feeling: postData.feeling } : {}),
+    };
+    setThreads(prev => [optimisticPost, ...prev]);
+
     try {
       const payload: any = {
         title: postData.title,
         content: postData.content,
         authorId: user.uid,
         authorName: user.displayName || 'Путник Радости',
-        authorPhoto: user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`,
+        authorPhoto: user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=18181b&color=fff`,
         createdAt: serverTimestamp(),
         commentCount: 0,
         reactions: {},
@@ -212,62 +259,60 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
       if (postData.imageUrl) payload.imageUrl = postData.imageUrl;
       if (postData.feeling) payload.feeling = postData.feeling;
 
-      await addDoc(collection(db, 'forum_threads'), payload);
+      const docRef = await addDoc(collection(db, 'forum_threads'), payload);
+      setThreads(prev => prev.filter(p => p.id !== optimisticId || prev.some(x => x.id === docRef.id) ? p.id !== optimisticId : true).map(p => p.id === optimisticId ? { ...p, id: docRef.id } : p));
 
       window.dispatchEvent(new CustomEvent('aha_toast', {
-        detail: lang === 'ru' ? '🎉 Публикация успешно размещена в ленте!' : '🎉 Post published to feed!'
+        detail: isRu ? '🎉 Публикация успешно размещена в ленте!' : '🎉 Post published to feed!'
       }));
 
       addSecurityLog('SUCCESS', `New post published by ${user.displayName || user.uid}`);
     } catch (err) {
+      setThreads(prev => prev.filter(p => p.id !== optimisticId));
       console.error('Error creating post:', err);
       window.dispatchEvent(new CustomEvent('aha_toast', {
-        detail: lang === 'ru' ? 'Ошибка при публикации поста' : 'Error publishing post'
+        detail: isRu ? 'Ошибка при публикации поста' : 'Error publishing post'
       }));
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }, [user, isRu, addSecurityLog]);
 
-  // React to Post (Facebook floating reactions)
-  const handleReact = async (postId: string, reactionEmoji: string) => {
+  // Standard Default Like toggle
+  const handleReact = useCallback(async (postId: string) => {
     if (!user) {
       window.dispatchEvent(new CustomEvent('openEmailLogin'));
       return;
     }
 
     try {
-      const targetPost = threads.find(t => t.id === postId);
+      const targetPost = threadsRef.current.find(t => t.id === postId);
       if (!targetPost) return;
 
+      const existingLikes = new Set<string>(
+        Array.isArray(targetPost.reactions?.['👍']) ? targetPost.reactions!['👍'] : []
+      );
+      const legacyUpvotes = Array.isArray(targetPost.upvotes) ? targetPost.upvotes : [];
+      const alreadyLiked = existingLikes.has(user.uid) || legacyUpvotes.includes(user.uid);
+
+      if (alreadyLiked) {
+        existingLikes.delete(user.uid);
+      } else {
+        existingLikes.add(user.uid);
+      }
+
+      const nextUpvotes = legacyUpvotes.filter((uid) => uid !== user.uid);
       const updatedReactions: Record<string, string[]> = {};
-      if (targetPost.reactions) {
-        for (const [em, users] of Object.entries(targetPost.reactions)) {
-          if (Array.isArray(users)) {
-            updatedReactions[em] = [...users];
-          }
-        }
+      if (existingLikes.size > 0) {
+        updatedReactions['👍'] = Array.from(existingLikes);
       }
 
-      let userCurrentEmoji: string | null = null;
-      for (const [em, users] of Object.entries(updatedReactions)) {
-        if (users.includes(user.uid)) {
-          userCurrentEmoji = em;
-          updatedReactions[em] = users.filter(uid => uid !== user.uid);
-        }
-      }
-
-      // If clicking same emoji, toggle off. Otherwise set new emoji!
-      if (userCurrentEmoji !== reactionEmoji) {
-        if (!updatedReactions[reactionEmoji]) updatedReactions[reactionEmoji] = [];
-        updatedReactions[reactionEmoji].push(user.uid);
-
-        // Notify post author about reaction
+      if (!alreadyLiked) {
         notifyPostReaction({
           postAuthorId: targetPost.authorId,
           postId: targetPost.id,
           postTitle: targetPost.title || targetPost.content,
-          reactionEmoji,
+          reactionEmoji: '👍',
           actor: {
             uid: user.uid,
             displayName: user.displayName,
@@ -276,270 +321,206 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
         }).catch(() => {});
       }
 
-      // Cleanup empty arrays
-      for (const [em, users] of Object.entries(updatedReactions)) {
-        if (users.length === 0) delete updatedReactions[em];
-      }
+      setThreads(prev => prev.map(t => t.id === postId ? { ...t, reactions: updatedReactions, upvotes: nextUpvotes } : t));
 
-      // Optimistic update
-      setThreads(prev => prev.map(t => t.id === postId ? { ...t, reactions: updatedReactions } : t));
-
-      // Firestore update
       const docRef = doc(db, 'forum_threads', postId);
-      await updateDoc(docRef, { reactions: updatedReactions });
+      await updateDoc(docRef, {
+        reactions: updatedReactions,
+        upvotes: nextUpvotes,
+      });
     } catch (err) {
-      console.error('Error updating reaction:', err);
+      console.error('Error updating like:', err);
+    }
+  }, [user]);
+
+  const handleDeletePostCb = useCallback((id: string) => setPostToDelete(id), []);
+
+  const handleEditPostCb = useCallback((p: PostData) => {
+    setEditingPost(p);
+    setEditTitle(p.title || '');
+    setEditContent(p.content || '');
+    setEditCategory(p.category || 'general');
+    setEditFeeling(p.feeling || null);
+    setEditImageUrl(p.imageUrl || null);
+    setEditViewMode('edit');
+    setEditHistoryPast([]);
+    setEditHistoryFuture([]);
+    setShowEditLinkInput(false);
+    setEditLinkUrlInput('');
+    setShowEditFeelingPicker(false);
+  }, []);
+
+  const handleEditContentChange = useCallback((nextText: string) => {
+    setEditContent((prev) => {
+      if (prev === nextText) return prev;
+      setEditHistoryPast((past) => [...past, prev].slice(-40));
+      setEditHistoryFuture([]);
+      return nextText;
+    });
+  }, []);
+
+  const handleEditUndo = useCallback(() => {
+    setEditHistoryPast((past) => {
+      if (past.length === 0) return past;
+      const previous = past[past.length - 1];
+      setEditContent((current) => {
+        setEditHistoryFuture((future) => [current, ...future]);
+        return previous;
+      });
+      return past.slice(0, -1);
+    });
+  }, []);
+
+  const handleEditRedo = useCallback(() => {
+    setEditHistoryFuture((future) => {
+      if (future.length === 0) return future;
+      const next = future[0];
+      setEditContent((current) => {
+        setEditHistoryPast((past) => [...past, current].slice(-40));
+        return next;
+      });
+      return future.slice(1);
+    });
+  }, []);
+
+  const handleEditFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingEditMedia(true);
+    try {
+      if (file.type.startsWith('video/')) {
+        const uploadedUrl = await uploadMediaFile(file);
+        setEditImageUrl(uploadedUrl);
+      } else {
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const rawBase64 = reader.result as string;
+          const compressed = await compressImageBase64(rawBase64, 1200, 1200, 0.8);
+          const uploadedUrl = await uploadMediaFile(compressed, file.name);
+          setEditImageUrl(uploadedUrl);
+        };
+        reader.readAsDataURL(file);
+      }
+    } catch (err) {
+      console.error(err);
+      window.dispatchEvent(new CustomEvent('aha_toast', {
+        detail: isRu ? 'Ошибка загрузки медиафайла' : 'Failed to upload media file'
+      }));
+    } finally {
+      setIsUploadingEditMedia(false);
     }
   };
 
-  // Add Comment to Post
-  const handleAddComment = async (postId: string, text: string, replyToId?: string) => {
-    if (!user) {
-      window.dispatchEvent(new CustomEvent('openEmailLogin'));
-      return;
-    }
+  const handleSavePostEdit = async () => {
+    if (!editingPost) return;
+    const rawTitle = editTitle.trim();
+    const rawContent = editContent.trim();
+    if (!rawTitle && !rawContent && !editImageUrl) return;
 
+    setIsSavingEdit(true);
     try {
-      const targetPost = threads.find(t => t.id === postId);
-      const commentPayload: any = {
-        threadId: postId,
-        content: text,
-        authorId: user.uid,
-        authorName: user.displayName || 'Путник Радости',
-        authorPhoto: user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(user.displayName || 'Pioneer')}`,
-        createdAt: serverTimestamp(),
-        upvotes: [],
-        downvotes: []
+      const safeTitle = sanitizePlainText(rawTitle || rawContent.slice(0, 60), 120);
+      const safeContent = sanitizeMarkdownText(rawContent, 8000);
+
+      const firestorePayload: any = {
+        title: safeTitle,
+        content: safeContent,
+        category: editCategory,
+        isEdited: true,
+        imageUrl: editImageUrl ? editImageUrl : deleteField(),
+        feeling: editFeeling ? editFeeling : deleteField(),
       };
 
-      if (replyToId) commentPayload.replyToId = replyToId;
+      await updateDoc(doc(db, 'forum_threads', editingPost.id), firestorePayload);
 
-      await addDoc(collection(db, 'forum_comments'), commentPayload);
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id === editingPost.id
+            ? {
+                ...t,
+                title: safeTitle,
+                content: safeContent,
+                category: editCategory,
+                isEdited: true,
+                imageUrl: editImageUrl || undefined,
+                feeling: editFeeling || undefined,
+              }
+            : t
+        )
+      );
 
-      if (targetPost) {
-        notifyPostComment({
-          postAuthorId: targetPost.authorId,
-          postId: targetPost.id,
-          postTitle: targetPost.title || targetPost.content,
-          commentAuthor: {
-            uid: user.uid,
-            displayName: user.displayName,
-            photoURL: user.photoURL
-          },
-          commentSnippet: text
-        }).catch(() => {});
-      }
-
-      if (replyToId) {
-        const parentComment = comments.find(c => c.id === replyToId);
-        if (parentComment) {
-          notifyCommentReply({
-            parentCommentAuthorId: parentComment.authorId,
-            postId,
-            postTitle: targetPost?.title || '',
-            commentAuthor: {
-              uid: user.uid,
-              displayName: user.displayName,
-              photoURL: user.photoURL
-            },
-            replySnippet: text
-          }).catch(() => {});
-        }
-      }
-
-      const lowerText = text.toLowerCase();
-      const isBotMentioned = lowerText.includes('аха') || lowerText.includes('aha') || lowerText.includes('@аха') || lowerText.includes('@aha') || lowerText.includes('бот') || lowerText.includes('bot');
-      const isReplyingToBot = replyToId && comments.some(c => c.id === replyToId && c.isBot);
-
-      if (isBotMentioned || isReplyingToBot) {
-        setTimeout(async () => {
-          let botReply = "";
-          try {
-            const aiPrompt = lang === 'ru'
-              ? `Ты — остроумный, веселый ИИ-помощник Аха Бот (Aha Bot) из сообщества Honkai Star Rail. Пользователь оставил комментарий/вопрос:\n"${text}"\nВ посте: "${targetPost?.title || ''} - ${targetPost?.content?.slice(0, 150) || ''}"\nОтветь живо, весело, с юмором Радости и эмодзи (1-2 предложения).`
-              : `You are the witty, playful AI assistant Aha Bot in the Honkai Star Rail community. A user commented/asked:\n"${text}"\nIn post: "${targetPost?.title || ''} - ${targetPost?.content?.slice(0, 150) || ''}"\nReply wittily with joyful humor and emojis (1-2 sentences).`;
-
-            botReply = await sdk.genai.generate(aiPrompt, lang);
-          } catch (e) {
-            console.warn("AI generation failed in comment reply:", e);
-          }
-
-          if (!botReply || botReply.includes('error')) {
-            const botQuotes = [
-              'Ха-ха-ха! Радость пронизывает все сущее! Твои слова услышаны Ахой! 🎭',
-              'Мудро сказано! Или безумно? Какая разница, если это смешно! 🚀',
-              'Аха ставит свой божественный лайк этой мысли! ✨',
-              'КММ в ярости от этого комментария, а мы празднуем! 🤡'
-            ];
-            botReply = botQuotes[Math.floor(Math.random() * botQuotes.length)];
-          }
-
-          await addDoc(collection(db, 'forum_comments'), {
-            threadId: postId,
-            content: botReply,
-            authorId: 'system-aha-bot',
-            authorName: 'Aha Bot 6.0 🎭',
-            authorPhoto: 'https://ui-avatars.com/api/?name=Aha+Bot&background=d946ef&color=fff',
-            createdAt: serverTimestamp(),
-            isBot: true,
-            replyToId: replyToId || undefined,
-            upvotes: [],
-            downvotes: []
-          });
-        }, 1000);
-      }
-    } catch (err) {
-      console.error('Error adding comment:', err);
-    }
-  };
-
-  const handleSummonAhaBot = async (postId: string) => {
-    try {
-      const targetPost = threads.find(t => t.id === postId);
-      if (!targetPost) return;
-
+      setEditingPost(null);
       window.dispatchEvent(new CustomEvent('aha_toast', {
-        detail: lang === 'ru' ? '🎭 Аха-Бот читает пост и придумывает ответ...' : '🎭 Aha Bot is reading the post...'
-      }));
-
-      const prompt = `Ты — Эон Радости Аха из Honkai: Star Rail (или безумный весёлый Аха-Бот). Прочитай этот пост пользователя:\nЗаголовок: "${targetPost.title || ''}"\nТекст: "${targetPost.content || ''}"\nНапиши короткий (1-3 предложения), искрометный, остроумный, смешной комментарий с эмодзи в стиле Недотёп в масках и Радости.`;
-
-      let botReply = "";
-      try {
-        botReply = await sdk.genai.generate(prompt, lang);
-      } catch (e) {
-        console.warn("AI generation failed, fallbacking", e);
-      }
-
-      if (!botReply || botReply.includes('error')) {
-        const fallbacks = [
-          'Ха-ха-ха! Великолепно! Даже Звездный Экспресс не разгонится быстрее, чем этот пост! 🚂✨',
-          'Аха одобряет этот ход мысли! Добавим немного космического хаоса в ленту! 🎭💥',
-          'КММ пыталась заблокировать этот пост, но Радость победила! 🤡🪐',
-          'Вот это поворот! Эоны аплодируют стоя! 🌟🎉'
-        ];
-        botReply = fallbacks[Math.floor(Math.random() * fallbacks.length)];
-      }
-
-      await addDoc(collection(db, 'forum_comments'), {
-        threadId: postId,
-        content: botReply,
-        authorId: 'system-aha-bot',
-        authorName: 'Aha Bot 6.0 🎭',
-        authorPhoto: 'https://ui-avatars.com/api/?name=Aha+Bot&background=d946ef&color=fff',
-        createdAt: serverTimestamp(),
-        isBot: true,
-        upvotes: [],
-        downvotes: []
-      });
-
-      if (targetPost.authorId) {
-        notifyPostComment({
-          postAuthorId: targetPost.authorId,
-          postId: targetPost.id,
-          postTitle: targetPost.title || targetPost.content,
-          commentAuthor: {
-            uid: 'system-aha-bot',
-            displayName: 'Aha Bot 6.0 🎭',
-            photoURL: 'https://ui-avatars.com/api/?name=Aha+Bot&background=d946ef&color=fff'
-          },
-          commentSnippet: botReply
-        }).catch(() => {});
-      }
-
-      window.dispatchEvent(new CustomEvent('aha_toast', {
-        detail: lang === 'ru' ? '✨ Аха-Бот оставил комментарий!' : '✨ Aha Bot replied with a comment!'
+        detail: isRu ? 'Публикация обновлена!' : 'Post updated!'
       }));
     } catch (err) {
-      console.error('Error summoning Aha Bot:', err);
+      console.error('Error updating post:', err);
+      window.dispatchEvent(new CustomEvent('aha_toast', {
+        detail: isRu ? 'Не удалось обновить публикацию' : 'Failed to update post'
+      }));
+    } finally {
+      setIsSavingEdit(false);
     }
   };
 
-  const handleVoteComment = async (comment: CommentData, type: 'up' | 'down') => {
-    if (!user) {
-      window.dispatchEvent(new CustomEvent('openEmailLogin'));
-      return;
-    }
-
-    try {
-      const currentUpvotes = comment.upvotes || [];
-      const hasUpvoted = currentUpvotes.includes(user.uid);
-      const newUpvotes = hasUpvoted
-        ? currentUpvotes.filter(uid => uid !== user.uid)
-        : [...currentUpvotes, user.uid];
-
-      const docRef = doc(db, 'forum_comments', comment.id);
-      await updateDoc(docRef, { upvotes: newUpvotes });
-
-      setComments(prev => prev.map(c => c.id === comment.id ? { ...c, upvotes: newUpvotes } : c));
-    } catch (err) {
-      console.error('Error voting comment:', err);
-    }
-  };
-
-  const handleEditComment = async (commentId: string, newContent: string) => {
-    try {
-      const docRef = doc(db, 'forum_comments', commentId);
-      await updateDoc(docRef, {
-        content: newContent,
-        isEdited: true
-      });
-      setComments(prev => prev.map(c => c.id === commentId ? { ...c, content: newContent, isEdited: true } : c));
-    } catch (err) {
-      console.error('Error editing comment:', err);
-    }
-  };
+  const handleOpenProfileCb = useCallback((uid: string, name: string) => {
+    window.dispatchEvent(new CustomEvent('openProfile', { detail: { uid, displayName: name } }));
+  }, []);
+  const handleOpenFullPostCb = useCallback((p: PostData) => setActiveDetailPostId(p.id), []);
 
   const confirmDeletePost = async () => {
     if (!postToDelete) return;
     try {
       await deleteDoc(doc(db, 'forum_threads', postToDelete));
       setThreads(prev => prev.filter(t => t.id !== postToDelete));
+      if (activeDetailPostId === postToDelete) {
+        setActiveDetailPostId(null);
+      }
       setPostToDelete(null);
       window.dispatchEvent(new CustomEvent('aha_toast', {
-        detail: lang === 'ru' ? 'Пост удален' : 'Post deleted'
+        detail: isRu ? 'Пост удален' : 'Post deleted'
       }));
     } catch (err) {
       console.error('Error deleting post:', err);
     }
   };
 
-  const confirmDeleteComment = async () => {
-    if (!commentToDelete) return;
-    try {
-      await deleteDoc(doc(db, 'forum_comments', commentToDelete.id));
-      setComments(prev => prev.filter(c => c.id !== commentToDelete.id));
-      setCommentToDelete(null);
-    } catch (err) {
-      console.error('Error deleting comment:', err);
-    }
-  };
+  const filteredPosts = React.useMemo(() => {
+    const qLower = searchQuery.toLowerCase();
+    return threads.filter(post => {
+      const matchesSearch =
+        !qLower ||
+        post.title?.toLowerCase().includes(qLower) ||
+        post.content?.toLowerCase().includes(qLower) ||
+        post.authorName?.toLowerCase().includes(qLower);
 
-  const filteredPosts = threads.filter(post => {
-    const matchesSearch =
-      post.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      post.content?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      post.authorName?.toLowerCase().includes(searchQuery.toLowerCase());
+      if (!matchesSearch) return false;
 
-    if (!matchesSearch) return false;
+      if (activeTab === 'memes') {
+        return post.category === 'memes' || post.feeling?.includes('🎭') || post.content.toLowerCase().includes('мем');
+      }
+      if (activeTab === 'theories') {
+        return post.category === 'theories' || post.feeling?.includes('💡') || post.title.toLowerCase().includes('теория');
+      }
+      if (activeTab === 'popular') {
+        const likeSet = new Set<string>([
+          ...(Array.isArray(post.reactions?.['👍']) ? post.reactions!['👍'] : []),
+          ...(Array.isArray(post.upvotes) ? post.upvotes : []),
+        ]);
+        return likeSet.size >= 2 || (post.shares || 0) >= 1;
+      }
 
-    if (activeTab === 'memes') {
-      return post.category === 'memes' || post.feeling?.includes('🎭') || post.content.toLowerCase().includes('мем');
-    }
-    if (activeTab === 'theories') {
-      return post.category === 'theories' || post.feeling?.includes('💡') || post.title.toLowerCase().includes('теория');
-    }
-    if (activeTab === 'popular') {
-      const totalReactions = Object.values(post.reactions || {}).reduce((acc, u) => acc + (u?.length || 0), 0) + (post.upvotes?.length || 0);
-      return totalReactions >= 2 || (post.commentCount || 0) >= 2;
-    }
+      return true;
+    });
+  }, [threads, searchQuery, activeTab]);
 
-    return true;
-  });
+  const visiblePosts = React.useMemo(
+    () => filteredPosts.slice(0, visibleCount),
+    [filteredPosts, visibleCount]
+  );
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-
       <div className="glass-island p-5 sm:p-6 shadow-2xl relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
@@ -548,12 +529,12 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
             </div>
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                {lang === 'ru' ? 'Активности и Посты' : 'Activities & Posts'}
+                {isRu ? 'Активности и Посты' : 'Activities & Posts'}
               </h2>
               <p className="text-xs text-white/60">
-                {lang === 'ru'
-                  ? 'Социальная лента Радости: делитесь историями, реакциями, теориями и мемами'
-                  : 'Social Elation Feed: stories, reactions, lore theories, and community posts'}
+                {isRu
+                  ? 'Социальная лента Радости: делитесь историями, идеями, теориями и мемами'
+                  : 'Social Elation Feed: share stories, ideas, lore theories, and community posts'}
               </p>
             </div>
           </div>
@@ -564,96 +545,106 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={lang === 'ru' ? 'Поиск по ленте...' : 'Search feed...'}
+              placeholder={isRu ? 'Поиск по ленте...' : 'Search feed...'}
               className="w-full glass-input pl-10 pr-4 py-2 text-xs text-white placeholder-white/40 focus:outline-none transition-all"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white text-xs"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white cursor-pointer"
+                aria-label="Clear search"
               >
-                ✕
+                <X size={14} />
               </button>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pt-4 border-t border-white/10 mt-4 scrollbar-none">
+        <div
+          ref={filterTabsRef}
+          className="flex items-center gap-2 overflow-x-auto pt-4 border-t border-white/10 mt-4 no-scrollbar"
+        >
           <button
+            type="button"
             onClick={() => setActiveTab('all')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all shrink-0 cursor-pointer border ${
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all shrink-0 whitespace-nowrap cursor-pointer border ${
               activeTab === 'all'
                 ? 'bg-[#ff4d4d] text-white border-white/40 shadow-lg shadow-[#ff4d4d]/30'
                 : 'glass-pill text-white/90 hover:text-white hover:border-white/40 shadow-sm'
             }`}
           >
             <Sparkles size={14} className={activeTab === 'all' ? 'text-white' : 'text-[#ff4d4d]'} />
-            <span>{lang === 'ru' ? 'Все посты' : 'Feed'}</span>
+            <span>{isRu ? 'Все посты' : 'Feed'}</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('popular')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all shrink-0 cursor-pointer border ${
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all shrink-0 whitespace-nowrap cursor-pointer border ${
               activeTab === 'popular'
                 ? 'bg-[#ff4d4d] text-white border-white/40 shadow-lg shadow-[#ff4d4d]/30'
                 : 'glass-pill text-white/90 hover:text-white hover:border-white/40 shadow-sm'
             }`}
           >
             <Flame size={14} className={activeTab === 'popular' ? 'text-white' : 'text-amber-400'} />
-            <span>{lang === 'ru' ? 'Популярное' : 'Trending'}</span>
+            <span>{isRu ? 'Популярное' : 'Trending'}</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('memes')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all shrink-0 cursor-pointer border ${
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all shrink-0 whitespace-nowrap cursor-pointer border ${
               activeTab === 'memes'
                 ? 'bg-[#ff4d4d] text-white border-white/40 shadow-lg shadow-[#ff4d4d]/30'
                 : 'glass-pill text-white/90 hover:text-white hover:border-white/40 shadow-sm'
             }`}
           >
             <Laugh size={14} className={activeTab === 'memes' ? 'text-white' : 'text-yellow-400'} />
-            <span>{lang === 'ru' ? 'Мемы & Аха' : 'Memes'}</span>
+            <span>{isRu ? 'Мемы & Аха' : 'Memes'}</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('theories')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all shrink-0 cursor-pointer border ${
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all shrink-0 whitespace-nowrap cursor-pointer border ${
               activeTab === 'theories'
                 ? 'bg-[#ff4d4d] text-white border-white/40 shadow-lg shadow-[#ff4d4d]/30'
                 : 'glass-pill text-white/90 hover:text-white hover:border-white/40 shadow-sm'
             }`}
           >
             <Lightbulb size={14} className={activeTab === 'theories' ? 'text-white' : 'text-blue-400'} />
-            <span>{lang === 'ru' ? 'Теории' : 'Theories'}</span>
+            <span>{isRu ? 'Теории' : 'Theories'}</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('promo')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all shrink-0 cursor-pointer border ${
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all shrink-0 whitespace-nowrap cursor-pointer border ${
               activeTab === 'promo'
                 ? 'bg-[#ff4d4d] text-white border-white/40 shadow-lg shadow-[#ff4d4d]/30'
                 : 'glass-pill text-white/90 hover:text-white hover:border-white/40 shadow-sm'
             }`}
           >
             <Ticket size={14} className={activeTab === 'promo' ? 'text-white' : 'text-pink-400'} />
-            <span>{lang === 'ru' ? 'Промокоды' : 'Promo Codes'}</span>
+            <span>{isRu ? 'Промокоды' : 'Promo Codes'}</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('security')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all shrink-0 ml-auto cursor-pointer border ${
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider transition-all shrink-0 ml-auto whitespace-nowrap cursor-pointer border ${
               activeTab === 'security'
                 ? 'bg-purple-600 text-white border-white/40 shadow-lg shadow-purple-600/30'
                 : 'glass-pill text-white/90 hover:text-white hover:border-white/40 shadow-sm'
             }`}
           >
             <ShieldCheck size={14} className="text-emerald-400" />
-            <span>{lang === 'ru' ? 'Безопасность' : 'Security'}</span>
+            <span>{isRu ? 'Безопасность' : 'Security'}</span>
           </button>
         </div>
       </div>
 
-      {/* Stories / Activity Highlights Bar */}
       {activeTab !== 'security' && activeTab !== 'promo' && (
         <StoriesBar
           lang={lang}
@@ -664,69 +655,70 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
         />
       )}
 
-      {/* Main Feed View */}
       {activeTab !== 'security' && activeTab !== 'promo' && (
         <>
-          {/* Facebook-style Post Creator Widget */}
           <FacebookPostCreator
             lang={lang}
             onSubmit={handleCreatePost}
             isSubmitting={isSubmitting}
           />
 
-          {/* Posts Feed */}
           <div className="space-y-4">
             {filteredPosts.length === 0 ? (
-              <div className="bg-[#15101e] border border-[#3d2b4f]/40 rounded-3xl p-10 text-center space-y-3">
+              <div className="glass-card border border-white/15 rounded-3xl p-10 text-center space-y-3">
                 <div className="w-14 h-14 rounded-2xl bg-[#ff4d4d]/10 text-[#ff4d4d] flex items-center justify-center mx-auto">
                   <Activity size={28} />
                 </div>
                 <h3 className="text-base font-black text-white">
-                  {lang === 'ru' ? 'В этой категории пока нет постов' : 'No posts in this category yet'}
+                  {isRu ? 'В этой категории пока нет постов' : 'No posts in this category yet'}
                 </h3>
                 <p className="text-xs text-white/50 max-w-sm mx-auto">
-                  {lang === 'ru' ? 'Будьте первым, кто опубликует запись в ленте Радости!' : 'Be the first to share an update on the feed!'}
+                  {isRu ? 'Будьте первым, кто опубликует запись в ленте Радости!' : 'Be the first to share an update on the feed!'}
                 </p>
               </div>
             ) : (
-              filteredPosts.map((post) => (
-                <FacebookPostCard
-                  key={post.id}
-                  post={post}
-                  comments={comments}
-                  lang={lang}
-                  role={role}
-                  isAntiIPCCensorEnabled={isAntiIPCCensorEnabled}
-                  protectedViewFeatureEnabled={protectedViewFeatureEnabled}
-                  onReact={handleReact}
-                  onAddComment={handleAddComment}
-                  onSummonAhaBot={handleSummonAhaBot}
-                  onDeletePost={(id) => setPostToDelete(id)}
-                  onEditPost={(p) => {
-                    setEditingPost(p);
-                    setEditTitle(p.title);
-                    setEditContent(p.content);
-                  }}
-                  onDeleteComment={(commentId, postId) => setCommentToDelete({ id: commentId, postId })}
-                  onEditComment={handleEditComment}
-                  onVoteComment={handleVoteComment}
-                  onOpenProfile={(uid, name) => onOpenChat(uid, name)}
-                  onOpenChat={onOpenChat}
-                  onOpenFullPost={(p) => setActiveDetailPostId(p.id)}
-                />
-              ))
+              <>
+                {visiblePosts.map((post) => (
+                  <FacebookPostCard
+                    key={post.id}
+                    post={post}
+                    lang={lang}
+                    role={role}
+                    isAntiIPCCensorEnabled={isAntiIPCCensorEnabled}
+                    protectedViewFeatureEnabled={protectedViewFeatureEnabled}
+                    onReact={handleReact}
+                    onDeletePost={handleDeletePostCb}
+                    onEditPost={handleEditPostCb}
+                    onOpenProfile={handleOpenProfileCb}
+                    onOpenFullPost={handleOpenFullPostCb}
+                  />
+                ))}
+
+                {filteredPosts.length > visibleCount && (
+                  <div className="flex justify-center pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setVisibleCount(c => c + 10)}
+                      className="px-6 py-2.5 rounded-2xl glass-pill border border-white/15 hover:border-white/30 text-white text-xs font-black uppercase tracking-wider transition-all cursor-pointer active:scale-95"
+                    >
+                      {isRu
+                        ? `Показать ещё (${filteredPosts.length - visibleCount})`
+                        : `Load more (${filteredPosts.length - visibleCount})`}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </>
       )}
 
-      {/* Promo Integrated View */}
       {activeTab === 'promo' && (
         <div className="space-y-6">
-          <div className="bg-[#15101e] border border-[#3d2b4f]/40 rounded-3xl p-6">
+          <div className="glass-card border border-white/15 rounded-3xl p-6 shadow-xl">
             <h3 className="text-lg font-black text-white uppercase tracking-wider mb-4 flex items-center gap-2">
               <Ticket className="text-amber-400" size={20} />
-              {lang === 'ru' ? 'Активные Промокоды' : 'Active Promo Codes'}
+              {isRu ? 'Активные Промокоды' : 'Active Promo Codes'}
             </h3>
             <PromoSection
               lang={lang}
@@ -740,92 +732,65 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
         </div>
       )}
 
-      {/* Security Console Tab */}
       {activeTab === 'security' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Left: Security Controls */}
             <div className="lg:col-span-5 space-y-6">
-              <div className="bg-[#15101e] border border-[#3d2b4f]/40 rounded-3xl p-6 relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-6 opacity-10 text-[#ff4d4d]">
+              <div className="glass-card border border-white/15 rounded-3xl p-6 relative overflow-hidden shadow-xl">
+                <div className="absolute top-0 right-0 p-6 opacity-10 text-[#ff4d4d] pointer-events-none">
                   <Shield size={100} />
                 </div>
                 <h3 className="text-lg font-black text-white uppercase tracking-wider mb-4 flex items-center gap-2">
                   <ShieldCheck className="text-emerald-400" size={20} />
-                  {lang === 'ru' ? 'Допуск Безопасности' : 'Security Clearance'}
+                  {isRu ? 'Допуск Безопасности' : 'Security Clearance'}
                 </h3>
                 <div className="space-y-3 text-xs">
                   <div className="flex justify-between items-center">
-                    <span className="text-white/60">{lang === 'ru' ? 'Уровень допуска:' : 'Clearance Level:'}</span>
-                    <span className="bg-[#ff4d4d]/10 text-[#ff4d4d] border border-[#ff4d4d]/30 px-2.5 py-0.5 rounded-md font-black uppercase">
+                    <span className="text-white/60">{isRu ? 'Уровень допуска:' : 'Clearance Level:'}</span>
+                    <span className="bg-[#ff4d4d]/15 text-[#ff6b6b] border border-[#ff4d4d]/30 px-2.5 py-0.5 rounded-lg font-black uppercase">
                       {role === 'admin' ? 'LEVEL 5 (ADMIN)' : role === 'moderator' ? 'LEVEL 4 (MOD)' : 'LEVEL 2 (FOOL)'}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-white/60">{lang === 'ru' ? 'Анти-XSS Санитайзер:' : 'Anti-XSS Sanitizer:'}</span>
+                    <span className="text-white/60">{isRu ? 'Анти-XSS Санитайзер:' : 'Anti-XSS Sanitizer:'}</span>
                     <span className="text-emerald-400 font-bold flex items-center gap-1">
-                      <Check size={13} /> {lang === 'ru' ? 'Активен' : 'Active'}
+                      <Check size={13} /> {isRu ? 'Активен' : 'Active'}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-white/60">{lang === 'ru' ? 'SSRF & Хост фильтр:' : 'SSRF & Host Shield:'}</span>
+                    <span className="text-white/60">{isRu ? 'SSRF & Хост фильтр:' : 'SSRF & Host Shield:'}</span>
                     <span className="text-emerald-400 font-bold flex items-center gap-1">
-                      <Check size={13} /> {lang === 'ru' ? 'Защищен' : 'Protected'}
+                      <Check size={13} /> {isRu ? 'Защищен' : 'Protected'}
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Protocol Switches */}
-              <div className="bg-[#15101e] border border-[#3d2b4f]/40 rounded-3xl p-6 space-y-4">
+              <div className="glass-card border border-white/15 rounded-3xl p-6 space-y-4 shadow-xl">
                 <h3 className="text-sm font-black text-white uppercase tracking-widest flex items-center gap-2">
                   <Cpu size={16} className="text-[#ff4d4d]" />
-                  {lang === 'ru' ? 'Протоколы Безопасности' : 'Security Protocols'}
+                  {isRu ? 'Протоколы Безопасности' : 'Security Protocols'}
                 </h3>
 
-                {/* E2EE Switch */}
-                <div className="p-3.5 bg-[#0d0b14]/70 rounded-2xl border border-[#3d2b4f]/30 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <Key size={13} className="text-[#ff4d4d]" />
-                      {lang === 'ru' ? 'E2EE Шифрование' : 'E2EE Chat Encryption'}
-                    </div>
-                    <p className="text-[11px] text-white/40">
-                      {lang === 'ru' ? 'Шифрует сообщения в чатах' : 'Client-side message encryption'}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      const next = !isE2EEEnabled;
-                      setIsE2EEEnabled(next);
-                      safeStorage.setItem('aha_e2ee_enabled', next ? 'true' : 'false');
-                      addSecurityLog(next ? 'SUCCESS' : 'WARNING', `E2EE Encryption ${next ? 'enabled' : 'disabled'}`);
-                    }}
-                    className={`w-11 h-6 rounded-full p-1 transition-colors ${isE2EEEnabled ? 'bg-emerald-500' : 'bg-[#0d0b14] border border-[#3d2b4f]'}`}
-                  >
-                    <div className={`w-4 h-4 rounded-full bg-white transition-transform ${isE2EEEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
-                  </button>
-                </div>
-
-                {/* Anti-IPC Filter */}
-                <div className="p-3.5 bg-[#0d0b14]/70 rounded-2xl border border-[#3d2b4f]/30 flex items-center justify-between gap-3">
+                <div className="p-3.5 glass-panel rounded-2xl border border-white/15 flex items-center justify-between gap-3">
                   <div>
                     <div className="text-xs font-bold text-white flex items-center gap-1.5">
                       <ShieldAlert size={13} className="text-[#ff4d4d]" />
-                      {lang === 'ru' ? 'Цензор КММ / IPC' : 'Anti-IPC Censor'}
+                      {isRu ? 'Цензор КММ / IPC' : 'Anti-IPC Censor'}
                     </div>
-                    <p className="text-[11px] text-white/40">
-                      {lang === 'ru' ? 'Заменяет КММ на клоунов' : 'Replaces IPC with clown emojis'}
+                    <p className="text-[11px] text-white/50">
+                      {isRu ? 'Заменяет КММ на клоунов' : 'Replaces IPC with clown emojis'}
                     </p>
                   </div>
                   <button
+                    type="button"
                     onClick={() => {
                       const next = !isAntiIPCCensorEnabled;
                       setIsAntiIPCCensorEnabled(next);
                       safeStorage.setItem('aha_anti_ipc_enabled', next ? 'true' : 'false');
                       addSecurityLog(next ? 'SUCCESS' : 'WARNING', `Anti-IPC filter ${next ? 'activated' : 'deactivated'}`);
                     }}
-                    className={`w-11 h-6 rounded-full p-1 transition-colors ${isAntiIPCCensorEnabled ? 'bg-emerald-500' : 'bg-[#0d0b14] border border-[#3d2b4f]'}`}
+                    className={`w-11 h-6 rounded-full p-1 transition-colors cursor-pointer ${isAntiIPCCensorEnabled ? 'bg-emerald-500' : 'bg-white/10 border border-white/20'}`}
                   >
                     <div className={`w-4 h-4 rounded-full bg-white transition-transform ${isAntiIPCCensorEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
                   </button>
@@ -833,30 +798,30 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
               </div>
             </div>
 
-            {/* Right: Security Logs Console */}
             <div className="lg:col-span-7">
-              <div className="bg-[#0d0b14] border border-[#3d2b4f]/40 rounded-3xl p-5 font-mono h-[380px] flex flex-col shadow-2xl">
-                <div className="flex items-center justify-between border-b border-[#3d2b4f]/40 pb-3 mb-3 shrink-0">
+              <div className="glass-panel border border-white/15 rounded-3xl p-5 font-mono h-[380px] flex flex-col shadow-2xl">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-3 shrink-0">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
-                    <span className="text-xs text-white/70 font-black tracking-widest uppercase">
-                      {lang === 'ru' ? 'ЛОГИ БЕЗОПАСНОСТИ' : 'SECURITY CORE AUDIT'}
+                    <ShieldCheck size={15} className="text-[#ff4d4d]" />
+                    <span className="text-xs text-white/80 font-black tracking-widest uppercase">
+                      {isRu ? 'ЛОГИ БЕЗОПАСНОСТИ' : 'SECURITY CORE AUDIT'}
                     </span>
                   </div>
                   <button
+                    type="button"
                     onClick={() => {
                       setSecurityLogs([]);
                       safeStorage.removeItem('aha_security_logs_feed');
                     }}
-                    className="text-[10px] text-white/40 hover:text-white uppercase font-bold"
+                    className="text-[10px] text-white/50 hover:text-white uppercase font-bold cursor-pointer"
                   >
-                    [Clear]
+                    {isRu ? 'Очистить' : 'Clear'}
                   </button>
                 </div>
-                <div className="flex-1 overflow-y-auto space-y-2 text-xs pr-1 scrollbar-thin scrollbar-thumb-[#3d2b4f]">
+                <div className="flex-1 overflow-y-auto space-y-2 text-xs pr-1 no-scrollbar">
                   {securityLogs.map(log => (
                     <div key={log.id} className="leading-relaxed">
-                      <span className="text-white/30 mr-2">[{log.time}]</span>
+                      <span className="text-white/35 mr-2 tabular-nums">[{log.time}]</span>
                       <span className={`font-black mr-2 ${
                         log.type === 'ALERT' ? 'text-red-400' :
                         log.type === 'WARNING' ? 'text-yellow-400' :
@@ -864,7 +829,7 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
                       }`}>
                         {log.type}
                       </span>
-                      <span className="text-white/80">{log.msg}</span>
+                      <span className="text-white/85">{log.msg}</span>
                     </div>
                   ))}
                 </div>
@@ -874,66 +839,243 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
         </div>
       )}
 
-      {/* Edit Post Modal */}
+      {/* Full-Featured Liquid Glass Edit Post Modal */}
       {editingPost && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div
+            className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setEditingPost(null);
+            }}
+          >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="w-full max-w-lg bg-[#15101e] border border-[#ff4d4d]/40 rounded-3xl p-6 shadow-2xl space-y-4"
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              className="w-full max-w-3xl max-h-[90vh] glass-modal border border-white/20 rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-black text-white uppercase tracking-wider">
-                  {lang === 'ru' ? 'Редактировать публикацию' : 'Edit Post'}
+              {/* Modal Header */}
+              <div className="px-5 py-4 border-b border-white/10 glass-panel flex items-center justify-between gap-3 shrink-0">
+                <h3 className="text-sm sm:text-base font-black text-white uppercase tracking-wider">
+                  {isRu ? 'Редактировать публикацию' : 'Edit Post'}
                 </h3>
-                <button onClick={() => setEditingPost(null)} className="text-white/40 hover:text-white">
-                  ✕
+                <button
+                  type="button"
+                  onClick={() => setEditingPost(null)}
+                  className="p-2 rounded-xl glass-pill border border-white/15 text-white/65 hover:text-white transition-all cursor-pointer"
+                >
+                  <X size={16} />
                 </button>
               </div>
 
-              <input
-                type="text"
-                value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
-                placeholder="Title"
-                className="w-full bg-[#0d0b14] border border-[#3d2b4f]/60 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-[#ff4d4d]"
-              />
+              {/* Scrollable Editor Body */}
+              <div className="p-5 space-y-4 overflow-y-auto custom-scrollbar flex-1">
+                {/* Category & Feeling Pills */}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {POST_CATEGORIES.map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setEditCategory(cat.id)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors border cursor-pointer ${
+                          editCategory === cat.id
+                            ? 'bg-[#ff4d4d] text-white border-[#ff4d4d]'
+                            : 'glass-pill text-white/75 border-white/15 hover:text-white hover:border-white/30'
+                        }`}
+                      >
+                        {isRu ? cat.labelRu : cat.labelEn}
+                      </button>
+                    ))}
+                  </div>
 
-              <textarea
-                value={editContent}
-                onChange={(e) => setEditContent(e.target.value)}
-                placeholder="Content"
-                className="w-full bg-[#0d0b14] border border-[#3d2b4f]/60 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-[#ff4d4d] min-h-[140px]"
-              />
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {editFeeling && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-pill border border-[#ff4d4d]/35 text-xs font-bold text-[#ff7a7a]">
+                        <span>{editFeeling}</span>
+                        <button
+                          type="button"
+                          onClick={() => setEditFeeling(null)}
+                          className="hover:text-white cursor-pointer"
+                          title={isRu ? 'Убрать статус' : 'Remove feeling'}
+                        >
+                          <X size={12} />
+                        </button>
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowEditFeelingPicker((prev) => !prev)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-pill border border-white/15 text-xs font-bold text-white/80 hover:text-white cursor-pointer"
+                    >
+                      <Smile size={14} className="text-amber-400" />
+                      <span>{editFeeling ? (isRu ? 'Сменить статус' : 'Change feeling') : (isRu ? 'Добавить статус' : 'Add feeling')}</span>
+                    </button>
+                  </div>
 
-              <div className="flex justify-end gap-2">
+                  {showEditFeelingPicker && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2.5 glass-panel border border-white/15 rounded-2xl">
+                      {FEELING_OPTIONS.map((f) => (
+                        <button
+                          key={f.emoji + f.labelRu}
+                          type="button"
+                          onClick={() => {
+                            setEditFeeling(`${f.emoji} ${isRu ? f.labelRu : f.labelEn}`);
+                            setShowEditFeelingPicker(false);
+                          }}
+                          className="flex items-center gap-2 px-3 py-2 rounded-xl glass-pill border border-white/10 hover:border-[#ff4d4d]/40 text-left text-xs font-semibold text-white cursor-pointer"
+                        >
+                          <span>{f.emoji}</span>
+                          <span className="truncate">{isRu ? f.labelRu : f.labelEn}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Title Input */}
+                <input
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  placeholder={isRu ? 'Заголовок публикации...' : 'Post title...'}
+                  className="w-full glass-input border border-white/15 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-[#ff4d4d]"
+                />
+
+                {/* Rich Markdown Toolbar & Editor / Split / Preview */}
+                <div>
+                  <MarkdownEditorToolbar
+                    textareaRef={editTextareaRef}
+                    content={editContent}
+                    onChange={handleEditContentChange}
+                    viewMode={editViewMode}
+                    setViewMode={setEditViewMode}
+                    lang={lang}
+                    onUndo={handleEditUndo}
+                    onRedo={handleEditRedo}
+                    canUndo={editHistoryPast.length > 0}
+                    canRedo={editHistoryFuture.length > 0}
+                  />
+
+                  <div className={editViewMode === 'split' ? 'grid grid-cols-1 md:grid-cols-2 gap-3' : ''}>
+                    {(editViewMode === 'edit' || editViewMode === 'split') && (
+                      <textarea
+                        ref={editTextareaRef}
+                        value={editContent}
+                        onChange={(e) => handleEditContentChange(e.target.value)}
+                        placeholder={isRu ? 'Текст публикации (поддерживается Markdown)...' : 'Post content (Markdown supported)...'}
+                        className="w-full glass-input border border-white/15 rounded-2xl p-3.5 text-sm text-white focus:outline-none focus:border-[#ff4d4d] min-h-[180px] resize-y leading-relaxed"
+                      />
+                    )}
+
+                    {(editViewMode === 'preview' || editViewMode === 'split') && (
+                      <div className="glass-panel border border-white/15 rounded-2xl p-3.5 min-h-[180px] max-h-[340px] overflow-y-auto custom-scrollbar">
+                        {editContent.trim() ? (
+                          <MarkdownRenderer content={editContent} />
+                        ) : (
+                          <p className="text-xs text-white/40 italic">
+                            {isRu ? 'Предпросмотр форматирования...' : 'Formatted preview...'}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Media Edit Controls */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="file"
+                      id="edit-post-media-upload"
+                      className="hidden"
+                      accept="image/*,video/*"
+                      onChange={handleEditFileUpload}
+                      disabled={isUploadingEditMedia}
+                    />
+                    <label
+                      htmlFor="edit-post-media-upload"
+                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-white/80 hover:text-white glass-pill border border-white/15 cursor-pointer transition-colors ${isUploadingEditMedia ? 'opacity-50' : ''}`}
+                    >
+                      <Camera size={15} className="text-emerald-400" />
+                      <span>{isUploadingEditMedia ? (isRu ? 'Загрузка...' : 'Uploading...') : (isRu ? 'Заменить / добавить фото' : 'Replace / add media')}</span>
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowEditLinkInput((prev) => !prev)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold text-white/80 hover:text-white glass-pill border border-white/15 cursor-pointer transition-colors"
+                    >
+                      <LinkIcon size={15} className="text-sky-400" />
+                      <span>{isRu ? 'Ссылка на медиа' : 'Media URL'}</span>
+                    </button>
+                  </div>
+
+                  {showEditLinkInput && (
+                    <div className="glass-panel border border-white/15 rounded-2xl p-2.5 flex items-center gap-2">
+                      <input
+                        type="url"
+                        value={editLinkUrlInput}
+                        onChange={(e) => setEditLinkUrlInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && editLinkUrlInput.trim()) {
+                            e.preventDefault();
+                            setEditImageUrl(editLinkUrlInput.trim());
+                            setEditLinkUrlInput('');
+                            setShowEditLinkInput(false);
+                          }
+                        }}
+                        placeholder={isRu ? 'Вставьте URL картинки или видео...' : 'Paste image or video URL...'}
+                        className="flex-1 min-w-0 bg-transparent text-xs text-white placeholder-white/40 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (editLinkUrlInput.trim()) {
+                            setEditImageUrl(editLinkUrlInput.trim());
+                            setEditLinkUrlInput('');
+                            setShowEditLinkInput(false);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-[#ff4d4d] text-white text-xs font-bold cursor-pointer"
+                      >
+                        {isRu ? 'Применить' : 'Apply'}
+                      </button>
+                    </div>
+                  )}
+
+                  {editImageUrl && (
+                    <div className="relative max-w-sm glass-panel border border-white/15 rounded-2xl p-2">
+                      <MediaViewer url={editImageUrl} maxHeight="max-h-[180px]" />
+                      <button
+                        type="button"
+                        onClick={() => setEditImageUrl(null)}
+                        className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors z-10 cursor-pointer"
+                        title={isRu ? 'Удалить медиа' : 'Remove media'}
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="px-5 py-3.5 border-t border-white/10 glass-panel flex justify-end gap-2 shrink-0">
                 <button
+                  type="button"
                   onClick={() => setEditingPost(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-white/40 hover:text-white"
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-white/65 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                 >
-                  {lang === 'ru' ? 'Отмена' : 'Cancel'}
+                  {isRu ? 'Отмена' : 'Cancel'}
                 </button>
                 <button
-                  onClick={async () => {
-                    try {
-                      await updateDoc(doc(db, 'forum_threads', editingPost.id), {
-                        title: editTitle.trim(),
-                        content: editContent.trim(),
-                        isEdited: true
-                      });
-                      setThreads(prev => prev.map(t => t.id === editingPost.id ? { ...t, title: editTitle.trim(), content: editContent.trim(), isEdited: true } : t));
-                      setEditingPost(null);
-                      window.dispatchEvent(new CustomEvent('aha_toast', {
-                        detail: lang === 'ru' ? 'Публикация обновлена!' : 'Post updated!'
-                      }));
-                    } catch (err) {
-                      console.error(err);
-                    }
-                  }}
-                  className="px-5 py-2 bg-[#ff4d4d] text-[#15101e] font-black text-xs uppercase tracking-wider rounded-xl hover:bg-white transition-all"
+                  type="button"
+                  disabled={isSavingEdit || isUploadingEditMedia || (!editTitle.trim() && !editContent.trim() && !editImageUrl)}
+                  onClick={handleSavePostEdit}
+                  className="px-5 py-2 bg-[#ff4d4d] text-white font-black text-xs uppercase tracking-wider rounded-xl hover:bg-white hover:text-zinc-950 disabled:opacity-50 transition-all cursor-pointer"
                 >
-                  {lang === 'ru' ? 'Сохранить' : 'Save'}
+                  {isSavingEdit ? '...' : (isRu ? 'Сохранить' : 'Save')}
                 </button>
               </div>
             </motion.div>
@@ -941,31 +1083,17 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
         </ModalPortal>
       )}
 
-      {/* Delete Post Confirm */}
       <ConfirmModal
         isOpen={!!postToDelete}
         onClose={() => setPostToDelete(null)}
         onConfirm={confirmDeletePost}
-        title={lang === 'ru' ? 'Удалить публикацию?' : 'Delete Post?'}
-        message={lang === 'ru' ? 'Вы уверены, что хотите безвозвратно удалить этот пост?' : 'Are you sure you want to permanently delete this post?'}
-        confirmText={lang === 'ru' ? 'Удалить' : 'Delete'}
-        cancelText={lang === 'ru' ? 'Отмена' : 'Cancel'}
+        title={isRu ? 'Удалить публикацию?' : 'Delete Post?'}
+        message={isRu ? 'Вы уверены, что хотите безвозвратно удалить этот пост?' : 'Are you sure you want to permanently delete this post?'}
+        confirmText={isRu ? 'Удалить' : 'Delete'}
+        cancelText={isRu ? 'Отмена' : 'Cancel'}
         isDestructive={true}
       />
 
-      {/* Delete Comment Confirm */}
-      <ConfirmModal
-        isOpen={!!commentToDelete}
-        onClose={() => setCommentToDelete(null)}
-        onConfirm={confirmDeleteComment}
-        title={lang === 'ru' ? 'Удалить комментарий?' : 'Delete Comment?'}
-        message={lang === 'ru' ? 'Вы уверены, что хотите удалить этот комментарий?' : 'Are you sure you want to delete this comment?'}
-        confirmText={lang === 'ru' ? 'Удалить' : 'Delete'}
-        cancelText={lang === 'ru' ? 'Отмена' : 'Cancel'}
-        isDestructive={true}
-      />
-
-      {/* Full Screen Post Detail Modal */}
       {activeDetailPostId && (() => {
         const activePost = threads.find(t => t.id === activeDetailPostId);
         if (!activePost) return null;
@@ -977,7 +1105,6 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
         return (
           <PostDetailModal
             post={activePost}
-            comments={comments}
             lang={lang}
             role={role}
             isAntiIPCCensorEnabled={isAntiIPCCensorEnabled}
@@ -993,23 +1120,12 @@ export const ForumSection: React.FC<ForumSectionProps> = ({
             hasPrev={hasPrev}
             hasNext={hasNext}
             onReact={handleReact}
-            onAddComment={handleAddComment}
-            onSummonAhaBot={handleSummonAhaBot}
-            onDeletePost={(id) => {
-              setActiveDetailPostId(null);
-              setPostToDelete(id);
-            }}
             onEditPost={(p) => {
               setActiveDetailPostId(null);
-              setEditingPost(p);
-              setEditTitle(p.title);
-              setEditContent(p.content);
+              handleEditPostCb(p);
             }}
-            onDeleteComment={(commentId, postId) => setCommentToDelete({ id: commentId, postId })}
-            onEditComment={handleEditComment}
-            onVoteComment={handleVoteComment}
-            onOpenProfile={(uid, name) => onOpenChat(uid, name)}
-            onOpenChat={onOpenChat}
+            onDeletePost={handleDeletePostCb}
+            onOpenProfile={(uid, name) => window.dispatchEvent(new CustomEvent('openProfile', { detail: { uid, displayName: name } }))}
           />
         );
       })()}

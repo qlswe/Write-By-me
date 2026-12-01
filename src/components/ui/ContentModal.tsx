@@ -7,7 +7,7 @@ import { SafeHtml } from '../security/AhaSecurity';
 import { ModalPortal } from './ModalPortal';
 import { useContent, parseContentVersion, parseContentTimestamp } from '../../hooks/useContent';
 import { TimeAgo } from './TimeAgo';
-import { calculateReadTime } from '../../utils/time';
+import { calculateReadTime, calculateReadingStats } from '../../utils/time';
 import { getLocalizedCategory } from '../../utils/categories';
 
 export interface ContentModalPayload {
@@ -76,8 +76,8 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
     return liveContent?.updatedAt || liveContent?.createdAt || null;
   }, [liveContent]);
 
-  const readTime = useMemo(() => {
-    return calculateReadTime(localizedContent, localizedSummary, lang);
+  const readingStats = useMemo(() => {
+    return calculateReadingStats(localizedContent, localizedSummary, lang);
   }, [localizedContent, localizedSummary, lang]);
 
   useEffect(() => {
@@ -209,9 +209,14 @@ export const ContentModal: React.FC<ContentModalProps> = ({ modalContent, setMod
                   <span className="px-2.5 py-0.5 rounded-md bg-purple-500/10 text-purple-300 text-[10px] font-black tracking-wider border border-purple-500/20">
                     v{currentVersion}
                   </span>
-                  <div className="flex items-center gap-1.5 text-white/50 text-[11px] font-bold">
+                  <div
+                    className="flex items-center gap-1.5 text-white/70 text-[11px] font-bold bg-white/5 px-2.5 py-1 rounded-full border border-white/10"
+                    title={readingStats.tooltip}
+                  >
                     <Clock size={12} className="text-[#ff4d4d]" />
-                    <span>{readTime} {t.minRead || (lang === 'ru' ? 'мин чтения' : 'min read')}</span>
+                    <span>{readingStats.minutes} {t.minRead || (lang === 'ru' ? 'мин чтения' : 'min read')}</span>
+                    <span className="text-white/25">•</span>
+                    <span className="text-white/50 font-medium">{readingStats.wordCount.toLocaleString()} {readingStats.wordsLabel}</span>
                   </div>
                   {currentUpdatedAt && (
                     <div className="flex items-center gap-1 text-white/40 text-[11px]">

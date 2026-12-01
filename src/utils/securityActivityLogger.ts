@@ -155,8 +155,8 @@ export async function logSecurityCheckpointAttempt(
       let logs: SecurityCheckpointAttempt[] = existing ? JSON.parse(existing) : [];
       logs = [record, ...logs.filter(l => l.id !== record.id)].slice(0, 100);
       localStorage.setItem(key, JSON.stringify(logs));
-    } catch (e) {
-      console.warn('[SecurityLogger] localStorage write failed:', e);
+    } catch {
+      // Ignore storage errors cleanly
     }
   }
 
@@ -198,8 +198,8 @@ export async function fetchSecurityCheckpointLogs(userId: string): Promise<Secur
       if (existing) {
         localLogs = JSON.parse(existing);
       }
-    } catch (e) {
-      console.warn('[SecurityLogger] localStorage read failed:', e);
+    } catch {
+      // Ignore storage errors cleanly
     }
   }
 

@@ -137,10 +137,10 @@ export async function notifyPostReaction(params: {
   postAuthorId: string;
   postId: string;
   postTitle: string;
-  reactionEmoji: string;
+  reactionEmoji?: string;
   actor: { uid: string; displayName?: string | null; photoURL?: string | null };
 }) {
-  const { postAuthorId, postId, postTitle, reactionEmoji, actor } = params;
+  const { postAuthorId, postId, postTitle, actor } = params;
   if (!postAuthorId || postAuthorId === actor.uid) return;
 
   const actorName = actor.displayName || 'Пользователь';
@@ -152,9 +152,9 @@ export async function notifyPostReaction(params: {
     actorName,
     actorPhoto: actor.photoURL || undefined,
     type: 'post_reaction',
-    reactionEmoji,
-    title: `${reactionEmoji} Новая реакция`,
-    message: `${actorName} отреагировал(а) ${reactionEmoji} на ${cleanTitle}`,
+    reactionEmoji: '👍',
+    title: '👍 Новый лайк',
+    message: `${actorName} поставил(а) лайк на ${cleanTitle}`,
     postId,
     postTitle: postTitle || 'Публикация',
     targetSection: 'forum'

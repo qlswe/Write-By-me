@@ -324,7 +324,7 @@ export const EmailLoginModal: React.FC<EmailLoginModalProps> = ({ isOpen, onClos
                           onClick={() => setAvatarSeed(seed)}
                           className={`text-[10px] px-2 py-1 rounded-md font-bold transition-all cursor-pointer ${
                             avatarSeed === seed
-                              ? 'bg-[#ff4d4d] text-[#15101e] shadow-md scale-105'
+                              ? 'bg-[#ff4d4d] text-white shadow-md scale-105'
                               : 'bg-[#251c35] text-gray-300 hover:text-white'
                           }`}
                         >

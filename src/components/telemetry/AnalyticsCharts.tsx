@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ResponsiveContainer,
@@ -44,6 +44,11 @@ export interface TelemetryLogItem {
   userEmail?: string;
   displayName?: string;
   deviceId?: string;
+  regionCode?: string;
+  ipAddress?: string;
+  ipCountry?: string;
+  ipCity?: string;
+  ipIsp?: string;
   fingerprint?: string;
   adblockDetected?: boolean;
   userAgent?: string;
@@ -65,6 +70,8 @@ export interface TelemetryLogItem {
   eventName?: string;
   eventDetails?: string;
   timestamp?: any;
+  timestampIso?: string;
+  createdAt?: number;
   localTime?: string;
   sessionId?: string;
 }
@@ -76,6 +83,8 @@ interface AnalyticsChartsProps {
   onTimeRangeChange?: (range: '24h' | '7d' | '30d' | 'all') => void;
   selectedSection?: string;
   onSectionChange?: (section: string) => void;
+  uniqueIpsCount?: number;
+  dbEngine?: string;
 }
 
 const SECTION_THEME: Record<string, { labelRu: string; labelEn: string; color: string }> = {
@@ -115,12 +124,27 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   logs,
   lang,
   timeRange = '7d',
-  onTimeRangeChange,
-  selectedSection = 'ALL',
-  onSectionChange
+  onSectionChange,
+  uniqueIpsCount,
+  dbEngine = 'SQLite DB'
 }) => {
   const [activeView, setActiveView] = useState<'timeline' | 'features' | 'devices' | 'hardware'>('timeline');
   const [chartType, setChartType] = useState<'composed' | 'area' | 'bar' | 'line'>('composed');
+  const viewTabsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = viewTabsRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   const filteredLogs = useMemo(() => {
     if (timeRange === 'all') return logs;
@@ -131,10 +155,14 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
 
     return logs.filter((log) => {
       let timeMs: number | null = null;
-      if (log.timestamp) {
+      if (typeof log.createdAt === 'number') timeMs = log.createdAt;
+      else if (log.timestamp) {
         if (typeof log.timestamp.toDate === 'function') timeMs = log.timestamp.toDate().getTime();
         else if (log.timestamp.seconds) timeMs = log.timestamp.seconds * 1000;
         else if (typeof log.timestamp === 'number') timeMs = log.timestamp;
+      } else if (log.timestampIso) {
+        const d = new Date(log.timestampIso);
+        if (!isNaN(d.getTime())) timeMs = d.getTime();
       }
       if (!timeMs && log.localTime) {
         const d = new Date(log.localTime);
@@ -173,6 +201,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
 
     const sectionsSet = new Set<string>();
     const uniqueUsersSet = new Set<string>();
+    const uniqueIpsSet = new Set<string>();
     const osMap: Record<string, number> = {};
     const deviceTypeMap: Record<string, number> = {
       Desktop: 0,
@@ -187,7 +216,9 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
 
     filteredLogs.forEach((log) => {
       let logDate: Date | null = null;
-      if (log.timestamp) {
+      if (typeof log.createdAt === 'number') {
+        logDate = new Date(log.createdAt);
+      } else if (log.timestamp) {
         if (typeof log.timestamp.toDate === 'function') logDate = log.timestamp.toDate();
         else if (log.timestamp.seconds) logDate = new Date(log.timestamp.seconds * 1000);
         else if (typeof log.timestamp === 'number') logDate = new Date(log.timestamp);
@@ -195,10 +226,17 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
           const d = new Date(log.timestamp);
           if (!isNaN(d.getTime())) logDate = d;
         }
+      } else if (log.timestampIso) {
+        const d = new Date(log.timestampIso);
+        if (!isNaN(d.getTime())) logDate = d;
       }
       if (!logDate && log.localTime) {
         const d = new Date(log.localTime);
         if (!isNaN(d.getTime())) logDate = d;
+      }
+
+      if (log.ipAddress && log.ipAddress !== 'unknown') {
+        uniqueIpsSet.add(log.ipAddress);
       }
 
       const userIdentifier = log.userId || log.userEmail || log.deviceId || log.fingerprint || 'anonymous';
@@ -350,6 +388,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
     return {
       totalEvents: totalEventsCount,
       uniqueUsers: uniqueUsersSet.size,
+      uniqueIps: uniqueIpsCount !== undefined ? Math.max(uniqueIpsCount, uniqueIpsSet.size) : uniqueIpsSet.size,
       totalSessions: Array.from(userSessionMap.values()).reduce((sum, s) => sum + s.size, 0),
       adblockRate: totalEventsCount > 0 ? Math.round((adblockCount / totalEventsCount) * 100) : 0,
       topSection: featureRanking[0]?.name || (lang === 'ru' ? 'Главная' : 'Home'),
@@ -362,39 +401,40 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
       networkData,
       retentionData
     };
-  }, [filteredLogs, timeRange, lang]);
+  }, [filteredLogs, timeRange, lang, uniqueIpsCount]);
 
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
-      <div className="glass-island border border-white/20 rounded-3xl p-5 shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-full glass-island border border-[#ff4d4d]/40 flex items-center justify-center text-[#ff4d4d] shadow-[0_0_20px_rgba(255,77,77,0.25)] shrink-0">
-            <BarChart2 size={22} className="animate-pulse" />
+      <div className="glass-island border border-white/15 rounded-3xl p-4 sm:p-5 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-2xl glass-panel border border-[#ff4d4d]/35 flex items-center justify-center text-[#ff4d4d] shrink-0">
+            <BarChart2 size={20} />
           </div>
-          <div>
-            <h3 className="text-lg font-black text-white uppercase tracking-wider flex items-center gap-2.5 flex-wrap">
-              <span>{lang === 'ru' ? 'Аналитика активности в реальном времени' : 'Live Activity & Telemetry Analytics'}</span>
-              <span className="px-3 py-1 text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-full flex items-center gap-1.5 shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                Firestore Live
-              </span>
+          <div className="min-w-0">
+            <h3 className="text-base sm:text-lg font-black text-white tracking-tight truncate">
+              {lang === 'ru' ? 'Аналитика активности и трафика' : 'Activity & Traffic Analytics'}
             </h3>
-            <p className="text-xs text-gray-300/80 mt-0.5">
-              {lang === 'ru'
-                ? 'Визуализация телеметрии, вовлеченности разделов и системных метрик'
-                : 'Interactive Recharts visualization for user visits, devices, and engagement'}
+            <p className="text-xs text-gray-300/80 mt-0.5 flex items-center gap-2 flex-wrap font-mono tabular-nums">
+              <span className="text-emerald-300 font-semibold">{dbEngine}</span>
+              <span aria-hidden="true" className="text-white/30">·</span>
+              <span>{analytics.totalSessions} {lang === 'ru' ? 'сессий' : 'sessions'}</span>
+              <span aria-hidden="true" className="text-white/30">·</span>
+              <span>{analytics.adblockRate}% AdBlock</span>
             </p>
           </div>
         </div>
 
-        {/* View Selection Tabs */}
-        <div className="flex items-center gap-1.5 glass-island border border-white/15 p-1.5 rounded-full flex-wrap shadow-inner">
+        {/* View Selection Tabs with Horizontal Wheel Scroll */}
+        <div
+          ref={viewTabsRef}
+          className="flex items-center gap-1.5 glass-panel border border-white/15 p-1.5 rounded-2xl w-full lg:w-auto overflow-x-auto no-scrollbar"
+        >
           <button
             onClick={() => setActiveView('timeline')}
-            className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeView === 'timeline'
-                ? 'bg-gradient-to-r from-red-600 to-[#ff4d4d] text-white shadow-[0_4px_15px_rgba(255,77,77,0.4)] font-black scale-105'
+                ? 'bg-gradient-to-r from-red-600 to-[#ff4d4d] text-white shadow-md'
                 : 'text-gray-300 hover:text-white hover:bg-white/10'
             }`}
           >
@@ -403,9 +443,9 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
           </button>
           <button
             onClick={() => setActiveView('features')}
-            className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeView === 'features'
-                ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-[0_4px_15px_rgba(0,240,255,0.4)] font-black scale-105'
+                ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-md'
                 : 'text-gray-300 hover:text-white hover:bg-white/10'
             }`}
           >
@@ -414,9 +454,9 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
           </button>
           <button
             onClick={() => setActiveView('devices')}
-            className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeView === 'devices'
-                ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-[0_4px_15px_rgba(168,85,247,0.4)] font-black scale-105'
+                ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-md'
                 : 'text-gray-300 hover:text-white hover:bg-white/10'
             }`}
           >
@@ -425,9 +465,9 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
           </button>
           <button
             onClick={() => setActiveView('hardware')}
-            className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeView === 'hardware'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-[0_4px_15px_rgba(16,185,129,0.4)] font-black scale-105'
+                ? 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-md'
                 : 'text-gray-300 hover:text-white hover:bg-white/10'
             }`}
           >
@@ -437,55 +477,55 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
         </div>
       </div>
 
-      {/* KPI Overview Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="glass-island border border-white/15 hover:border-[#ff4d4d]/60 transition-all p-4.5 rounded-3xl shadow-xl flex items-center gap-4 group">
-          <div className="w-12 h-12 rounded-full glass-island border border-red-500/30 text-[#ff4d4d] flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(255,77,77,0.2)] group-hover:scale-110 transition-transform">
-            <Activity size={22} />
+      {/* KPI Overview Strip (Balanced 4-column Grid) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="glass-panel border border-white/15 hover:border-[#ff4d4d]/45 transition-all p-4 rounded-2xl flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl glass-island border border-red-500/30 text-[#ff4d4d] flex items-center justify-center shrink-0">
+            <Activity size={20} />
           </div>
-          <div>
-            <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
+          <div className="min-w-0">
+            <div className="text-[11px] text-gray-400 font-semibold truncate">
               {lang === 'ru' ? 'Всего событий' : 'Total Logs'}
             </div>
-            <div className="text-2xl font-black text-white mt-0.5 tracking-tight">{analytics.totalEvents}</div>
+            <div className="text-xl sm:text-2xl font-black text-white mt-0.5 tracking-tight tabular-nums">{analytics.totalEvents}</div>
           </div>
         </div>
 
-        <div className="glass-island border border-white/15 hover:border-cyan-500/60 transition-all p-4.5 rounded-3xl shadow-xl flex items-center gap-4 group">
-          <div className="w-12 h-12 rounded-full glass-island border border-cyan-500/30 text-cyan-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(0,240,255,0.2)] group-hover:scale-110 transition-transform">
-            <Users size={22} />
+        <div className="glass-panel border border-white/15 hover:border-cyan-500/45 transition-all p-4 rounded-2xl flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl glass-island border border-cyan-500/30 text-cyan-400 flex items-center justify-center shrink-0">
+            <Users size={20} />
           </div>
-          <div>
-            <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-              {lang === 'ru' ? 'Уникальные пользователи' : 'Unique Users'}
+          <div className="min-w-0">
+            <div className="text-[11px] text-gray-400 font-semibold truncate">
+              {lang === 'ru' ? 'Уникальные юзеры' : 'Unique Users'}
             </div>
-            <div className="text-2xl font-black text-white mt-0.5 tracking-tight">{analytics.uniqueUsers}</div>
+            <div className="text-xl sm:text-2xl font-black text-white mt-0.5 tracking-tight tabular-nums">{analytics.uniqueUsers}</div>
           </div>
         </div>
 
-        <div className="glass-island border border-white/15 hover:border-purple-500/60 transition-all p-4.5 rounded-3xl shadow-xl flex items-center gap-4 group">
-          <div className="w-12 h-12 rounded-full glass-island border border-purple-500/30 text-purple-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(168,85,247,0.2)] group-hover:scale-110 transition-transform">
-            <Layers size={22} />
+        <div className="glass-panel border border-white/15 hover:border-emerald-500/45 transition-all p-4 rounded-2xl flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl glass-island border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
+            <Wifi size={20} />
           </div>
-          <div>
-            <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
+          <div className="min-w-0">
+            <div className="text-[11px] text-gray-400 font-semibold truncate">
+              {lang === 'ru' ? 'Сохранено IP' : 'Saved IPs'}
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-white mt-0.5 tracking-tight tabular-nums">{analytics.uniqueIps}</div>
+          </div>
+        </div>
+
+        <div className="glass-panel border border-white/15 hover:border-purple-500/45 transition-all p-4 rounded-2xl flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl glass-island border border-purple-500/30 text-purple-400 flex items-center justify-center shrink-0">
+            <Layers size={20} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[11px] text-gray-400 font-semibold truncate">
               {lang === 'ru' ? 'Топ раздел' : 'Top Section'}
             </div>
-            <div className="text-base font-black text-white mt-0.5 truncate max-w-[130px]" title={analytics.topSection}>
+            <div className="text-base sm:text-lg font-black text-white mt-0.5 truncate" title={analytics.topSection}>
               {analytics.topSection}
             </div>
-          </div>
-        </div>
-
-        <div className="glass-island border border-white/15 hover:border-emerald-500/60 transition-all p-4.5 rounded-3xl shadow-xl flex items-center gap-4 group">
-          <div className="w-12 h-12 rounded-full glass-island border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.2)] group-hover:scale-110 transition-transform">
-            <Shield size={22} />
-          </div>
-          <div>
-            <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-              {lang === 'ru' ? 'AdBlock защита' : 'AdBlock Rate'}
-            </div>
-            <div className="text-2xl font-black text-white mt-0.5 tracking-tight">{analytics.adblockRate}%</div>
           </div>
         </div>
       </div>
@@ -561,13 +601,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                           <stop offset="95%" stopColor="#ff4d4d" stopOpacity={0.0} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#3d2b4f" opacity={0.5} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.14)" opacity={0.5} />
                       <XAxis dataKey="date" stroke="#9ca3af" fontSize={11} tickLine={false} />
                       <YAxis stroke="#9ca3af" fontSize={11} tickLine={false} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#120a21',
-                          borderColor: '#3d2b4f',
+                          backgroundColor: 'rgba(18, 16, 28, 0.94)',
+                          borderColor: 'rgba(255, 255, 255, 0.16)',
                           borderRadius: '16px',
                           boxShadow: '0 10px 30px rgba(0,0,0,0.8)',
                           fontSize: '12px',
@@ -610,13 +650,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                           <stop offset="95%" stopColor="#00f0ff" stopOpacity={0.0} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#3d2b4f" opacity={0.5} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.14)" opacity={0.5} />
                       <XAxis dataKey="date" stroke="#9ca3af" fontSize={11} tickLine={false} />
                       <YAxis stroke="#9ca3af" fontSize={11} tickLine={false} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#120a21',
-                          borderColor: '#3d2b4f',
+                          backgroundColor: 'rgba(18, 16, 28, 0.94)',
+                          borderColor: 'rgba(255, 255, 255, 0.16)',
                           borderRadius: '16px',
                           fontSize: '12px',
                           color: '#fff'
@@ -636,13 +676,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                     </AreaChart>
                   ) : chartType === 'bar' ? (
                     <BarChart data={analytics.timelineData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#3d2b4f" opacity={0.5} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.14)" opacity={0.5} />
                       <XAxis dataKey="date" stroke="#9ca3af" fontSize={11} tickLine={false} />
                       <YAxis stroke="#9ca3af" fontSize={11} tickLine={false} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#120a21',
-                          borderColor: '#3d2b4f',
+                          backgroundColor: 'rgba(18, 16, 28, 0.94)',
+                          borderColor: 'rgba(255, 255, 255, 0.16)',
                           borderRadius: '16px',
                           fontSize: '12px',
                           color: '#fff'
@@ -666,13 +706,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                     </BarChart>
                   ) : (
                     <LineChart data={analytics.timelineData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#3d2b4f" opacity={0.5} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.14)" opacity={0.5} />
                       <XAxis dataKey="date" stroke="#9ca3af" fontSize={11} tickLine={false} />
                       <YAxis stroke="#9ca3af" fontSize={11} tickLine={false} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#120a21',
-                          borderColor: '#3d2b4f',
+                          backgroundColor: 'rgba(18, 16, 28, 0.94)',
+                          borderColor: 'rgba(255, 255, 255, 0.16)',
                           borderRadius: '16px',
                           fontSize: '12px',
                           color: '#fff'
@@ -725,8 +765,8 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                       <YAxis stroke="#9ca3af" fontSize={10} tickLine={false} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#120a21',
-                          borderColor: '#3d2b4f',
+                          backgroundColor: 'rgba(18, 16, 28, 0.94)',
+                          borderColor: 'rgba(255, 255, 255, 0.16)',
                           borderRadius: '16px',
                           fontSize: '12px',
                           color: '#fff'
@@ -775,8 +815,8 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                         </Pie>
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: '#120a21',
-                            borderColor: '#3d2b4f',
+                            backgroundColor: 'rgba(18, 16, 28, 0.94)',
+                            borderColor: 'rgba(255, 255, 255, 0.16)',
                             borderRadius: '16px',
                             fontSize: '12px',
                             color: '#fff'
@@ -834,8 +874,8 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                       <Tooltip
                         formatter={(val: any) => [`${val} ${lang === 'ru' ? 'событий' : 'events'}`, lang === 'ru' ? 'Посещения' : 'Visits']}
                         contentStyle={{
-                          backgroundColor: '#120a21',
-                          borderColor: '#3d2b4f',
+                          backgroundColor: 'rgba(18, 16, 28, 0.94)',
+                          borderColor: 'rgba(255, 255, 255, 0.16)',
                           borderRadius: '16px',
                           fontSize: '12px',
                           color: '#fff'
@@ -860,7 +900,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                 <div
                   key={item.section}
                   onClick={() => onSectionChange && onSectionChange(item.section)}
-                  className="glass-island border border-white/15 hover:border-[#00f0ff]/60 p-4 rounded-full transition-all cursor-pointer flex items-center justify-between group shadow-lg hover:scale-102"
+                  className="glass-island border border-white/15 hover:border-[#00f0ff]/60 p-4 rounded-2xl transition-all cursor-pointer flex items-center justify-between group shadow-lg hover:-translate-y-0.5"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-3.5 h-3.5 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: item.fill }} />
@@ -868,10 +908,10 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                       <div className="text-xs font-bold text-white group-hover:text-[#00f0ff] transition-colors truncate">
                         {item.name}
                       </div>
-                      <div className="text-[10px] text-gray-400">{item.events} {lang === 'ru' ? 'логов' : 'logs'}</div>
+                      <div className="text-[10px] text-gray-400 tabular-nums">{item.events} {lang === 'ru' ? 'логов' : 'logs'}</div>
                     </div>
                   </div>
-                  <div className="text-xs font-black text-gray-300 group-hover:text-white shrink-0 ml-2 px-2.5 py-1 rounded-full glass-island border border-white/10">
+                  <div className="text-xs font-black text-gray-300 group-hover:text-white shrink-0 ml-2 px-2.5 py-1 rounded-xl glass-island border border-white/10 tabular-nums">
                     {item.share}%
                   </div>
                 </div>
@@ -923,8 +963,8 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                       </Pie>
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#120a21',
-                          borderColor: '#3d2b4f',
+                          backgroundColor: 'rgba(18, 16, 28, 0.94)',
+                          borderColor: 'rgba(255, 255, 255, 0.16)',
                           borderRadius: '16px',
                           fontSize: '12px',
                           color: '#fff'
@@ -974,8 +1014,8 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                       </Pie>
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#120a21',
-                          borderColor: '#3d2b4f',
+                          backgroundColor: 'rgba(18, 16, 28, 0.94)',
+                          borderColor: 'rgba(255, 255, 255, 0.16)',
                           borderRadius: '16px',
                           fontSize: '12px',
                           color: '#fff'
@@ -1020,8 +1060,8 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                     <YAxis stroke="#9ca3af" fontSize={11} tickLine={false} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#120a21',
-                        borderColor: '#3d2b4f',
+                        backgroundColor: 'rgba(18, 16, 28, 0.94)',
+                        borderColor: 'rgba(255, 255, 255, 0.16)',
                         borderRadius: '16px',
                         fontSize: '12px',
                         color: '#fff'

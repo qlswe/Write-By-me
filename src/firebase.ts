@@ -29,17 +29,12 @@ if (typeof window !== 'undefined' && window.indexedDB && typeof window.indexedDB
       .then((dbs) => {
         dbs.forEach((dbInfo) => {
           if (dbInfo.name && dbInfo.name.startsWith('firestore/')) {
-            console.log(`[Firebase Init] Deleting legacy persistent cache database: ${dbInfo.name}`);
             window.indexedDB.deleteDatabase(dbInfo.name);
           }
         });
       })
-      .catch((err) => {
-        console.warn('[Firebase Init] Non-blocking legacy IndexedDB databases listing failed:', err);
-      });
-  } catch (err) {
-    console.warn('[Firebase Init] Non-blocking legacy IndexedDB setup failed:', err);
-  }
+      .catch(() => {});
+  } catch {}
 }
 
 export const auth = getAuth(app);

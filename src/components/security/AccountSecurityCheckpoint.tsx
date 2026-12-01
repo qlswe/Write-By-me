@@ -529,7 +529,7 @@ export const AccountSecurityCheckpoint: React.FC<AccountSecurityCheckpointProps>
                   onClose();
                 }}
                 disabled={!isAccessAllowed}
-                className="px-5 py-2.5 bg-[#ff4d4d] hover:bg-[#ff6666] disabled:opacity-40 disabled:hover:bg-[#ff4d4d] text-[#15101e] font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-[#ff4d4d]/20 flex items-center gap-2 cursor-pointer active:scale-95"
+                className="px-5 py-2.5 bg-[#ff4d4d] hover:bg-[#ff6666] disabled:opacity-40 disabled:hover:bg-[#ff4d4d] text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-[#ff4d4d]/20 flex items-center gap-2 cursor-pointer active:scale-95"
               >
                 <span>{lang === 'ru' ? 'Продолжить с доступом' : 'Proceed with Access'}</span>
                 <ChevronRight size={15} />

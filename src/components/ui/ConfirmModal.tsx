@@ -81,7 +81,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 }}
                 className={`rounded-2xl shrink-0 font-black tracking-widest transition-all shadow-lg ${
                   isDestructive
-                    ? 'bg-[#ff4d4d] text-[#15101e] hover:bg-white hover:text-[#15101e] shadow-[0_0_20px_rgba(255,77,77,0.3)]'
+                    ? 'bg-[#ff4d4d] text-white hover:bg-white hover:text-[#15101e] shadow-[0_0_20px_rgba(255,77,77,0.3)]'
                     : 'bg-[#8B5CF6] text-white hover:bg-[#7C3AED] shadow-[#8B5CF6]/20'
                 } ${fullScreen ? 'px-10 py-5 text-xl flex-1 border-2 border-white/20' : 'px-6 py-3 text-[10px] border border-white/10'}`}
               >

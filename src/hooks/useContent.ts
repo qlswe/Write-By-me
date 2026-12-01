@@ -156,8 +156,8 @@ const getInitialCachedState = (): ContentStoreState => {
         localStorage.removeItem('hsr_content_cache_v2');
       }
     }
-  } catch (e) {
-    console.warn('[useContent] Failed to parse content cache, using bundled fallbacks:', e);
+  } catch {
+    // Fallback to bundled content silently
   }
 
   return {
@@ -189,8 +189,8 @@ const saveCacheToLocalStorage = () => {
       promos: sharedState.promoCodes.slice(0, 20)
     };
     localStorage.setItem(CONTENT_CACHE_KEY_V3, JSON.stringify(payload));
-  } catch (e) {
-    console.warn('[useContent] Could not persist cache to localStorage:', e);
+  } catch {
+    // Ignore storage quota errors cleanly
   }
 };
 
@@ -255,8 +255,7 @@ export async function fetchLatestDocument(
     }
 
     return data;
-  } catch (error) {
-    console.warn(`[useContent] Direct fetch failed for ${collectionName}/${docId}:`, error);
+  } catch {
     return null;
   }
 }
@@ -599,8 +598,8 @@ export function useContent() {
         const { merged } = reconcileItemsWithVersioning(sharedState.events, firestoreEvents, localEvents);
         sharedState.events = merged;
       }
-    } catch (err) {
-      console.warn('[useContent] Manual sync fetch error, using local/cached state:', err);
+    } catch {
+      // Fallback to cached/local state cleanly
     }
 
     sharedState = {

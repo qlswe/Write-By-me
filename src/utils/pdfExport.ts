@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { printHtmlReport } from './printReport';
 import { extractPlainText } from '../components/ui/MarkdownRenderer';
+import { isSafeUrl, sanitizeRichText } from './sanitizer';
 
 export interface PDFExportOptions {
   title: string;
@@ -14,6 +15,15 @@ export interface PDFExportOptions {
   lang?: string;
 }
 
+function escapeHtml(value: string): string {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /**
  * Strips HTML tags and markdown tokens for clean plain-text fallback
  */
@@ -22,34 +32,28 @@ function stripHtml(html: string): string {
 }
 
 /**
- * Basic Markdown to HTML converter for clean PDF print reports
+ * Basic Markdown to HTML converter for clean PDF print reports (sanitized)
  */
 function formatContentForPrint(content: string): string {
   if (!content) return '';
-  // If already full of HTML tags, return as is
   if (/<(p|div|h[1-6]|table|ul|ol|blockquote)\b/i.test(content)) {
-    return content;
+    return sanitizeRichText(content);
   }
 
-  // Convert markdown to clean styled HTML for PDF printing
-  return content
-    // Headers
+  const escaped = escapeHtml(content);
+  const formatted = escaped
     .replace(/^### (.*$)/gim, '<h3 style="font-size: 16px; font-weight: bold; margin-top: 16px; margin-bottom: 8px; color: #0f172a;">$1</h3>')
     .replace(/^## (.*$)/gim, '<h2 style="font-size: 18px; font-weight: bold; margin-top: 20px; margin-bottom: 10px; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px;">$1</h2>')
     .replace(/^# (.*$)/gim, '<h1 style="font-size: 22px; font-weight: bold; margin-top: 24px; margin-bottom: 12px; color: #0f172a;">$1</h1>')
-    // Bold & Italic
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.*?)\*/g, '<em>$1</em>')
-    // Blockquote
-    .replace(/^\> (.*$)/gim, '<blockquote style="border-left: 3px solid #ff4d4d; padding: 8px 12px; margin: 12px 0; background: #f8fafc; color: #475569; font-style: italic;">$1</blockquote>')
-    // Code blocks
+    .replace(/^&gt; (.*$)/gim, '<blockquote style="border-left: 3px solid #ff4d4d; padding: 8px 12px; margin: 12px 0; background: #f8fafc; color: #475569; font-style: italic;">$1</blockquote>')
     .replace(/```([\s\S]*?)```/g, '<pre style="background: #f1f5f9; padding: 10px; border-radius: 6px; font-family: monospace; font-size: 12px; overflow-x: auto; margin: 12px 0;"><code>$1</code></pre>')
-    // Inline code
     .replace(/`([^`]+)`/g, '<code style="background: #f1f5f9; padding: 2px 4px; border-radius: 4px; font-family: monospace; font-size: 12px; color: #d946ef;">$1</code>')
-    // Lists
     .replace(/^\- (.*$)/gim, '<li style="margin-bottom: 4px;">$1</li>')
-    // Paragraphs
     .replace(/\n\n/g, '<br/><br/>');
+
+  return sanitizeRichText(formatted);
 }
 
 /**
@@ -77,11 +81,6 @@ function formatDate(dateStr?: string, lang: string = 'ru'): string {
   }
 }
 
-/**
- * Primary Export Method: Uses a beautiful, high-contrast, PDF-optimized layout
- * with `@page` print rules. Triggers native browser PDF saving ("Сохранить как PDF")
- * with full Cyrillic unicode support, crisp text rendering, and multi-page pagination.
- */
 export function exportContentToPDF(options: PDFExportOptions): void {
   const {
     title,
@@ -95,7 +94,19 @@ export function exportContentToPDF(options: PDFExportOptions): void {
     lang = 'ru'
   } = options;
 
-  const dateFormatted = formatDate(createdAt, lang);
+  const dateFormatted = escapeHtml(formatDate(createdAt, lang));
+  const safeTitle = escapeHtml(title);
+  const safeCategory = escapeHtml(category.toUpperCase());
+  const safeAuthor = escapeHtml(author);
+  const safeSection = escapeHtml(sectionName.toUpperCase());
+  const safeSummary = summary ? escapeHtml(summary) : '';
+  const safeMediaUrl =
+    mediaUrl &&
+    (isSafeUrl(mediaUrl) || mediaUrl.startsWith('data:image/')) &&
+    !mediaUrl.endsWith('.mp4') &&
+    !mediaUrl.endsWith('.webm')
+      ? escapeHtml(mediaUrl)
+      : '';
 
   const pdfHtml = `
     <div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; max-width: 800px; margin: 0 auto; line-height: 1.6;">
@@ -104,10 +115,10 @@ export function exportContentToPDF(options: PDFExportOptions): void {
       <div style="border-bottom: 3px solid #ff4d4d; padding-bottom: 12px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end;">
         <div>
           <span style="background-color: #ff4d4d; color: #ffffff; font-size: 10px; font-weight: 900; padding: 4px 10px; border-radius: 9999px; text-transform: uppercase; letter-spacing: 1px;">
-            ${sectionName.toUpperCase()}
+            ${safeSection}
           </span>
           <span style="color: #64748b; font-size: 11px; margin-left: 10px; font-weight: 600;">
-            ${category.toUpperCase()}
+            ${safeCategory}
           </span>
         </div>
         <div style="text-align: right; color: #64748b; font-size: 11px;">
@@ -117,27 +128,27 @@ export function exportContentToPDF(options: PDFExportOptions): void {
 
       <!-- Main Title -->
       <h1 style="font-size: 26px; font-weight: 900; color: #0f172a; margin: 0 0 16px 0; line-height: 1.25; letter-spacing: -0.5px;">
-        ${title}
+        ${safeTitle}
       </h1>
 
       <!-- Metadata Bar -->
       <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 16px; margin-bottom: 24px; display: flex; gap: 20px; font-size: 12px; color: #475569;">
-        <div><strong>Автор:</strong> ${author}</div>
+        <div><strong>Автор:</strong> ${safeAuthor}</div>
         <div><strong>Дата:</strong> ${dateFormatted}</div>
-        <div><strong>Категория:</strong> ${category}</div>
+        <div><strong>Категория:</strong> ${safeCategory}</div>
       </div>
 
       <!-- Optional Summary Callout -->
-      ${summary ? `
+      ${safeSummary ? `
         <div style="background-color: #f1f5f9; border-left: 4px solid #ff4d4d; padding: 14px 18px; margin-bottom: 24px; border-radius: 0 12px 12px 0; font-style: italic; color: #334155; font-size: 14px;">
-          <strong>Краткое содержание:</strong> ${summary}
+          <strong>Краткое содержание:</strong> ${safeSummary}
         </div>
       ` : ''}
 
       <!-- Optional Hero Media Image -->
-      ${mediaUrl && !mediaUrl.endsWith('.mp4') && !mediaUrl.endsWith('.webm') ? `
+      ${safeMediaUrl ? `
         <div style="margin-bottom: 24px; text-align: center;">
-          <img src="${mediaUrl}" alt="${title}" style="max-width: 100%; max-height: 400px; border-radius: 12px; object-fit: cover; border: 1px solid #e2e8f0;" />
+          <img src="${safeMediaUrl}" alt="${safeTitle}" style="max-width: 100%; max-height: 400px; border-radius: 12px; object-fit: cover; border: 1px solid #e2e8f0;" />
         </div>
       ` : ''}
 

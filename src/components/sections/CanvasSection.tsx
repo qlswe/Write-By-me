@@ -78,6 +78,7 @@ import {
 } from '../../utils/canvasUtils';
 import { CanvasHotkeysModal } from '../canvas/CanvasHotkeysModal';
 import { CanvasImportModal } from '../canvas/CanvasImportModal';
+import { CustomSelect } from '../ui/CustomSelect';
 
 type CanvasMode = 'global' | 'personal';
 type Tool =
@@ -1216,7 +1217,6 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
         authorName: user.displayName || 'Anonymous',
         authorPhoto: user.photoURL || '',
         createdAt: new Date().toISOString(),
-        commentCount: 1,
         upvotes: [],
         downvotes: [],
         imageUrl: encryptedImage,
@@ -1224,21 +1224,6 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
       };
 
       const threadRef = await addDoc(collection(db, 'forum_threads'), threadData);
-
-      await addDoc(collection(db, 'forum_comments'), {
-        threadId: threadRef.id,
-        content: loc(
-          'Добро пожаловать в обсуждение этого рисунка!',
-          'Welcome to the discussion of this pixel art artwork!'
-        ),
-        authorId: 'system-bot',
-        authorName: 'Aha Bot',
-        authorPhoto: 'https://ui-avatars.com/api/?name=Aha+Bot&background=ff4d4d&color=15101e',
-        createdAt: serverTimestamp(),
-        upvotes: [],
-        downvotes: [],
-        isBot: true
-      });
 
       if (vercelFallback.isAvailable()) {
         try {
@@ -1333,9 +1318,9 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
         cells.push(
           <div
             key={pixelId}
-            style={{ backgroundColor: previewColor || pixel?.color || '#15101e' }}
+            style={{ backgroundColor: previewColor || pixel?.color || 'rgba(13, 14, 21, 0.72)' }}
             className={`w-full h-full select-none touch-none pointer-events-none transition-all duration-100 ${
-              showGrid ? 'border-[0.5px] border-[#3d2b4f]/30' : ''
+              showGrid ? 'border-[0.5px] border-white/10' : ''
             }`}
           />
         );
@@ -1365,7 +1350,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setIsHotkeysModalOpen(true)}
-            className="p-2 bg-[#251c35] border border-[#3d2b4f] hover:border-[#ff4d4d] text-gray-300 hover:text-white rounded-xl transition-all shadow-md cursor-pointer"
+            className="p-2.5 glass-pill border border-white/15 hover:border-[#ff4d4d]/60 text-white/75 hover:text-white rounded-2xl transition-all shadow-md cursor-pointer"
             title={loc('Горячие клавиши (Шпаргалка)', 'Hotkeys Cheat-Sheet')}
           >
             <Keyboard size={18} />
@@ -1373,7 +1358,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
 
           <button
             onClick={() => setIsImportModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#251c35] border border-[#3d2b4f] hover:border-[#ff4d4d] text-gray-200 hover:text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 glass-pill border border-white/15 hover:border-[#ff4d4d]/60 text-white/90 hover:text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all shadow-md cursor-pointer"
             title={loc('Импорт картинки в пиксели', 'Import Image to Pixels')}
           >
             <Upload size={14} className="text-[#ff4d4d]" />
@@ -1383,7 +1368,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
       </div>
 
       {/* Main Canvas Workspace Container */}
-      <div className="bg-[#15101e] rounded-3xl p-4 sm:p-6 shadow-2xl border border-[#3d2b4f] relative overflow-hidden">
+      <div className="glass-island rounded-3xl p-4 sm:p-6 shadow-2xl border border-white/15 relative overflow-hidden">
         {user && !isVerified && (
           <div className="absolute inset-x-0 top-0 bg-[#ff4d4d]/15 border-b border-[#ff4d4d]/40 text-[#ff4d4d] px-4 py-2.5 z-30 text-center flex items-center justify-center gap-2.5 backdrop-blur-md">
             <ShieldAlert size={22} className="shrink-0 drop-shadow-[0_0_8px_rgba(255,77,77,0.6)] stroke-[2.2]" />
@@ -1394,7 +1379,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
         )}
 
         {loading && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#15101e]/80 backdrop-blur-sm">
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/60 backdrop-blur-md">
             <div className="w-10 h-10 border-4 border-[#ff4d4d] border-t-transparent rounded-full animate-spin"></div>
           </div>
         )}
@@ -1403,14 +1388,14 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
           {/* Left Column: Toolbar + Stage Canvas */}
           <div className="flex-1 w-full max-w-[650px] mx-auto lg:mx-0">
             {/* Primary Interactive Toolbar */}
-            <div className="mb-4 flex flex-col gap-2.5 bg-[#251c35] p-3 rounded-2xl border border-[#3d2b4f]">
+            <div className="mb-4 flex flex-col gap-2.5 glass-card p-3 rounded-3xl border border-white/15">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {/* Main Drawing Tools Group */}
-                <div className="flex flex-wrap items-center gap-1 bg-[#15101e] p-1 rounded-xl border border-[#3d2b4f]/50">
+                <div className="flex flex-wrap items-center gap-1 glass-panel p-1 rounded-2xl border border-white/10">
                   <button
                     onClick={() => setTool('draw')}
-                    className={`p-2 rounded-lg transition-all shrink-0 ${
-                      tool === 'draw' ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                      tool === 'draw' ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/25' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Карандаш (B / P)', 'Pencil (B / P)')}
                   >
@@ -1418,8 +1403,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </button>
                   <button
                     onClick={() => setTool('eraser')}
-                    className={`p-2 rounded-lg transition-all shrink-0 ${
-                      tool === 'eraser' ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                      tool === 'eraser' ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/25' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Ластик (E)', 'Eraser (E)')}
                   >
@@ -1427,8 +1412,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </button>
                   <button
                     onClick={() => setTool('bucket')}
-                    className={`p-2 rounded-lg transition-all shrink-0 ${
-                      tool === 'bucket' ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                      tool === 'bucket' ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/25' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Заливка (G)', 'Flood Fill (G)')}
                   >
@@ -1436,8 +1421,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </button>
                   <button
                     onClick={() => setTool('spray')}
-                    className={`p-2 rounded-lg transition-all shrink-0 ${
-                      tool === 'spray' ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                      tool === 'spray' ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/25' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Распылитель / Неон спрей (S)', 'Spray / Neon Particles (S)')}
                   >
@@ -1445,8 +1430,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </button>
                   <button
                     onClick={() => setTool('dither')}
-                    className={`p-2 rounded-lg transition-all shrink-0 ${
-                      tool === 'dither' ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                      tool === 'dither' ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/25' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Дизеринг / Шахматная штриховка (D)', 'Dither / Checkerboard Shading (D)')}
                   >
@@ -1454,8 +1439,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </button>
                   <button
                     onClick={() => setTool('replace_color')}
-                    className={`p-2 rounded-lg transition-all shrink-0 ${
-                      tool === 'replace_color' ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                      tool === 'replace_color' ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/25' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Замена цвета во всем холсте (K)', 'Global Color Replacer (K)')}
                   >
@@ -1463,8 +1448,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </button>
                   <button
                     onClick={() => setTool('picker')}
-                    className={`p-2 rounded-lg transition-all shrink-0 ${
-                      tool === 'picker' ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                      tool === 'picker' ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/25' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Пипетка (I)', 'Eyedropper (I)')}
                   >
@@ -1472,8 +1457,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </button>
                   <button
                     onClick={() => setTool('move')}
-                    className={`p-2 rounded-lg transition-all shrink-0 ${
-                      tool === 'move' ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                      tool === 'move' ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/25' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Перемещение / Панорама (M / Пробел)', 'Move / Pan (M / Space)')}
                   >
@@ -1482,11 +1467,11 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                 </div>
 
                 {/* Shape Tools Group */}
-                <div className="flex items-center gap-1 bg-[#15101e] p-1 rounded-xl border border-[#3d2b4f]/50">
+                <div className="flex items-center gap-1 glass-panel p-1 rounded-2xl border border-white/10">
                   <button
                     onClick={() => setTool('line')}
-                    className={`p-2 rounded-lg transition-all shrink-0 ${
-                      tool === 'line' ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                      tool === 'line' ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/25' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Линия (L)', 'Line Tool (L)')}
                   >
@@ -1494,8 +1479,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </button>
                   <button
                     onClick={() => setTool('rect')}
-                    className={`p-2 rounded-lg transition-all shrink-0 ${
-                      tool === 'rect' ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                      tool === 'rect' ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/25' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Прямоугольник (R)', 'Rectangle Contour (R)')}
                   >
@@ -1503,8 +1488,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </button>
                   <button
                     onClick={() => setTool('rect_filled')}
-                    className={`p-2 rounded-lg transition-all shrink-0 ${
-                      tool === 'rect_filled' ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                      tool === 'rect_filled' ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/25' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Заполненный прямоугольник', 'Filled Rectangle')}
                   >
@@ -1512,8 +1497,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </button>
                   <button
                     onClick={() => setTool('circle')}
-                    className={`p-2 rounded-lg transition-all shrink-0 ${
-                      tool === 'circle' ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                      tool === 'circle' ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/25' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Окружность (C)', 'Circle Contour (C)')}
                   >
@@ -1521,8 +1506,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </button>
                   <button
                     onClick={() => setTool('circle_filled')}
-                    className={`p-2 rounded-lg transition-all shrink-0 ${
-                      tool === 'circle_filled' ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all shrink-0 cursor-pointer ${
+                      tool === 'circle_filled' ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/25' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Заполненный круг', 'Filled Circle')}
                   >
@@ -1531,11 +1516,11 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                 </div>
 
                 {/* History & View Controls */}
-                <div className="flex items-center gap-1 bg-[#15101e] p-1 rounded-xl border border-[#3d2b4f]/50">
+                <div className="flex items-center gap-1 glass-panel p-1 rounded-2xl border border-white/10">
                   <button
                     onClick={undo}
                     disabled={undoStack.length === 0}
-                    className="p-2 rounded-lg transition-all text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40 disabled:opacity-30 disabled:hover:bg-transparent"
+                    className="p-2 rounded-xl transition-all text-white/60 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer"
                     title={loc('Отменить (Ctrl+Z)', 'Undo (Ctrl+Z)')}
                   >
                     <Undo2 size={16} />
@@ -1543,16 +1528,16 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   <button
                     onClick={redo}
                     disabled={redoStack.length === 0}
-                    className="p-2 rounded-lg transition-all text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40 disabled:opacity-30 disabled:hover:bg-transparent"
+                    className="p-2 rounded-xl transition-all text-white/60 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer"
                     title={loc('Повторить (Ctrl+Y)', 'Redo (Ctrl+Y)')}
                   >
                     <Redo2 size={16} />
                   </button>
-                  <div className="w-px h-5 bg-[#3d2b4f] mx-0.5" />
+                  <div className="w-px h-5 bg-white/15 mx-0.5" />
                   <button
                     onClick={() => setShowGrid(!showGrid)}
-                    className={`p-2 rounded-lg transition-all ${
-                      showGrid ? 'text-[#ff4d4d] bg-[#ff4d4d]/10' : 'text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40'
+                    className={`p-2 rounded-xl transition-all cursor-pointer ${
+                      showGrid ? 'text-[#ff4d4d] bg-[#ff4d4d]/15' : 'text-white/60 hover:text-white hover:bg-white/10'
                     }`}
                     title={loc('Переключить сетку', 'Toggle Grid')}
                   >
@@ -1560,7 +1545,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </button>
                   <button
                     onClick={() => setScale(1)}
-                    className="p-2 rounded-lg transition-all text-gray-400 hover:text-white hover:bg-[#3d2b4f]/40 text-[10px] font-mono font-bold"
+                    className="p-2 rounded-xl transition-all text-white/65 hover:text-white hover:bg-white/10 text-[11px] font-mono font-bold tabular-nums cursor-pointer"
                     title={loc('Сбросить масштаб 100%', 'Reset 100% Zoom')}
                   >
                     {Math.round(scale * 100)}%
@@ -1570,20 +1555,20 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
 
               {/* Sub-bar: Size, Symmetry, Brush, Canvas Shift & Filters */}
               {mode === 'personal' && (
-                <div className="flex flex-col gap-2 pt-2 border-t border-[#3d2b4f]/30">
+                <div className="flex flex-col gap-2 pt-2 border-t border-white/10">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     {/* Size Selector */}
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-white/55">
                         {loc('РАЗМЕР:', 'SIZE:')}
                       </span>
-                      <div className="flex bg-[#15101e] p-0.5 rounded-lg border border-[#3d2b4f]/50">
+                      <div className="flex glass-panel p-0.5 rounded-xl border border-white/10">
                         {[16, 24, 32, 48, 64].map(sz => (
                           <button
                             key={sz}
                             onClick={() => setPersonalSize(sz)}
-                            className={`px-2 py-0.5 rounded text-[10px] font-black transition-all ${
-                              personalSize === sz ? 'bg-[#ff4d4d] text-[#15101e]' : 'text-gray-400 hover:text-white'
+                            className={`px-2 py-0.5 rounded-lg text-[10px] font-black transition-all tabular-nums cursor-pointer ${
+                              personalSize === sz ? 'bg-[#ff4d4d] text-white' : 'text-white/60 hover:text-white'
                             }`}
                           >
                             {sz}x{sz}
@@ -1594,16 +1579,16 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
 
                     {/* Brush Size */}
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-white/55">
                         {loc('КИСТЬ:', 'BRUSH:')}
                       </span>
-                      <div className="flex bg-[#15101e] p-0.5 rounded-lg border border-[#3d2b4f]/50">
+                      <div className="flex glass-panel p-0.5 rounded-xl border border-white/10">
                         {[1, 2, 3].map(sz => (
                           <button
                             key={sz}
                             onClick={() => setBrushSize(sz)}
-                            className={`px-2 py-0.5 rounded text-[10px] font-black transition-all ${
-                              brushSize === sz ? 'bg-[#ff4d4d] text-[#15101e]' : 'text-gray-400 hover:text-white'
+                            className={`px-2 py-0.5 rounded-lg text-[10px] font-black transition-all tabular-nums cursor-pointer ${
+                              brushSize === sz ? 'bg-[#ff4d4d] text-white' : 'text-white/60 hover:text-white'
                             }`}
                           >
                             {sz}px
@@ -1614,10 +1599,10 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
 
                     {/* Symmetry */}
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-white/55">
                         {loc('СИММЕТРИЯ:', 'SYMMETRY:')}
                       </span>
-                      <div className="flex bg-[#15101e] p-0.5 rounded-lg border border-[#3d2b4f]/50">
+                      <div className="flex glass-panel p-0.5 rounded-xl border border-white/10">
                         {[
                           { mode: 'none', label: loc('ВЫКЛ', 'OFF'), icon: null },
                           { mode: 'horizontal', label: loc('ГОР', 'HOR'), icon: <FlipHorizontal size={10} /> },
@@ -1627,8 +1612,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                           <button
                             key={sym.mode}
                             onClick={() => setSymmetryMode(sym.mode as any)}
-                            className={`px-2 py-0.5 rounded text-[10px] font-black flex items-center gap-1 transition-all ${
-                              symmetryMode === sym.mode ? 'bg-[#ff4d4d] text-[#15101e]' : 'text-gray-400 hover:text-white'
+                            className={`px-2 py-0.5 rounded-lg text-[10px] font-black flex items-center gap-1 transition-all cursor-pointer ${
+                              symmetryMode === sym.mode ? 'bg-[#ff4d4d] text-white' : 'text-white/60 hover:text-white'
                             }`}
                           >
                             {sym.icon}
@@ -1640,35 +1625,35 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </div>
 
                   {/* Transformation & Pixel Shift Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#3d2b4f]/20">
-                    <div className="flex items-center gap-1 bg-[#15101e] p-1 rounded-lg border border-[#3d2b4f]/50">
-                      <span className="text-[9px] font-black uppercase tracking-wider text-gray-400 px-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                    <div className="flex items-center gap-1 glass-panel p-1 rounded-xl border border-white/10">
+                      <span className="text-[9px] font-black uppercase tracking-wider text-white/55 px-1">
                         {loc('СДВИГ:', 'SHIFT:')}
                       </span>
                       <button
                         onClick={() => handleShiftPixels(0, -1)}
-                        className="p-1 rounded hover:bg-[#3d2b4f]/40 text-gray-300 hover:text-white transition-all"
+                        className="p-1 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-all cursor-pointer"
                         title={loc('Сдвинуть вверх', 'Shift Up')}
                       >
                         <ArrowUp size={13} />
                       </button>
                       <button
                         onClick={() => handleShiftPixels(0, 1)}
-                        className="p-1 rounded hover:bg-[#3d2b4f]/40 text-gray-300 hover:text-white transition-all"
+                        className="p-1 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-all cursor-pointer"
                         title={loc('Сдвинуть вниз', 'Shift Down')}
                       >
                         <ArrowDown size={13} />
                       </button>
                       <button
                         onClick={() => handleShiftPixels(-1, 0)}
-                        className="p-1 rounded hover:bg-[#3d2b4f]/40 text-gray-300 hover:text-white transition-all"
+                        className="p-1 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-all cursor-pointer"
                         title={loc('Сдвинуть влево', 'Shift Left')}
                       >
                         <ArrowLeft size={13} />
                       </button>
                       <button
                         onClick={() => handleShiftPixels(1, 0)}
-                        className="p-1 rounded hover:bg-[#3d2b4f]/40 text-gray-300 hover:text-white transition-all"
+                        className="p-1 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-all cursor-pointer"
                         title={loc('Сдвинуть вправо', 'Shift Right')}
                       >
                         <ArrowRight size={13} />
@@ -1676,52 +1661,52 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                     </div>
 
                     {/* Quick Filters */}
-                    <div className="flex items-center gap-1 bg-[#15101e] p-1 rounded-lg border border-[#3d2b4f]/50">
+                    <div className="flex items-center gap-1 glass-panel p-1 rounded-xl border border-white/10">
                       <button
                         onClick={handleFlipHorizontal}
-                        className="p-1.5 rounded hover:bg-[#3d2b4f]/40 text-gray-300 hover:text-white transition-all"
+                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-all cursor-pointer"
                         title={loc('Отразить по горизонтали', 'Flip Horizontally')}
                       >
                         <FlipHorizontal size={14} />
                       </button>
                       <button
                         onClick={handleFlipVertical}
-                        className="p-1.5 rounded hover:bg-[#3d2b4f]/40 text-gray-300 hover:text-white transition-all"
+                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-all cursor-pointer"
                         title={loc('Отразить по вертикали', 'Flip Vertically')}
                       >
                         <FlipVertical size={14} />
                       </button>
                       <button
                         onClick={handleRotate90}
-                        className="p-1.5 rounded hover:bg-[#3d2b4f]/40 text-gray-300 hover:text-white transition-all"
+                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-all cursor-pointer"
                         title={loc('Повернуть на 90°', 'Rotate 90°')}
                       >
                         <RotateCw size={14} />
                       </button>
                       <button
                         onClick={handleInvertColors}
-                        className="p-1.5 rounded hover:bg-[#3d2b4f]/40 text-gray-300 hover:text-white transition-all"
+                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-all cursor-pointer"
                         title={loc('Инвертировать цвета', 'Invert Colors')}
                       >
                         <SunMedium size={14} />
                       </button>
                       <button
                         onClick={handleGrayscale}
-                        className="p-1.5 rounded hover:bg-[#3d2b4f]/40 text-gray-300 hover:text-white transition-all"
+                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-all cursor-pointer"
                         title={loc('Оттенки серого (Ч/Б)', 'Grayscale')}
                       >
                         <Moon size={14} />
                       </button>
                       <button
                         onClick={() => handleAdjustBrightness(1.15)}
-                        className="px-1.5 py-0.5 rounded text-[9px] font-bold text-gray-300 hover:text-white hover:bg-[#3d2b4f]/40 transition-all"
+                        className="px-1.5 py-0.5 rounded-lg text-[10px] font-bold text-white/75 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
                         title={loc('Осветлить (+15%)', 'Brighten (+15%)')}
                       >
                         +15%
                       </button>
                       <button
                         onClick={() => handleAdjustBrightness(0.85)}
-                        className="px-1.5 py-0.5 rounded text-[9px] font-bold text-gray-300 hover:text-white hover:bg-[#3d2b4f]/40 transition-all"
+                        className="px-1.5 py-0.5 rounded-lg text-[10px] font-bold text-white/75 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
                         title={loc('Затемнить (-15%)', 'Darken (-15%)')}
                       >
                         -15%
@@ -1735,7 +1720,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
             {/* Stage Canvas Viewport */}
             <div
               ref={zoomContainerRef}
-              className="aspect-square bg-[#0d0b14] rounded-2xl overflow-hidden border-2 border-[#3d2b4f] shadow-inner relative flex items-center justify-center p-2"
+              className="aspect-square bg-black/55 rounded-3xl overflow-hidden border border-white/15 shadow-inner relative flex items-center justify-center p-2"
             >
               <motion.div
                 className={`w-full h-full relative ${
@@ -1767,7 +1752,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                 {isGlobal ? (
                   <div
                     ref={innerRef}
-                    className="w-[10000px] h-[10000px] border border-[#3d2b4f]/50 bg-[#15101e] shadow-2xl relative select-none touch-none absolute top-1/2 left-1/2 -mt-[5000px] -ml-[5000px]"
+                    className="w-[10000px] h-[10000px] border border-white/15 bg-[#0d0e15] shadow-2xl relative select-none touch-none absolute top-1/2 left-1/2 -mt-[5000px] -ml-[5000px]"
                     onPointerDown={e => {
                       if (e.pointerType === 'mouse' && e.buttons !== 1) return;
                       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -1783,7 +1768,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                     onPointerLeave={() => handlePointerUp()}
                     style={{
                       backgroundImage: showGrid
-                        ? `linear-gradient(to right, rgba(61,43,79,0.3) 1px, transparent 1px), linear-gradient(to bottom, rgba(61,43,79,0.3) 1px, transparent 1px)`
+                        ? `linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)`
                         : 'none',
                       backgroundSize: `${PIXEL_CSS_SIZE}px ${PIXEL_CSS_SIZE}px`
                     }}
@@ -1810,7 +1795,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </div>
                 ) : (
                   <div
-                    className="w-full h-full border border-[#3d2b4f]/50 bg-[#15101e] shadow-2xl relative select-none touch-none"
+                    className="w-full h-full border border-white/15 bg-[#0d0e15] shadow-2xl relative select-none touch-none"
                     ref={innerRef}
                     onPointerDown={e => {
                       if (e.pointerType === 'mouse' && e.buttons !== 1) return;
@@ -1841,12 +1826,12 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
 
               {/* Mini Radar Preview */}
               {mode === 'personal' && (
-                <div className="absolute bottom-3 right-3 bg-[#15101e]/90 border border-[#ff4d4d]/30 backdrop-blur-md rounded-2xl p-2 shadow-xl pointer-events-none select-none z-10 flex flex-col items-center gap-1">
+                <div className="absolute bottom-3 right-3 glass-panel border border-white/20 rounded-2xl p-2 shadow-xl pointer-events-none select-none z-10 flex flex-col items-center gap-1">
                   <div className="flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#ff4d4d] animate-pulse" />
-                    <span className="text-[8px] font-black uppercase tracking-widest text-white/50">RADAR</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#ff4d4d]" />
+                    <span className="text-[8px] font-black uppercase tracking-widest text-white/60">RADAR</span>
                   </div>
-                  <div className="w-14 h-14 bg-[#0d0b14] border border-[#3d2b4f]/60 rounded-lg overflow-hidden relative">
+                  <div className="w-14 h-14 bg-black/60 border border-white/15 rounded-lg overflow-hidden relative">
                     <div
                       className="grid w-full h-full"
                       style={{
@@ -1855,7 +1840,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                       }}
                     >
                       {Object.keys(pixels).length === 0 ? (
-                        <div className="absolute inset-0 flex items-center justify-center text-[7px] text-white/20 font-mono uppercase">
+                        <div className="absolute inset-0 flex items-center justify-center text-[7px] text-white/25 font-mono uppercase">
                           EMPTY
                         </div>
                       ) : (
@@ -1866,7 +1851,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                           return (
                             <div
                               key={idx}
-                              style={{ backgroundColor: pixel?.color || '#15101e' }}
+                              style={{ backgroundColor: pixel?.color || 'rgba(13, 14, 21, 0.72)' }}
                               className="w-full h-full"
                             />
                           );
@@ -1879,17 +1864,17 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
             </div>
 
             {/* Canvas Live Stats Bar */}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#251c35]/80 rounded-xl border border-[#3d2b4f]/60 text-[11px] text-gray-300 font-mono">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 glass-panel rounded-2xl border border-white/10 text-[11px] text-white/75 font-mono tabular-nums">
               <div className="flex items-center gap-3">
                 <span>
                   {loc('Заполнено:', 'Filled:')}{' '}
                   <strong className="text-[#ff4d4d]">{activePixelsCount}</strong> / {totalPixelsCount} px ({fillPercentage}%)
                 </span>
                 <span>
-                  {loc('Цветов:', 'Colors:')} <strong className="text-purple-400">{uniqueColorsCount}</strong>
+                  {loc('Цветов:', 'Colors:')} <strong className="text-purple-300">{uniqueColorsCount}</strong>
                 </span>
               </div>
-              <div className="text-gray-400">
+              <div className="text-white/55">
                 <span>
                   {size}x{size} • {Math.round(scale * 100)}% zoom
                 </span>
@@ -1900,25 +1885,25 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
           {/* Right Column: Colors, Templates, Drafts, Actions */}
           <div className="w-full lg:w-72 shrink-0 flex flex-col gap-4">
             {/* Color Palette Panel */}
-            <div className="bg-[#251c35] rounded-2xl p-4 border border-[#3d2b4f] space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-black text-gray-300 uppercase tracking-widest flex items-center gap-1.5">
+            <div className="glass-card rounded-3xl p-4 border border-white/15 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-black text-white/80 uppercase tracking-widest flex items-center gap-1.5 shrink-0">
                   <Palette size={14} className="text-[#ff4d4d]" />
                   {loc('Палитры', 'Palettes')}
                 </h3>
 
                 {/* Palette Switcher Dropdown */}
-                <select
-                  value={currentPaletteId}
-                  onChange={e => setCurrentPaletteId(e.target.value)}
-                  className="bg-[#15101e] border border-[#3d2b4f] text-[10px] font-bold text-white rounded-lg px-2 py-1 outline-none cursor-pointer focus:border-[#ff4d4d]"
-                >
-                  {CANVAS_PALETTES.map(p => (
-                    <option key={p.id} value={p.id}>
-                      {lang === 'ru' ? p.nameRu : p.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="min-w-[130px] flex-1">
+                  <CustomSelect
+                    value={currentPaletteId}
+                    onChange={setCurrentPaletteId}
+                    options={CANVAS_PALETTES.map(p => ({
+                      value: p.id,
+                      label: lang === 'ru' ? p.nameRu : p.name
+                    }))}
+                    className="!glass-pill !border-white/15 !rounded-xl !px-2.5 !py-1.5 !text-[11px]"
+                  />
+                </div>
               </div>
 
               {/* Palette Color Grid */}
@@ -1927,7 +1912,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   <button
                     key={color}
                     onClick={() => handleSelectColor(color)}
-                    className={`w-9 h-9 rounded-xl transition-all border-2 ${
+                    className={`w-9 h-9 rounded-xl transition-all border-2 cursor-pointer ${
                       selectedColor.toLowerCase() === color.toLowerCase() && tool !== 'eraser'
                         ? 'scale-110 border-white shadow-lg shadow-white/30'
                         : 'border-transparent hover:scale-105'
@@ -1943,23 +1928,23 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                     setSelectedColor('eraser');
                     setTool('eraser');
                   }}
-                  className={`w-9 h-9 rounded-xl transition-all border-2 flex items-center justify-center bg-[#15101e] ${
+                  className={`w-9 h-9 rounded-xl transition-all border-2 flex items-center justify-center glass-panel cursor-pointer ${
                     tool === 'eraser'
                       ? 'scale-110 border-white shadow-lg shadow-white/30'
-                      : 'border-[#3d2b4f] hover:scale-105 hover:border-[#ff4d4d]'
+                      : 'border-white/15 hover:scale-105 hover:border-[#ff4d4d]'
                   }`}
                   title={loc('Ластик', 'Eraser')}
                 >
-                  <Eraser size={16} className={tool === 'eraser' ? 'text-white' : 'text-gray-400'} />
+                  <Eraser size={16} className={tool === 'eraser' ? 'text-white' : 'text-white/60'} />
                 </button>
               </div>
 
               {/* Custom HEX Input & Native Color Picker */}
-              <div className="pt-2 border-t border-[#3d2b4f]/40 space-y-2">
+              <div className="pt-2 border-t border-white/10 space-y-2">
                 <div className="flex items-center gap-2">
                   <label
-                    className="w-8 h-8 rounded-lg border border-white/20 flex items-center justify-center cursor-pointer relative overflow-hidden shrink-0 shadow-inner"
-                    style={{ backgroundColor: selectedColor !== 'eraser' ? selectedColor : '#15101e' }}
+                    className="w-8 h-8 rounded-xl border border-white/20 flex items-center justify-center cursor-pointer relative overflow-hidden shrink-0 shadow-inner"
+                    style={{ backgroundColor: selectedColor !== 'eraser' ? selectedColor : 'rgba(13, 14, 21, 0.7)' }}
                   >
                     <input
                       type="color"
@@ -1980,20 +1965,20 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                     }}
                     placeholder="#ff4d4d"
                     maxLength={7}
-                    className="flex-1 bg-[#15101e] border border-[#3d2b4f] rounded-lg px-2 py-1.5 text-xs font-mono text-white outline-none focus:border-[#ff4d4d]"
+                    className="flex-1 glass-input rounded-xl px-2.5 py-1.5 text-xs font-mono text-white outline-none"
                   />
                 </div>
 
                 {/* Recent Colors Strip */}
                 {recentColors.length > 0 && (
                   <div className="flex items-center gap-1.5 overflow-x-auto py-1 custom-scrollbar">
-                    <span className="text-[8px] font-black uppercase text-gray-500 shrink-0">REC:</span>
+                    <span className="text-[8px] font-black uppercase text-white/45 shrink-0">REC:</span>
                     {recentColors.map((col, idx) => (
                       <button
                         key={idx}
                         onClick={() => handleSelectColor(col)}
                         style={{ backgroundColor: col }}
-                        className="w-5 h-5 rounded-md shrink-0 border border-white/10 hover:scale-110 transition-transform"
+                        className="w-5 h-5 rounded-md shrink-0 border border-white/15 hover:scale-110 transition-transform cursor-pointer"
                         title={col}
                       />
                     ))}
@@ -2004,8 +1989,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
 
             {/* Templates Selector */}
             {mode === 'personal' && (
-              <div className="bg-[#251c35] rounded-2xl p-4 border border-[#3d2b4f] space-y-2.5">
-                <h3 className="text-xs font-black text-gray-300 uppercase tracking-widest flex items-center gap-1.5">
+              <div className="glass-card rounded-3xl p-4 border border-white/15 space-y-2.5">
+                <h3 className="text-xs font-black text-white/80 uppercase tracking-widest flex items-center gap-1.5">
                   <LayoutGrid size={14} className="text-[#ff4d4d]" />
                   {loc('Шаблоны (Пиксель-Арт)', 'Templates')}
                 </h3>
@@ -2014,7 +1999,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                     <button
                       key={key}
                       onClick={() => setTemplateToLoad(key)}
-                      className="px-2 py-1.5 bg-[#15101e] hover:bg-[#ff4d4d]/10 hover:border-[#ff4d4d]/40 border border-[#3d2b4f]/60 rounded-xl text-[10px] font-bold text-gray-300 hover:text-white transition-all text-left truncate flex items-center gap-1.5"
+                      className="px-2.5 py-1.5 glass-panel hover:bg-[#ff4d4d]/15 hover:border-[#ff4d4d]/40 border border-white/10 rounded-xl text-[10px] font-bold text-white/80 hover:text-white transition-all text-left truncate flex items-center gap-1.5 cursor-pointer"
                     >
                       <Sparkles size={10} className="text-[#ff4d4d] shrink-0" />
                       <span className="truncate">{lang === 'ru' ? val.nameRu : val.name}</span>
@@ -2025,54 +2010,54 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
             )}
 
             {/* Actions: Export, Publish, Clear */}
-            <div className="bg-[#251c35] rounded-2xl p-4 border border-[#3d2b4f] space-y-2">
+            <div className="glass-card rounded-3xl p-4 border border-white/15 space-y-2">
               <div className="relative">
                 <button
                   onClick={() => setShowExportMenu(!showExportMenu)}
-                  className="w-full flex items-center justify-center h-10 gap-2 bg-[#ff4d4d]/10 border border-[#ff4d4d]/30 text-[#ff4d4d] hover:text-white hover:bg-[#ff4d4d] rounded-xl text-xs font-black uppercase tracking-wider transition-all active:scale-95 shadow-md"
+                  className="w-full flex items-center justify-center h-10 gap-2 glass-pill bg-[#ff4d4d]/15 border border-[#ff4d4d]/35 text-[#ff4d4d] hover:text-white hover:bg-[#ff4d4d] rounded-2xl text-xs font-black uppercase tracking-wider transition-all active:scale-95 shadow-md cursor-pointer"
                 >
                   <Download size={14} className="shrink-0" />
                   {loc('ЭКСПОРТ & СКАЧАТЬ', 'EXPORT & DOWNLOAD')}
                 </button>
 
                 {showExportMenu && (
-                  <div className="mt-1.5 bg-[#15101e] border border-[#3d2b4f] rounded-2xl p-2 shadow-2xl space-y-1 z-20">
+                  <div className="mt-1.5 glass-dropdown border border-white/15 rounded-2xl p-2 shadow-2xl space-y-1 z-20">
                     <button
                       onClick={() => handleExportPNG(512)}
-                      className="w-full text-left px-3 py-2 text-xs font-bold text-gray-200 hover:text-white hover:bg-[#ff4d4d]/20 rounded-xl flex items-center justify-between"
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-white/85 hover:text-white hover:bg-[#ff4d4d]/20 rounded-xl flex items-center justify-between cursor-pointer"
                     >
                       <span>{loc('Скачать PNG (512px)', 'Download PNG (512px)')}</span>
-                      <span className="text-[9px] text-gray-500 font-mono">PNG</span>
+                      <span className="text-[9px] text-white/50 font-mono">PNG</span>
                     </button>
                     <button
                       onClick={() => handleExportPNG(1024)}
-                      className="w-full text-left px-3 py-2 text-xs font-bold text-gray-200 hover:text-white hover:bg-[#ff4d4d]/20 rounded-xl flex items-center justify-between"
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-white/85 hover:text-white hover:bg-[#ff4d4d]/20 rounded-xl flex items-center justify-between cursor-pointer"
                     >
                       <span>{loc('Скачать HD PNG (1024px)', 'Download HD PNG (1024px)')}</span>
-                      <span className="text-[9px] text-gray-500 font-mono">HQ</span>
+                      <span className="text-[9px] text-white/50 font-mono">HQ</span>
                     </button>
                     <button
                       onClick={handleExportSVG}
-                      className="w-full text-left px-3 py-2 text-xs font-bold text-gray-200 hover:text-white hover:bg-[#ff4d4d]/20 rounded-xl flex items-center justify-between"
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-white/85 hover:text-white hover:bg-[#ff4d4d]/20 rounded-xl flex items-center justify-between cursor-pointer"
                     >
                       <span>{loc('Скачать векторный SVG', 'Download Vector SVG')}</span>
                       <span className="text-[9px] text-[#ff4d4d] font-mono">SVG</span>
                     </button>
                     <button
                       onClick={handleCopyToClipboard}
-                      className="w-full text-left px-3 py-2 text-xs font-bold text-gray-200 hover:text-white hover:bg-[#ff4d4d]/20 rounded-xl flex items-center justify-between"
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-white/85 hover:text-white hover:bg-[#ff4d4d]/20 rounded-xl flex items-center justify-between cursor-pointer"
                     >
                       <span>{loc('Скопировать в буфер', 'Copy to Clipboard')}</span>
-                      <Copy size={12} className="text-gray-400" />
+                      <Copy size={12} className="text-white/50" />
                     </button>
                     <button
                       onClick={handleExportJSON}
-                      className="w-full text-left px-3 py-2 text-xs font-bold text-gray-200 hover:text-white hover:bg-[#ff4d4d]/20 rounded-xl flex items-center justify-between"
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-white/85 hover:text-white hover:bg-[#ff4d4d]/20 rounded-xl flex items-center justify-between cursor-pointer"
                     >
                       <span>{loc('Сохранить JSON файл', 'Export JSON file')}</span>
                       <FileCode2 size={12} className="text-purple-400" />
                     </button>
-                    <label className="w-full text-left px-3 py-2 text-xs font-bold text-gray-200 hover:text-white hover:bg-[#ff4d4d]/20 rounded-xl flex items-center justify-between cursor-pointer">
+                    <label className="w-full text-left px-3 py-2 text-xs font-bold text-white/85 hover:text-white hover:bg-[#ff4d4d]/20 rounded-xl flex items-center justify-between cursor-pointer">
                       <span>{loc('Импортировать JSON', 'Import JSON file')}</span>
                       <Upload size={12} className="text-blue-400" />
                       <input
@@ -2091,7 +2076,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                 <>
                   <button
                     onClick={handlePublish}
-                    className="w-full flex items-center justify-center h-10 gap-2 bg-[#ff4d4d] text-[#15101e] rounded-xl text-xs font-black uppercase tracking-wider hover:bg-[#ff7a7a] transition-all active:scale-95 shadow-[0_0_15px_rgba(255,77,77,0.3)]"
+                    className="w-full flex items-center justify-center h-10 gap-2 bg-[#ff4d4d] text-white rounded-2xl text-xs font-black uppercase tracking-wider hover:bg-[#ff6666] transition-all active:scale-95 shadow-[0_0_15px_rgba(255,77,77,0.3)] cursor-pointer"
                   >
                     <Save size={14} className="shrink-0" />
                     {loc('ОПУБЛИКОВАТЬ В ЛЕНТУ', 'PUBLISH TO ACTIVITIES')}
@@ -2099,7 +2084,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
 
                   <button
                     onClick={() => setShowClearConfirm(true)}
-                    className="w-full flex items-center justify-center h-9 gap-1.5 bg-red-600/10 text-red-400 hover:text-white rounded-xl text-xs font-black uppercase tracking-wider hover:bg-red-600 transition-all active:scale-95 border border-red-500/20"
+                    className="w-full flex items-center justify-center h-9 gap-1.5 glass-pill bg-red-600/10 text-red-400 hover:text-white rounded-2xl text-xs font-black uppercase tracking-wider hover:bg-red-600 transition-all active:scale-95 border border-red-500/25 cursor-pointer"
                   >
                     <Eraser size={14} className="shrink-0" />
                     {loc('ОЧИСТИТЬ ХОЛСТ', 'CLEAR CANVAS')}
@@ -2110,8 +2095,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
 
             {/* Drafts & Sketches Section */}
             {mode === 'personal' && (
-              <div className="bg-[#251c35] rounded-2xl p-4 border border-[#3d2b4f] space-y-3">
-                <h3 className="text-xs font-black text-gray-300 uppercase tracking-widest flex items-center gap-1.5">
+              <div className="glass-card rounded-3xl p-4 border border-white/15 space-y-3">
+                <h3 className="text-xs font-black text-white/80 uppercase tracking-widest flex items-center gap-1.5">
                   <Bookmark size={14} className="text-[#ff4d4d]" />
                   {loc('Черновики и Эскизы', 'Drafts & Sketches')}
                 </h3>
@@ -2122,13 +2107,13 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                     value={draftName}
                     onChange={e => setDraftName(e.target.value)}
                     placeholder={loc('Имя черновика...', 'Draft name...')}
-                    className="w-full bg-[#15101e] border border-[#3d2b4f]/60 rounded-xl px-3 py-2 text-xs text-white placeholder-white/30 outline-none focus:border-[#ff4d4d] transition-all font-sans"
+                    className="w-full glass-input rounded-xl px-3 py-2 text-xs text-white placeholder-white/35 outline-none transition-all font-sans"
                     maxLength={40}
                   />
                   <button
                     onClick={handleSaveDraft}
                     disabled={isSavingDraft}
-                    className="w-full flex items-center justify-center h-8 gap-1 bg-purple-600/20 border border-purple-500/30 text-purple-300 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-wider hover:bg-purple-600 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                    className="w-full flex items-center justify-center h-8 gap-1 glass-pill bg-purple-600/20 border border-purple-500/30 text-purple-300 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-wider hover:bg-purple-600 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
                   >
                     {isSavingDraft ? (
                       <div className="w-3.5 h-3.5 border-2 border-purple-300 border-t-transparent rounded-full animate-spin" />
@@ -2141,27 +2126,27 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   </button>
                 </div>
 
-                <div className="pt-2 border-t border-[#3d2b4f]/30 space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar pr-1">
+                <div className="pt-2 border-t border-white/10 space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar pr-1">
                   {loadingDrafts ? (
                     <div className="text-center py-3 text-white/40 text-xs">
                       <div className="w-4 h-4 border-2 border-[#ff4d4d] border-t-transparent rounded-full animate-spin mx-auto mb-1" />
                       {loc('Загрузка...', 'Loading...')}
                     </div>
                   ) : drafts.length === 0 ? (
-                    <div className="text-center py-3 text-white/30 text-xs italic">
+                    <div className="text-center py-3 text-white/35 text-xs italic">
                       {loc('Нет сохраненных эскизов', 'No saved drafts yet')}
                     </div>
                   ) : (
                     drafts.map(d => (
                       <div
                         key={d.id}
-                        className="bg-[#15101e] border border-[#3d2b4f]/40 hover:border-[#ff4d4d]/40 transition-all p-2 rounded-xl flex items-center justify-between gap-2"
+                        className="glass-panel border border-white/10 hover:border-[#ff4d4d]/40 transition-all p-2 rounded-xl flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-gray-200 truncate" title={d.name}>
+                          <p className="text-xs font-bold text-white/90 truncate" title={d.name}>
                             {d.name}
                           </p>
-                          <p className="text-[9px] text-gray-500 font-mono">
+                          <p className="text-[9px] text-white/45 font-mono tabular-nums">
                             {d.size ? `${d.size}x${d.size}` : '32x32'} •{' '}
                             {new Date(d.createdAt).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US')}
                           </p>
@@ -2169,21 +2154,21 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             onClick={() => setDraftToLoad(d)}
-                            className="p-1.5 bg-[#ff4d4d]/10 hover:bg-[#ff4d4d]/20 text-[#ff4d4d] rounded-lg transition-all"
+                            className="p-1.5 bg-[#ff4d4d]/15 hover:bg-[#ff4d4d]/25 text-[#ff4d4d] rounded-lg transition-all cursor-pointer"
                             title={loc('Загрузить', 'Load')}
                           >
                             <FolderOpen size={12} />
                           </button>
                           <button
                             onClick={() => setSelectedDraftForSaves(d)}
-                            className="p-1.5 bg-purple-600/10 hover:bg-purple-600/20 text-purple-400 rounded-lg transition-all"
+                            className="p-1.5 bg-purple-600/15 hover:bg-purple-600/25 text-purple-300 rounded-lg transition-all cursor-pointer"
                             title={loc('Версии', 'Versions')}
                           >
                             <Bookmark size={12} />
                           </button>
                           <button
                             onClick={() => setDraftToDelete(d)}
-                            className="p-1.5 bg-red-600/10 hover:bg-red-600/20 text-red-400 rounded-lg transition-all"
+                            className="p-1.5 bg-red-600/15 hover:bg-red-600/25 text-red-400 rounded-lg transition-all cursor-pointer"
                             title={loc('Удалить', 'Delete')}
                           >
                             <Trash2 size={12} />
@@ -2206,19 +2191,19 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center px-4 bg-black/80 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center px-4 bg-black/75 backdrop-blur-md"
           >
             <motion.div
               initial={{ scale: 0.95, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 20 }}
-              className="bg-[#15101e] border border-[#3d2b4f] rounded-[2.5rem] shadow-[0_0_50px_rgba(0,0,0,0.5)] w-full max-w-lg overflow-hidden relative flex flex-col p-8 text-white text-left font-sans"
+              className="glass-modal border border-white/15 rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden relative flex flex-col p-6 sm:p-8 text-white text-left font-sans"
             >
               <button
                 onClick={() => setIsPublishModalOpen(false)}
-                className="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors"
+                className="absolute top-6 right-6 p-2 rounded-full glass-pill text-white/60 hover:text-white transition-colors cursor-pointer"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
 
               <h3 className="text-2xl font-black text-[#ff4d4d] uppercase tracking-wider mb-2">
@@ -2229,7 +2214,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
               </p>
               <div className="space-y-4 mb-8">
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-widest text-white/40 mb-2">
+                  <label className="block text-[10px] font-black uppercase tracking-widest text-white/45 mb-2">
                     {loc('Название рисунка / поста', 'Drawing Title')}
                   </label>
                   <input
@@ -2237,26 +2222,26 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                     value={publishTitle}
                     onChange={e => setPublishTitle(e.target.value)}
                     placeholder={loc('Например: Моё пиксель-арт сердечко...', 'e.g. My Pixel Art Heart...')}
-                    className="w-full bg-[#1e172a] border border-[#3d2b4f]/60 rounded-2xl px-5 py-3.5 text-sm text-white placeholder-white/30 outline-none focus:border-[#ff4d4d] transition-all font-sans"
+                    className="w-full glass-input rounded-2xl px-5 py-3.5 text-sm text-white placeholder-white/30 outline-none transition-all font-sans"
                     maxLength={100}
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-widest text-white/40 mb-2">
+                  <label className="block text-[10px] font-black uppercase tracking-widest text-white/45 mb-2">
                     {loc('Подпись / Описание', 'Caption / Description')}
                   </label>
                   <textarea
                     value={publishCaption}
                     onChange={e => setPublishCaption(e.target.value)}
                     placeholder={loc('Опишите ваш рисунок...', 'Describe your drawing...')}
-                    className="w-full h-28 bg-[#1e172a] border border-[#3d2b4f]/60 rounded-2xl px-5 py-3.5 text-sm text-white placeholder-white/30 outline-none focus:border-[#ff4d4d] transition-all resize-none font-sans"
+                    className="w-full h-28 glass-input rounded-2xl px-5 py-3.5 text-sm text-white placeholder-white/30 outline-none transition-all resize-none font-sans"
                     maxLength={500}
                   />
                 </div>
 
                 {protectedViewFeatureEnabled && (
-                  <div className="bg-[#1e172a] border border-[#3d2b4f]/60 rounded-2xl px-5 py-3.5 flex items-center justify-between">
+                  <div className="glass-panel border border-white/15 rounded-2xl px-5 py-3.5 flex items-center justify-between">
                     <div className="flex-1 pr-4">
                       <label className="block text-[10px] font-black uppercase tracking-widest text-[#ff4d4d] mb-1">
                         {loc('Защищенный просмотр', 'Protected View')}
@@ -2271,8 +2256,8 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                     <button
                       type="button"
                       onClick={() => setPublishIsProtected(!publishIsProtected)}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none shrink-0 ${
-                        publishIsProtected ? 'bg-[#ff4d4d]' : 'bg-[#0d0b14]'
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none shrink-0 cursor-pointer ${
+                        publishIsProtected ? 'bg-[#ff4d4d]' : 'glass-pill border border-white/20'
                       }`}
                     >
                       <span
@@ -2289,7 +2274,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   type="button"
                   onClick={() => setIsPublishModalOpen(false)}
                   disabled={isPublishing}
-                  className="flex-1 inline-flex items-center justify-center text-xs text-white/50 hover:text-white px-5 py-3.5 hover:bg-white/5 border border-[#3d2b4f]/30 rounded-2xl transition-all font-black uppercase tracking-widest text-[10px]"
+                  className="flex-1 inline-flex items-center justify-center text-white/70 hover:text-white px-5 py-3.5 glass-pill border border-white/15 rounded-2xl transition-all font-black uppercase tracking-widest text-[10px] cursor-pointer"
                 >
                   {loc('Отмена', 'Cancel')}
                 </button>
@@ -2297,10 +2282,10 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   type="button"
                   onClick={handleConfirmPublish}
                   disabled={isPublishing || !publishTitle.trim()}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-6 py-3.5 bg-[#ff4d4d] text-[#15101e] font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-[#ff7a7a] transition-all disabled:opacity-50 active:scale-95 shadow-lg"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-6 py-3.5 bg-[#ff4d4d] text-white font-black uppercase tracking-widest text-xs rounded-2xl hover:bg-[#ff6666] transition-all disabled:opacity-50 active:scale-95 shadow-lg cursor-pointer"
                 >
                   {isPublishing ? (
-                    <div className="w-4 h-4 border-2 border-[#15101e] border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   ) : (
                     <>
                       <Save size={16} />
@@ -2363,43 +2348,43 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md"
             >
               <motion.div
                 initial={{ scale: 0.95, y: 20 }}
                 animate={{ scale: 1, y: 0 }}
                 exit={{ scale: 0.95, y: 20 }}
-                className="bg-[#251c35] border border-[#3d2b4f] rounded-3xl p-6 max-w-md w-full shadow-2xl relative"
+                className="glass-modal border border-white/15 rounded-3xl p-6 max-w-md w-full shadow-2xl relative"
               >
                 <button
                   onClick={() => setSelectedDraftForSaves(null)}
-                  className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
+                  className="absolute top-4 right-4 p-2 rounded-full glass-pill text-white/60 hover:text-white transition-colors cursor-pointer"
                 >
-                  <X size={20} />
+                  <X size={18} />
                 </button>
 
                 <h3 className="text-xl font-black text-[#ff4d4d] uppercase mb-1 flex items-center gap-2">
                   <Bookmark className="w-5 h-5" />
                   {loc('Сохранения эскиза', 'Sketch Saves')}
                 </h3>
-                <p className="text-xs text-gray-400 mb-4 font-semibold truncate">{currentDraft.name}</p>
+                <p className="text-xs text-white/55 mb-4 font-semibold truncate">{currentDraft.name}</p>
 
                 <div className="space-y-3 max-h-60 overflow-y-auto custom-scrollbar pr-1 mb-6">
                   {savesList.length === 0 ? (
-                    <p className="text-center py-6 text-xs text-gray-500 italic">
+                    <p className="text-center py-6 text-xs text-white/45 italic">
                       {loc('Нет сохраненных копий.', 'No saved copies yet.')}
                     </p>
                   ) : (
                     savesList.map((s: any, idx: number) => (
                       <div
                         key={s.id || idx}
-                        className="bg-[#15101e] border border-[#3d2b4f]/60 p-3 rounded-xl flex items-center justify-between gap-3"
+                        className="glass-panel border border-white/15 p-3 rounded-2xl flex items-center justify-between gap-3"
                       >
                         <div>
-                          <p className="text-xs font-bold text-gray-200">
+                          <p className="text-xs font-bold text-white/90">
                             {loc(`Копия #${idx + 1}`, `Copy #${idx + 1}`)}
                           </p>
-                          <p className="text-[10px] text-gray-500 font-mono">
+                          <p className="text-[10px] text-white/45 font-mono tabular-nums">
                             {s.size ? `${s.size}x${s.size}` : '32x32'} •{' '}
                             {new Date(s.createdAt).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US')}
                           </p>
@@ -2407,7 +2392,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                         <div className="flex gap-1">
                           <button
                             onClick={() => setSaveToLoad(s)}
-                            className="px-2.5 py-1.5 bg-[#ff4d4d]/10 hover:bg-[#ff4d4d]/20 text-[#ff4d4d] rounded-lg text-[10px] font-bold uppercase transition-all"
+                            className="px-2.5 py-1.5 bg-[#ff4d4d]/15 hover:bg-[#ff4d4d]/25 text-[#ff4d4d] rounded-xl text-[10px] font-bold uppercase transition-all cursor-pointer"
                           >
                             {loc('Загрузить', 'Load')}
                           </button>
@@ -2415,7 +2400,7 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                             onClick={() =>
                               setSaveToDelete({ saveId: s.id, draftId: currentDraft.id, savesList })
                             }
-                            className="p-1.5 bg-red-600/10 hover:bg-red-600/20 text-red-400 rounded-lg transition-all"
+                            className="p-1.5 bg-red-600/15 hover:bg-red-600/25 text-red-400 rounded-xl transition-all cursor-pointer"
                           >
                             <Trash2 size={12} />
                           </button>
@@ -2425,11 +2410,11 @@ export const CanvasSection: React.FC<{ lang: Language }> = ({ lang }) => {
                   )}
                 </div>
 
-                <div className="pt-4 border-t border-[#3d2b4f]/30">
+                <div className="pt-4 border-t border-white/10">
                   <button
                     onClick={handleCreateCopy}
                     disabled={hasRecentSave}
-                    className="w-full flex items-center justify-center py-2.5 px-4 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-950/40 disabled:text-gray-500 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all disabled:cursor-not-allowed"
+                    className="w-full flex items-center justify-center py-2.5 px-4 bg-purple-600 hover:bg-purple-700 disabled:bg-white/5 disabled:text-white/35 text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all disabled:cursor-not-allowed cursor-pointer"
                   >
                     <Plus size={14} className="mr-1.5" />
                     {loc('Сделать копию (1 раз в 72ч)', 'Make Copy (1 per 72h)')}

@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { auth, db, googleProvider } from '../firebase';
 import { User, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile } from 'firebase/auth';
 import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
-import { getDeviceId } from '../utils/deviceId';
+import { getDeviceId, syncDeviceRegionFromServer } from '../utils/deviceId';
 import { PresenceManager } from '../utils/presenceManager';
 import {
   validateEmailFormat,
@@ -101,13 +101,16 @@ const initAuth = () => {
   if (authInitialized) return;
   authInitialized = true;
 
+  syncDeviceRegionFromServer().then(() => {
+    checkBlockingState();
+  }).catch(() => {});
+
   queueMicrotask(() => {
     getRedirectResult(auth).then((result) => {
       if (result?.user) {
         localStorage.setItem('auth_session_start_time', Date.now().toString());
       }
     }).catch((error) => {
-      console.warn("Redirect result check:", error);
       if (error.code === 'auth/unauthorized-domain') {
         const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
         globalAuthError = `UNAUTHORIZED_DOMAIN:${currentHost}`;
@@ -218,9 +221,7 @@ const initAuth = () => {
             try {
               await setDoc(userDocRef, { deviceId: currentDeviceId, lastLogin: new Date().toISOString() }, { merge: true });
               await setDoc(doc(db, 'public_profiles', user.uid), { deviceId: currentDeviceId }, { merge: true });
-            } catch (err) {
-              console.warn("Could not sync deviceId to Firestore:", err);
-            }
+            } catch {}
           }
 
           if (isSuperAdmin && (userData.role !== 'admin' || !userData.isVerified || !userData.isPremium)) {
@@ -318,7 +319,6 @@ export function useAuth() {
     try {
       await signInWithRedirect(auth, googleProvider);
     } catch (err: any) {
-      console.warn("Google Redirect Auth error:", err);
       if (err.code === 'auth/unauthorized-domain') {
         const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
         setError(`UNAUTHORIZED_DOMAIN:${currentHost}`);
@@ -341,7 +341,6 @@ export function useAuth() {
         await signInWithPopup(auth, googleProvider);
         localStorage.setItem('auth_session_start_time', Date.now().toString());
       } catch (err: any) {
-        console.warn("Google Auth popup error inside iframe:", err);
         if (err.code === 'auth/popup-closed-by-user') {
           setIsLoggingIn(false);
           return;
@@ -363,7 +362,6 @@ export function useAuth() {
       await signInWithPopup(auth, googleProvider);
       localStorage.setItem('auth_session_start_time', Date.now().toString());
     } catch (popupErr: any) {
-      console.warn("Google Popup Auth failed, falling back to Redirect:", popupErr);
       if (popupErr.code === 'auth/popup-closed-by-user') {
         setIsLoggingIn(false);
         return;
@@ -384,7 +382,6 @@ export function useAuth() {
       try {
         await signInWithRedirect(auth, googleProvider);
       } catch (redirectErr: any) {
-        console.warn("Google Redirect Auth error:", redirectErr);
         if (redirectErr.code === 'auth/unauthorized-domain') {
           const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
           setError(`UNAUTHORIZED_DOMAIN:${currentHost}`);

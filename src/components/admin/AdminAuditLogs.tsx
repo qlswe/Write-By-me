@@ -167,10 +167,18 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
     document.body.removeChild(link);
   };
 
+  const escapeReportHtml = (val: unknown): string =>
+    String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
   const triggerPrintAuditLogs = () => {
     if (filteredLogs.length === 0) return;
 
-    const dateStr = new Date().toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US');
+    const dateStr = escapeReportHtml(new Date().toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US'));
 
     const rowsHtml = filteredLogs.map((log, idx) => {
       let formattedTime = '';
@@ -180,12 +188,12 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
 
       return `<tr>
         <td style="color: #6b7280;">${idx + 1}</td>
-        <td style="font-weight: bold; white-space: nowrap;">${formattedTime}</td>
-        <td><strong>${log.adminName || 'Admin'}</strong><br/><span style="color: #6b7280; font-size: 9px;">${log.adminEmail || ''}</span></td>
-        <td style="font-weight: bold; color: #7c3aed;">${log.action || '-'}</td>
-        <td><span class="badge">${log.actionType || '-'}</span></td>
-        <td>${log.targetName || log.targetId || '-'}</td>
-        <td>${log.details || '-'}</td>
+        <td style="font-weight: bold; white-space: nowrap;">${escapeReportHtml(formattedTime)}</td>
+        <td><strong>${escapeReportHtml(log.adminName || 'Admin')}</strong><br/><span style="color: #6b7280; font-size: 9px;">${escapeReportHtml(log.adminEmail || '')}</span></td>
+        <td style="font-weight: bold; color: #7c3aed;">${escapeReportHtml(log.action || '-')}</td>
+        <td><span class="badge">${escapeReportHtml(log.actionType || '-')}</span></td>
+        <td>${escapeReportHtml(log.targetName || log.targetId || '-')}</td>
+        <td>${escapeReportHtml(log.details || '-')}</td>
       </tr>`;
     }).join('');
 
@@ -195,12 +203,12 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
           <div style="font-size: 10px; font-weight: 800; color: #7c3aed; text-transform: uppercase; letter-spacing: 1px;">AHA RADIO STATION — ADMIN SECURITY AUDIT</div>
           <h1>${lang === 'ru' ? 'Журнал Аудита Действий Администрации' : 'Administrative Audit Log Report'}</h1>
           <div style="font-size: 10px; color: #4b5563; margin-top: 2px;">
-            ${lang === 'ru' ? 'Сформировано:' : 'Generated:'} ${dateStr} | ${lang === 'ru' ? 'Всего записей:' : 'Total entries:'} ${filteredLogs.length} | ${lang === 'ru' ? 'Оператор:' : 'Operator:'} ${user?.email || 'Admin'}
+            ${lang === 'ru' ? 'Сформировано:' : 'Generated:'} ${dateStr} | ${lang === 'ru' ? 'Всего записей:' : 'Total entries:'} ${filteredLogs.length} | ${lang === 'ru' ? 'Оператор:' : 'Operator:'} ${escapeReportHtml(user?.email || 'Admin')}
           </div>
         </div>
         <div style="text-align: right; font-size: 10px; font-family: monospace;">
-          <div>${lang === 'ru' ? 'Фильтр категории:' : 'Category filter:'} <strong>${categoryFilter.toUpperCase()}</strong></div>
-          <div>${lang === 'ru' ? 'Временной интервал:' : 'Time filter:'} <strong>${timeRange.toUpperCase()}</strong></div>
+          <div>${lang === 'ru' ? 'Фильтр категории:' : 'Category filter:'} <strong>${escapeReportHtml(categoryFilter.toUpperCase())}</strong></div>
+          <div>${lang === 'ru' ? 'Временной интервал:' : 'Time filter:'} <strong>${escapeReportHtml(timeRange.toUpperCase())}</strong></div>
         </div>
       </div>
 
@@ -283,7 +291,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-4">
         <RefreshCw className="animate-spin text-[#a855f7]" size={36} />
-        <p className="text-gray-400 text-sm font-medium animate-pulse">
+        <p className="text-gray-400 text-sm font-medium">
           {lang === 'ru' ? 'Загрузка журнала действий администраторов...' : 'Loading administrator audit logs...'}
         </p>
       </div>
@@ -299,7 +307,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
             <span>{lang === 'ru' ? 'Всего Записей' : 'Total Audit Logs'}</span>
             <ShieldCheck size={18} className="text-[#a855f7]" />
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-white mt-1">
+          <div className="text-2xl sm:text-3xl font-black text-white mt-1 tabular-nums">
             {stats.total}
           </div>
           <div className="text-[10px] text-gray-400 mt-1">
@@ -312,7 +320,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
             <span>{lang === 'ru' ? 'Юзер-Менеджмент' : 'User Mgmt'}</span>
             <UserX size={18} className="text-red-400" />
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-red-400 mt-1">
+          <div className="text-2xl sm:text-3xl font-black text-red-400 mt-1 tabular-nums">
             {stats.userActions}
           </div>
           <div className="text-[10px] text-gray-400 mt-1">
@@ -325,7 +333,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
             <span>{lang === 'ru' ? 'Управление Контентом' : 'Content Mgmt'}</span>
             <FileText size={18} className="text-amber-400" />
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-amber-400 mt-1">
+          <div className="text-2xl sm:text-3xl font-black text-amber-400 mt-1 tabular-nums">
             {stats.contentActions}
           </div>
           <div className="text-[10px] text-gray-400 mt-1">
@@ -338,7 +346,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
             <span>{lang === 'ru' ? 'Администраторы' : 'Active Admins'}</span>
             <Shield size={18} className="text-[#00f0ff]" />
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-[#00f0ff] mt-1">
+          <div className="text-2xl sm:text-3xl font-black text-[#00f0ff] mt-1 tabular-nums">
             {stats.uniqueAdmins}
           </div>
           <div className="text-[10px] text-gray-400 mt-1">
@@ -603,7 +611,7 @@ export const AdminAuditLogs: React.FC<AdminAuditLogsProps> = ({ lang }) => {
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="glass-island border border-white/25 rounded-3xl p-6 w-full max-w-lg shadow-[0_0_50px_rgba(0,0,0,0.8)] relative space-y-5 bg-[#160f22]/95"
+              className="glass-modal rounded-3xl p-6 w-full max-w-lg shadow-[0_0_50px_rgba(0,0,0,0.8)] relative space-y-5"
               onClick={(e) => e.stopPropagation()}
             >
               <button

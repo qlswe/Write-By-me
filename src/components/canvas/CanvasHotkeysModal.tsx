@@ -36,7 +36,7 @@ export const CanvasHotkeysModal: React.FC<CanvasHotkeysModalProps> = ({ isOpen, 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md"
           onClick={onClose}
         >
           <motion.div
@@ -44,24 +44,24 @@ export const CanvasHotkeysModal: React.FC<CanvasHotkeysModalProps> = ({ isOpen, 
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.95, y: 15 }}
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#15101e] border border-[#3d2b4f] rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative text-white"
+            className="glass-modal border border-white/15 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative text-white"
           >
             <button
               onClick={onClose}
-              className="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors"
+              className="absolute top-6 right-6 p-2 rounded-full glass-pill text-white/60 hover:text-white transition-colors cursor-pointer"
             >
-              <X size={20} />
+              <X size={18} />
             </button>
 
             <div className="flex items-center gap-3 mb-2">
-              <div className="p-2.5 bg-[#ff4d4d]/10 rounded-2xl border border-[#ff4d4d]/30 text-[#ff4d4d]">
+              <div className="p-2.5 bg-[#ff4d4d]/15 rounded-2xl border border-[#ff4d4d]/30 text-[#ff4d4d]">
                 <Keyboard size={24} />
               </div>
               <div>
                 <h3 className="text-xl font-black text-white uppercase tracking-wider">
                   {loc('Горячие клавиши', 'Keyboard Shortcuts')}
                 </h3>
-                <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">
+                <p className="text-xs text-white/55 font-bold uppercase tracking-wider">
                   {loc('Быстрое управление инструментами', 'Speed up your pixel art workflow')}
                 </p>
               </div>
@@ -71,23 +71,23 @@ export const CanvasHotkeysModal: React.FC<CanvasHotkeysModalProps> = ({ isOpen, 
               {hotkeysList.map((item, idx) => (
                 <div
                   key={idx}
-                  className="bg-[#1f172e] border border-[#3d2b4f]/50 p-2.5 rounded-xl flex items-center justify-between gap-3 hover:border-[#ff4d4d]/40 transition-colors"
+                  className="glass-panel border border-white/10 p-2.5 rounded-2xl flex items-center justify-between gap-3 hover:border-[#ff4d4d]/40 transition-colors"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-gray-200">{item.name}</p>
-                    <p className="text-[10px] text-gray-400 leading-tight">{item.desc}</p>
+                    <p className="text-xs font-bold text-white/90">{item.name}</p>
+                    <p className="text-[11px] text-white/50 leading-tight">{item.desc}</p>
                   </div>
-                  <kbd className="px-2.5 py-1 bg-[#15101e] border border-[#ff4d4d]/40 text-[#ff4d4d] font-mono text-xs font-black rounded-lg shrink-0 shadow-inner">
+                  <kbd className="px-2.5 py-1 glass-pill border border-[#ff4d4d]/40 text-[#ff4d4d] font-mono text-xs font-black rounded-xl shrink-0">
                     {item.key}
                   </kbd>
                 </div>
               ))}
             </div>
 
-            <div className="mt-6 pt-4 border-t border-[#3d2b4f]/40 flex justify-end">
+            <div className="mt-6 pt-4 border-t border-white/10 flex justify-end">
               <button
                 onClick={onClose}
-                className="px-6 py-2.5 bg-[#ff4d4d] text-[#15101e] font-black uppercase text-xs rounded-xl hover:bg-[#ff7a7a] transition-all"
+                className="px-6 py-2.5 bg-[#ff4d4d] text-white font-black uppercase text-xs rounded-2xl hover:bg-[#ff6666] transition-all cursor-pointer"
               >
                 {loc('Понятно', 'Got it')}
               </button>

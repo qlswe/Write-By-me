@@ -1,29 +1,63 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, User, Mail, Calendar, Hash, Edit2, Check, Copy, Award, Star, Zap, Shield, LogOut, MessageSquare, Camera, Upload, Download, Sparkles, Plus, Eye, Flame, Trash2, Smartphone, KeyRound, QrCode, Clock, ShieldCheck, History, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  X,
+  Mail,
+  Calendar,
+  Hash,
+  Edit2,
+  Check,
+  Copy,
+  Award,
+  Star,
+  Zap,
+  Shield,
+  LogOut,
+  Camera,
+  Upload,
+  Download,
+  Sparkles,
+  Trash2,
+  Smartphone,
+  KeyRound,
+  QrCode,
+  Clock,
+  ArrowRight,
+  ExternalLink,
+  Lock
+} from 'lucide-react';
 import { Language, translations } from '../../data/translations';
 import { useAuth } from '../../hooks/useAuth';
 import { updateProfile as updateAuthProfile } from 'firebase/auth';
-import { ChatsList } from '../chat/ChatsList';
 import { UserData } from '../../hooks/useUsers';
 import { useUserPosts } from '../../hooks/useUserPosts';
 import { useUserData } from '../../hooks/useUserData';
-import { doc, setDoc, collection, query, where, getDocs, orderBy } from 'firebase/firestore';
+import {
+  doc,
+  setDoc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  collection,
+  query,
+  where,
+  getDocs,
+  onSnapshot,
+  limit,
+  serverTimestamp
+} from 'firebase/firestore';
 import { db } from '../../firebase';
-import { encrypt, decrypt } from '../../utils/encryption';
 import CryptoJS from 'crypto-js';
 import { vercelFallback } from '../../utils/vercelFallback';
 import { MediaViewer } from './MediaViewer';
-import { useStories } from '../../hooks/useStories';
-import { CreateStoryModal } from '../feed/CreateStoryModal';
-import { StoryViewerModal } from '../feed/StoryViewerModal';
 import { ModalPortal } from './ModalPortal';
-import { useGamification } from '../../hooks/useGamification';
-import { GamificationAvatarBadge } from '../gamification/GamificationAvatarBadge';
 import { TotpSetupModal } from '../security/TotpSetupModal';
 import { TotpProfileSection } from '../security/TotpProfileSection';
 import { SecurityActivityLogSection } from '../security/SecurityActivityLogSection';
 import { fetchUserTotpConfig, TotpConfig } from '../../utils/totp';
+import { MarkdownEditorToolbar } from './MarkdownEditorToolbar';
+import { MarkdownRenderer } from './MarkdownRenderer';
+import { sanitizePlainText, sanitizeMarkdownText } from '../../utils/sanitizer';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -32,11 +66,47 @@ interface ProfileModalProps {
   viewUser?: UserData | null;
 }
 
+interface UnifiedActivityItem {
+  id: string;
+  source: 'thread' | 'user_post' | 'legacy_story';
+  title?: string;
+  text: string;
+  mediaUrl?: string;
+  createdAtMs: number;
+  createdAtRaw: any;
+  reactionsCount?: number;
+}
+
+function toTimestampMs(val: any): number {
+  if (!val) return 0;
+  if (typeof val === 'number') return val;
+  if (typeof val === 'string') {
+    const parsed = new Date(val).getTime();
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+  if (typeof val?.toMillis === 'function') return val.toMillis();
+  if (val?.seconds) return val.seconds * 1000;
+  return 0;
+}
+
 export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lang, viewUser }) => {
   const t = translations[lang];
-  const { user: currentUser, logout, isAdmin, role: currentUserRole, updateGlobalPhoto, isVerified: isOwnVerified, sendVerificationEmail, reloadUser } = useAuth();
-  const { xp: currentXp, reputation: currentRep, role: currentRole, photoURL: currentPhoto, updateProfile: updateUserData } = useUserData(lang);
-  const { points: gamificationPoints, level: gamificationLevel, unclaimedCount: gamificationUnclaimed, claimAll: claimAllGamification } = useGamification();
+  const {
+    user: currentUser,
+    logout,
+    isAdmin,
+    updateGlobalPhoto,
+    isVerified: isOwnVerified,
+    sendVerificationEmail,
+    reloadUser
+  } = useAuth();
+  const {
+    xp: currentXp,
+    reputation: currentRep,
+    role: currentRole,
+    photoURL: currentPhoto,
+    updateProfile: updateUserData
+  } = useUserData(lang);
 
   const isOwnProfile = !viewUser || viewUser.uid === currentUser?.uid;
   const user = viewUser || currentUser;
@@ -64,14 +134,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
   const [isEditingPhoto, setIsEditingPhoto] = useState(false);
   const [newPhotoURL, setNewPhotoURL] = useState(photoURL || '');
   const [isUpdating, setIsUpdating] = useState(false);
-  const [isGeneratingAi, setIsGeneratingAi] = useState(false);
-  const [showChats, setShowChats] = useState(false);
-  const [showPosts, setShowPosts] = useState(false);
-  const [activeProfileTab, setActiveProfileTab] = useState<'info' | 'posts' | 'stories' | 'security' | 'activity_logs'>('info');
+  const [activeProfileTab, setActiveProfileTab] = useState<'info' | 'activities' | 'security' | 'activity_logs'>('info');
   const [securitySubTab, setSecuritySubTab] = useState<'2fa' | 'activity_logs'>('2fa');
-  const [isCreateStoryOpen, setIsCreateStoryOpen] = useState(false);
-  const [isViewerOpen, setIsViewerOpen] = useState(false);
-  const [viewerIndex, setViewerIndex] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -79,62 +143,39 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
   const [isTotpModalOpen, setIsTotpModalOpen] = useState(false);
   const [totpConfig, setTotpConfig] = useState<TotpConfig | null>(null);
 
-  const tabsNavRef = React.useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-  const [isTabsDragging, setIsTabsDragging] = useState(false);
-  const [tabsStartX, setTabsStartX] = useState(0);
-  const [tabsScrollLeft, setTabsScrollLeft] = useState(0);
+  // Unified Activities & Posts state
+  const { posts: legacyPosts, updatePost: updateLegacyPost, deletePost: deleteLegacyPost, loading: legacyPostsLoading } = useUserPosts(user?.uid);
+  const [userThreads, setUserThreads] = useState<any[]>([]);
+  const [legacyStories, setLegacyStories] = useState<any[]>([]);
+  const [threadsLoading, setThreadsLoading] = useState(false);
 
-  const checkTabsScroll = () => {
-    if (tabsNavRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = tabsNavRef.current;
-      setCanScrollLeft(scrollLeft > 4);
-      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 4);
-    }
-  };
+  const [newPostTitle, setNewPostTitle] = useState('');
+  const [newPostText, setNewPostText] = useState('');
+  const [createViewMode, setCreateViewMode] = useState<'edit' | 'split' | 'preview'>('edit');
+  const [createHistoryPast, setCreateHistoryPast] = useState<string[]>([]);
+  const [createHistoryFuture, setCreateHistoryFuture] = useState<string[]>([]);
+  const createPostTextareaRef = React.useRef<HTMLTextAreaElement>(null);
+
+  const [isPublishingPost, setIsPublishingPost] = useState(false);
+  const [editingActivityKey, setEditingActivityKey] = useState<string | null>(null);
+  const [editingActivityTitle, setEditingActivityTitle] = useState('');
+  const [editingActivityText, setEditingActivityText] = useState('');
+  const [editActivityViewMode, setEditActivityViewMode] = useState<'edit' | 'split' | 'preview'>('edit');
+  const editActivityTextareaRef = React.useRef<HTMLTextAreaElement>(null);
+  const profileTabsRef = React.useRef<HTMLDivElement>(null);
+
+  // Backup passphrase & inline restore confirmation
+  const [backupPassphrase, setBackupPassphrase] = useState('');
+  const [pendingRestoreFile, setPendingRestoreFile] = useState<File | null>(null);
+  const [isDownloadingData, setIsDownloadingData] = useState(false);
+  const [isUploadingBackup, setIsUploadingBackup] = useState(false);
+  const [backupStatus, setBackupStatus] = useState('');
+  const backupFileInputRef = React.useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    checkTabsScroll();
-    window.addEventListener('resize', checkTabsScroll);
-    return () => window.removeEventListener('resize', checkTabsScroll);
-  }, [isOpen, activeProfileTab]);
-
-  const handleTabsWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (tabsNavRef.current && (e.deltaY !== 0 || e.deltaX !== 0)) {
-      e.preventDefault();
-      tabsNavRef.current.scrollLeft += e.deltaY !== 0 ? e.deltaY * 0.9 : e.deltaX;
-      checkTabsScroll();
-    }
-  };
-
-  const handleTabsMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!tabsNavRef.current) return;
-    setIsTabsDragging(true);
-    setTabsStartX(e.pageX - tabsNavRef.current.offsetLeft);
-    setTabsScrollLeft(tabsNavRef.current.scrollLeft);
-  };
-
-  const handleTabsMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isTabsDragging || !tabsNavRef.current) return;
-    e.preventDefault();
-    const x = e.pageX - tabsNavRef.current.offsetLeft;
-    const walk = (x - tabsStartX) * 1.5;
-    tabsNavRef.current.scrollLeft = tabsScrollLeft - walk;
-    checkTabsScroll();
-  };
-
-  const handleTabsMouseUpOrLeave = () => {
-    setIsTabsDragging(false);
-  };
-
-  const scrollTabs = (direction: 'left' | 'right') => {
-    if (tabsNavRef.current) {
-      const amount = direction === 'left' ? -180 : 180;
-      tabsNavRef.current.scrollBy({ left: amount, behavior: 'smooth' });
-      setTimeout(checkTabsScroll, 200);
-    }
-  };
+    setNewName(user?.displayName || '');
+    setNewPhotoURL(photoURL || '');
+  }, [user?.uid, user?.displayName, photoURL]);
 
   useEffect(() => {
     if (!isOpen || !user?.uid) return;
@@ -145,81 +186,127 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     return () => { mounted = false; };
   }, [isOpen, user?.uid]);
 
-  const { stories, createStory, toggleLikeStory, deleteStory, markStoryViewed } = useStories();
-  const userStories = stories.filter(s => s.authorId === user?.uid);
+  useEffect(() => {
+    const el = profileTabsRef.current;
+    if (!el || !isOpen) return;
+    const onWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth + 2) return;
+      const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (delta === 0) return;
+      e.preventDefault();
+      el.scrollLeft += delta;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [isOpen]);
 
-  const handleGenerateAiAvatar = async () => {
-    if (!user || isGeneratingAi) return;
+  // Subscribe to user's forum_threads and legacy user_stories while ProfileModal is open
+  useEffect(() => {
+    if (!isOpen || !user?.uid) {
+      setUserThreads([]);
+      setLegacyStories([]);
+      return;
+    }
 
-    setIsGeneratingAi(true);
-    try {
-      const seed = `${user.uid}_${Date.now()}`;
-      const nameStr = user.displayName || 'User';
+    setThreadsLoading(true);
+    const safetyTimer = setTimeout(() => setThreadsLoading(false), 1000);
 
-      const styles = [
-        `High quality 3D digital art avatar portrait of ${nameStr}, futuristic cyberpunk glowing lights, dark background, 8k render, profile avatar`,
-        `Stylized futuristic anime portrait of ${nameStr}, vibrant neon purple aesthetic, detailed avatar icon`,
-        `Cool 3D character portrait of ${nameStr}, dark tech background with cyan neon accents, highly detailed 3D avatar`,
-        `Futuristic digital avatar of ${nameStr}, soft lighting, epic avatar icon, 3D render`
-      ];
-      const selectedStyle = styles[Math.floor(Math.random() * styles.length)];
-      const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(selectedStyle)}?width=512&height=512&seed=${seed}&nologo=true`;
-
-      let finalPhotoData = imageUrl;
-
-      const response = await fetch(imageUrl, { mode: 'cors' }).catch(() => null);
-
-      if (response && response.ok) {
-        const blob = await response.blob();
-        const base64Data = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const img = new Image();
-            img.onload = () => {
-              const canvas = document.createElement('canvas');
-              const ctx = canvas.getContext('2d');
-              canvas.width = 256;
-              canvas.height = 256;
-              if (ctx) {
-                ctx.drawImage(img, 0, 0, 256, 256);
-                resolve(canvas.toDataURL('image/jpeg', 0.85));
-              } else {
-                resolve(reader.result as string);
-              }
-            };
-            img.onerror = () => resolve(imageUrl);
-            img.src = reader.result as string;
-          };
-          reader.onerror = () => resolve(imageUrl);
-          reader.readAsDataURL(blob);
-        });
-        finalPhotoData = base64Data;
-      } else {
-        finalPhotoData = `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(seed)}`;
+    const threadsQuery = query(
+      collection(db, 'forum_threads'),
+      where('authorId', '==', user.uid),
+      limit(30)
+    );
+    const unsubThreads = onSnapshot(
+      threadsQuery,
+      (snap) => {
+        clearTimeout(safetyTimer);
+        setUserThreads(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        setThreadsLoading(false);
+      },
+      () => {
+        clearTimeout(safetyTimer);
+        setThreadsLoading(false);
       }
+    );
 
-      if (updateGlobalPhoto) {
-        updateGlobalPhoto(finalPhotoData);
-      }
-      await updateUserData('', '', 0, '', '', finalPhotoData);
-      await setDoc(doc(db, 'public_profiles', user.uid), {
-        photoURL: finalPhotoData
-      }, { merge: true });
+    const storiesQuery = query(
+      collection(db, 'user_stories'),
+      where('authorId', '==', user.uid),
+      limit(20)
+    );
+    const unsubStories = onSnapshot(
+      storiesQuery,
+      (snap) => {
+        setLegacyStories(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      },
+      () => {}
+    );
 
-      setNewPhotoURL(finalPhotoData);
-      setIsEditingPhoto(false);
-      setToast(lang === 'ru' ? 'ИИ аватар успешно сгенерирован!' : 'AI avatar generated successfully!');
-      setTimeout(() => setToast(null), 3000);
-    } catch (err) {
-      console.error('Error generating AI avatar:', err);
-      const fallbackUrl = `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(user.displayName || user.email || 'Aha')}`;
-      if (updateGlobalPhoto) updateGlobalPhoto(fallbackUrl);
-      await updateUserData('', '', 0, '', '', fallbackUrl);
-      await setDoc(doc(db, 'public_profiles', user.uid), { photoURL: fallbackUrl }, { merge: true });
-      setToast(lang === 'ru' ? 'Сгенерирован уникальный аватар!' : 'Unique avatar generated!');
-      setTimeout(() => setToast(null), 3000);
-    } finally {
-      setIsGeneratingAi(false);
+    return () => {
+      clearTimeout(safetyTimer);
+      unsubThreads();
+      unsubStories();
+    };
+  }, [isOpen, user?.uid]);
+
+  const unifiedActivities = useMemo<UnifiedActivityItem[]>(() => {
+    const list: UnifiedActivityItem[] = [];
+
+    for (const th of userThreads) {
+      const reactionsCount = th.reactions
+        ? Object.values(th.reactions).reduce((acc: number, arr: any) => acc + (Array.isArray(arr) ? arr.length : 0), 0)
+        : (th.upvotes?.length || 0);
+      list.push({
+        id: th.id,
+        source: 'thread',
+        title: th.title || '',
+        text: th.content || th.title || '',
+        mediaUrl: th.imageUrl,
+        createdAtMs: toTimestampMs(th.createdAt) || Date.now(),
+        createdAtRaw: th.createdAt,
+        reactionsCount
+      });
+    }
+
+    for (const p of legacyPosts) {
+      list.push({
+        id: p.id,
+        source: 'user_post',
+        text: (p.text || '').replace('[CANVAS_SNAPSHOT]', ''),
+        mediaUrl: p.pixelsSnapshot,
+        createdAtMs: toTimestampMs(p.createdAt),
+        createdAtRaw: p.createdAt
+      });
+    }
+
+    for (const st of legacyStories) {
+      list.push({
+        id: st.id,
+        source: 'legacy_story',
+        text: st.text || (lang === 'ru' ? 'Архивная публикация' : 'Archived activity'),
+        mediaUrl: st.mediaUrl,
+        createdAtMs: toTimestampMs(st.createdAt),
+        createdAtRaw: st.createdAt,
+        reactionsCount: st.likes?.length || 0
+      });
+    }
+
+    list.sort((a, b) => b.createdAtMs - a.createdAtMs);
+    return list;
+  }, [userThreads, legacyPosts, legacyStories, lang]);
+
+  const showToast = (msg: string, duration = 3500) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), duration);
+  };
+
+  const navigateToActivitiesSection = (postId?: string) => {
+    onClose();
+    window.dispatchEvent(new CustomEvent('aha_navigate_section', { detail: { section: 'forum' } }));
+    if (postId) {
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('aha_open_post', { detail: { postId } }));
+      }, 150);
     }
   };
 
@@ -235,22 +322,40 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
         const fileContent = event.target?.result as string;
         const backupData = JSON.parse(fileContent);
 
-        if (backupData.type !== "AHA_SECURE_BACKUP" || !backupData.payload) {
+        if (backupData.type !== 'AHA_SECURE_BACKUP' || !backupData.payload) {
           throw new Error(lang === 'ru' ? 'Неверный формат резервной копии или файл поврежден.' : 'Invalid backup format or file is corrupted.');
         }
 
-        setBackupStatus(lang === 'ru' ? 'Расшифровка резервной копии...' : 'Decrypting backup database...');
+        setBackupStatus(lang === 'ru' ? 'Расшифровка резервной копии...' : 'Decrypting backup archive...');
 
         let decryptedJson = '';
-        try {
-          const bytes = CryptoJS.AES.decrypt(backupData.payload, "AHA_SECURE_BACKUP_KEY_2026_V2");
+        if (backupData.version === '3.0' && backupData.salt) {
+          if (!backupPassphrase.trim()) {
+            throw new Error(lang === 'ru' ? 'Введите кодовую фразу, использованную при создании копии.' : 'Enter the backup passphrase used when creating this archive.');
+          }
+          const derivedKey = CryptoJS.PBKDF2(backupPassphrase.trim(), CryptoJS.enc.Hex.parse(backupData.salt), {
+            keySize: 256 / 32,
+            iterations: 10000
+          }).toString();
+          const bytes = CryptoJS.AES.decrypt(backupData.payload, derivedKey);
           decryptedJson = bytes.toString(CryptoJS.enc.Utf8);
-        } catch (e) {
-          console.error("Backup decryption error:", e);
+        } else {
+          // Legacy v2 backup read-only compatibility
+          const legacyKey = backupPassphrase.trim() || 'AHA_SECURE_BACKUP_KEY_2026_V2';
+          try {
+            const bytes = CryptoJS.AES.decrypt(backupData.payload, legacyKey);
+            decryptedJson = bytes.toString(CryptoJS.enc.Utf8);
+          } catch {
+            decryptedJson = '';
+          }
+          if (!decryptedJson && backupPassphrase.trim()) {
+            const bytesFallback = CryptoJS.AES.decrypt(backupData.payload, 'AHA_SECURE_BACKUP_KEY_2026_V2');
+            decryptedJson = bytesFallback.toString(CryptoJS.enc.Utf8);
+          }
         }
 
         if (!decryptedJson) {
-          throw new Error(lang === 'ru' ? 'Ошибка расшифровки. Возможно, ключ или файл не поддерживаются.' : 'Decryption failed. Unsupported or modified backup file.');
+          throw new Error(lang === 'ru' ? 'Ошибка расшифровки. Проверьте кодовую фразу или файл.' : 'Decryption failed. Check passphrase or backup file.');
         }
 
         const data = JSON.parse(decryptedJson);
@@ -272,17 +377,27 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
           return obj;
         };
 
-        setBackupStatus(lang === 'ru' ? 'Восстановление профиля...' : 'Restoring profile elements...');
+        setBackupStatus(lang === 'ru' ? 'Восстановление публикаций и активностей...' : 'Restoring activities and posts...');
 
-        let postsRestored = 0;
+        let threadsRestored = 0;
         let theoriesRestored = 0;
-        let forumThreadsRestored = 0;
         let commentsRestored = 0;
-        let chatsRestored = 0;
-        let messagesRestored = 0;
+
+        // Migrate legacy userPosts into forum_threads if needed or restore both safely
+        if (data.forumThreads && Array.isArray(data.forumThreads)) {
+          for (const thread of data.forumThreads) {
+            const threadId = thread.id;
+            if (threadId) {
+              const threadData = { ...thread };
+              delete threadData.id;
+              threadData.authorId = user.uid;
+              await setDoc(doc(db, 'forum_threads', threadId), cleanUndefined(threadData), { merge: true });
+              threadsRestored++;
+            }
+          }
+        }
 
         if (data.userPosts && Array.isArray(data.userPosts)) {
-          setBackupStatus(lang === 'ru' ? 'Восстановление публикаций...' : 'Restoring user posts...');
           for (const post of data.userPosts) {
             const postId = post.id;
             if (postId) {
@@ -290,13 +405,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
               delete postData.id;
               postData.uid = user.uid;
               await setDoc(doc(db, 'user_posts', postId), cleanUndefined(postData), { merge: true });
-              postsRestored++;
+              threadsRestored++;
             }
           }
         }
 
         if (data.theories && Array.isArray(data.theories)) {
-          setBackupStatus(lang === 'ru' ? 'Восстановление теорий...' : 'Restoring theories...');
           for (const theory of data.theories) {
             const theoryId = theory.id;
             if (theoryId) {
@@ -309,101 +423,31 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
           }
         }
 
-        if (data.forumThreads && Array.isArray(data.forumThreads)) {
-          setBackupStatus(lang === 'ru' ? 'Восстановление тем форума...' : 'Restoring forum threads...');
-          for (const thread of data.forumThreads) {
-            const threadId = thread.id;
-            if (threadId) {
-              const threadData = { ...thread };
-              delete threadData.id;
-              threadData.authorId = user.uid;
-              await setDoc(doc(db, 'forum_threads', threadId), cleanUndefined(threadData), { merge: true });
-              forumThreadsRestored++;
-            }
+        const allComments = [...(data.comments || [])];
+        for (const comment of allComments) {
+          const commentId = comment.id;
+          if (commentId) {
+            const commentData = { ...comment };
+            delete commentData.id;
+            if (commentData.authorUid) commentData.authorUid = user.uid;
+            await setDoc(doc(db, 'comments', commentId), cleanUndefined(commentData), { merge: true });
+            commentsRestored++;
           }
         }
 
-        const allComments = [
-          ...(data.forumComments || []),
-          ...(data.comments || [])
-        ];
-        if (allComments.length > 0) {
-          setBackupStatus(lang === 'ru' ? 'Восстановление комментариев...' : 'Restoring comments...');
-          for (const comment of allComments) {
-            const commentId = comment.id;
-            if (commentId) {
-              const commentData = { ...comment };
-              delete commentData.id;
-              if (commentData.authorId) commentData.authorId = user.uid;
-              if (commentData.authorUid) commentData.authorUid = user.uid;
-
-              const colName = comment.authorId ? 'forum_comments' : 'comments';
-              await setDoc(doc(db, colName, commentId), cleanUndefined(commentData), { merge: true });
-              commentsRestored++;
-            }
-          }
-        }
-
-        if (data.chats && Array.isArray(data.chats)) {
-          setBackupStatus(lang === 'ru' ? 'Восстановление чатов...' : 'Restoring chat rooms...');
-          for (const chat of data.chats) {
-            const chatId = chat.chatId;
-            if (chatId) {
-              const chatRef = doc(db, 'chats', chatId);
-
-              const lastMsgEncrypted = chat.lastMessage ? encrypt(chat.lastMessage, chatId) : '';
-
-              const chatData = {
-                participants: chat.participants || [user.uid],
-                lastMessage: lastMsgEncrypted,
-                lastMessageAt: chat.lastMessageAt ? new Date(chat.lastMessageAt) : new Date()
-              };
-
-              await setDoc(chatRef, cleanUndefined(chatData), { merge: true });
-              chatsRestored++;
-
-              if (chat.messages && Array.isArray(chat.messages)) {
-                for (const msg of chat.messages) {
-                  const messageId = msg.id;
-                  if (messageId) {
-                    const msgRef = doc(db, 'chats', chatId, 'messages', messageId);
-
-                    const encryptedText = msg.text ? encrypt(msg.text, chatId) : '';
-
-                    const msgData: any = {
-                      senderId: msg.senderId,
-                      text: encryptedText,
-                      type: msg.type || 'text',
-                      createdAt: msg.createdAt ? new Date(msg.createdAt) : new Date(),
-                      isEdited: msg.isEdited || false,
-                      isDeleted: msg.isDeleted || false,
-                      reactions: msg.reactions || {}
-                    };
-
-                    if (msg.images && Array.isArray(msg.images)) {
-                      msgData.images = msg.images.map((img: string) => encrypt(img, chatId)).filter((img: any) => img !== undefined && img !== null);
-                    }
-
-                    await setDoc(msgRef, cleanUndefined(msgData), { merge: true });
-                    messagesRestored++;
-                  }
-                }
-              }
-            }
-          }
-        }
-
-        setToast(lang === 'ru'
-          ? `Успешно импортировано! Восстановлено: ${chatsRestored} чатов, ${messagesRestored} сообщений, ${postsRestored} постов.`
-          : `Import completed! Restored: ${chatsRestored} chats, ${messagesRestored} messages, ${postsRestored} posts.`);
-        setTimeout(() => setToast(null), 5000);
+        showToast(
+          lang === 'ru'
+            ? `Восстановлено: ${threadsRestored} публикаций, ${theoriesRestored} теорий${commentsRestored > 0 ? `, ${commentsRestored} коммент.` : ''}`
+            : `Restored: ${threadsRestored} posts, ${theoriesRestored} theories${commentsRestored > 0 ? `, ${commentsRestored} comments` : ''}`,
+          5000
+        );
       } catch (err: any) {
-        console.error("Backup restoration error:", err);
-        setToast(lang === 'ru' ? `Ошибка восстановления: ${err.message}` : `Restoration failed: ${err.message}`);
-        setTimeout(() => setToast(null), 5000);
+        console.error('Backup restoration error:', err);
+        showToast(lang === 'ru' ? `Ошибка восстановления: ${err.message}` : `Restoration failed: ${err.message}`, 5000);
       } finally {
         setIsUploadingBackup(false);
         setBackupStatus('');
+        setPendingRestoreFile(null);
         if (backupFileInputRef.current) {
           backupFileInputRef.current.value = '';
         }
@@ -416,7 +460,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
-      alert(lang === 'ru' ? 'Файл слишком большой. Максимальный размер 10MB' : 'File is too large. Max size is 10MB');
+      showToast(lang === 'ru' ? 'Файл слишком большой. Максимальный размер 10MB' : 'File is too large. Max size is 10MB');
       return;
     }
 
@@ -440,10 +484,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
           const compressedBase64 = canvas.toDataURL('image/jpeg', 0.8);
           try {
             if (currentUser) {
-              // Firebase Auth's photoURL has a limit of 2048 characters.
-              // To avoid "auth/invalid-profile-attribute" errors, we do NOT set base64 on it.
-              // Instead, we use the local in-memory proxy helper to reflect it instantly,
-              // and save the full resolution base64 image securely in Firestore.
               if (updateGlobalPhoto) {
                 updateGlobalPhoto(compressedBase64);
               }
@@ -454,13 +494,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
 
               setNewPhotoURL(compressedBase64);
               setIsEditingPhoto(false);
-              setToast(t.profilePhotoUpdated);
-              setTimeout(() => setToast(null), 3000);
+              showToast(t.profilePhotoUpdated);
             }
           } catch (error) {
             console.error('Error saving uploaded photo:', error);
-            setToast(t.profilePhotoError);
-            setTimeout(() => setToast(null), 3000);
+            showToast(t.profilePhotoError);
           } finally {
             setIsUpdating(false);
           }
@@ -476,16 +514,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     if (!file) return;
 
     if (file.name.endsWith('.json') || file.type === 'application/json' || file.type === 'text/plain') {
-      const confirmRestore = window.confirm(lang === 'ru'
-        ? 'Обнаружен файл резервной копии. Вы хотите восстановить данные из этого архива?'
-        : 'Backup file detected. Do you want to restore your data from this archive?');
-      if (confirmRestore) {
-        await performRestoreBackup(file);
-      }
+      setPendingRestoreFile(file);
     } else if (file.type.startsWith('image/')) {
       await processFile(file);
     } else {
-      alert(lang === 'ru' ? 'Пожалуйста, загрузите корректный файл изображения или архив резервной копии (.json)' : 'Please upload a valid image file or a backup archive file (.json)');
+      showToast(lang === 'ru' ? 'Загрузите изображение или файл архива (.json)' : 'Please upload an image or a backup archive (.json)');
     }
   };
 
@@ -506,28 +539,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     if (!file) return;
 
     if (file.name.endsWith('.json') || file.type === 'application/json' || file.type === 'text/plain') {
-      const confirmRestore = window.confirm(lang === 'ru'
-        ? 'Обнаружен файл резервной копии. Вы хотите восстановить данные из этого архива?'
-        : 'Backup file detected. Do you want to restore your data from this archive?');
-      if (confirmRestore) {
-        await performRestoreBackup(file);
-      }
+      setPendingRestoreFile(file);
     } else if (file.type.startsWith('image/')) {
       await processFile(file);
     } else {
-      alert(lang === 'ru' ? 'Пожалуйста, загрузите корректный файл изображения или архив резервной копии (.json)' : 'Please upload a valid image file or a backup archive file (.json)');
+      showToast(lang === 'ru' ? 'Загрузите изображение или файл архива (.json)' : 'Please upload an image or a backup archive (.json)');
     }
   };
 
-  const { posts, createPost, updatePost, deletePost, loading: postsLoading } = useUserPosts(user?.uid);
-  const [newPostText, setNewPostText] = useState('');
-  const [editingPostId, setEditingPostId] = useState<string | null>(null);
-  const [isDownloadingData, setIsDownloadingData] = useState(false);
-  const [isUploadingBackup, setIsUploadingBackup] = useState(false);
-  const [backupStatus, setBackupStatus] = useState('');
-  const backupFileInputRef = React.useRef<HTMLInputElement>(null);
-
-  // Level calculation: 1000 XP per level
   const level = Math.floor(xp / 1000) + 1;
   const xpInLevel = xp % 1000;
   const xpNeeded = 1000;
@@ -542,14 +561,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     }
 
     if (trimmedName.length > 20) {
-      setToast((t as any).nicknameLengthLimit || 'Максимальная длина никнейма — 20 символов');
-      setTimeout(() => setToast(null), 3000);
+      showToast((t as any).nicknameLengthLimit || 'Максимальная длина никнейма — 20 символов');
       return;
     }
 
     if (trimmedName.length < 2) {
-      setToast(lang === 'ru' ? 'Минимальная длина никнейма — 2 символа' : 'Nickname must be at least 2 characters');
-      setTimeout(() => setToast(null), 3000);
+      showToast(lang === 'ru' ? 'Минимальная длина никнейма — 2 символа' : 'Nickname must be at least 2 characters');
       return;
     }
 
@@ -557,19 +574,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     try {
       if (currentUser) {
         await updateAuthProfile(currentUser, { displayName: trimmedName });
-        // Also update public profile
         await setDoc(doc(db, 'public_profiles', currentUser.uid), {
           displayName: trimmedName
         }, { merge: true });
 
         setIsEditingName(false);
-        setToast(t.profileNameUpdated);
-        setTimeout(() => setToast(null), 3000);
+        showToast(t.profileNameUpdated);
       }
     } catch (error) {
       console.error('Error updating profile:', error);
-      setToast(t.profileNameError);
-      setTimeout(() => setToast(null), 3000);
+      showToast(t.profileNameError);
     } finally {
       setIsUpdating(false);
     }
@@ -584,53 +598,138 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     setIsUpdating(true);
     try {
       if (currentUser) {
-        // Firebase Auth's photoURL is limited to 2048 characters.
-        // If the custom URL is a standard URL (<= 2000 chars), we sync it with Auth profile too.
         if (newPhotoURL.trim().length <= 2000) {
           await updateAuthProfile(currentUser, { photoURL: newPhotoURL.trim() });
         }
-
         if (updateGlobalPhoto) {
           updateGlobalPhoto(newPhotoURL.trim());
         }
-
-        // Update via useUserData hook
         await updateUserData('', '', 0, '', '', newPhotoURL.trim());
-
-        // Also update public profile
         await setDoc(doc(db, 'public_profiles', currentUser.uid), {
           photoURL: newPhotoURL.trim()
         }, { merge: true });
 
         setIsEditingPhoto(false);
-        setToast(t.profilePhotoUpdated);
-        setTimeout(() => setToast(null), 3000);
+        showToast(t.profilePhotoUpdated);
       }
     } catch (error) {
       console.error('Error updating photo:', error);
-      setToast(t.profilePhotoError);
-      setTimeout(() => setToast(null), 3000);
+      showToast(t.profilePhotoError);
     } finally {
       setIsUpdating(false);
     }
   };
 
-  const handleCreatePost = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newPostText.trim()) return;
-    await createPost(newPostText);
-    setNewPostText('');
+  const handleNewPostTextChange = (nextText: string) => {
+    setNewPostText((prev) => {
+      if (prev === nextText) return prev;
+      setCreateHistoryPast((past) => [...past, prev].slice(-30));
+      setCreateHistoryFuture([]);
+      return nextText;
+    });
   };
 
-  const handleUpdatePost = async (postId: string, text: string) => {
-    await updatePost(postId, text);
-    setEditingPostId(null);
+  const handleCreatePostUndo = () => {
+    setCreateHistoryPast((past) => {
+      if (past.length === 0) return past;
+      const previous = past[past.length - 1];
+      setNewPostText((current) => {
+        setCreateHistoryFuture((future) => [current, ...future]);
+        return previous;
+      });
+      return past.slice(0, -1);
+    });
+  };
+
+  const handleCreatePostRedo = () => {
+    setCreateHistoryFuture((future) => {
+      if (future.length === 0) return future;
+      const next = future[0];
+      setNewPostText((current) => {
+        setCreateHistoryPast((past) => [...past, current].slice(-30));
+        return next;
+      });
+      return future.slice(1);
+    });
+  };
+
+  const handleCreateActivityPost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentUser || !newPostText.trim() || isPublishingPost) return;
+
+    setIsPublishingPost(true);
+    try {
+      const content = sanitizeMarkdownText(newPostText, 8000);
+      const title = sanitizePlainText(newPostTitle.trim() || content.slice(0, 60), 120);
+
+      await addDoc(collection(db, 'forum_threads'), {
+        title,
+        content,
+        authorId: currentUser.uid,
+        authorName: currentUser.displayName || 'Путник Радости',
+        authorPhoto: photoURL || currentUser.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.displayName || 'User')}&background=18181b&color=fff`,
+        createdAt: serverTimestamp(),
+        reactions: {},
+        category: 'general',
+        isProtected: false
+      });
+
+      setNewPostTitle('');
+      setNewPostText('');
+      setCreateHistoryPast([]);
+      setCreateHistoryFuture([]);
+      setCreateViewMode('edit');
+      showToast(lang === 'ru' ? 'Опубликовано в «Активности и посты»!' : 'Published to Activities & Posts!');
+    } catch (err) {
+      console.error('Error creating activity post:', err);
+      showToast(lang === 'ru' ? 'Ошибка публикации' : 'Publish failed');
+    } finally {
+      setIsPublishingPost(false);
+    }
+  };
+
+  const handleSaveActivityEdit = async (item: UnifiedActivityItem) => {
+    const trimmed = sanitizeMarkdownText(editingActivityText, 8000);
+    if (!trimmed) return;
+    try {
+      if (item.source === 'thread') {
+        const cleanTitle = sanitizePlainText(editingActivityTitle.trim() || trimmed.slice(0, 60), 120);
+        await updateDoc(doc(db, 'forum_threads', item.id), {
+          title: cleanTitle,
+          content: trimmed,
+          isEdited: true
+        });
+      } else if (item.source === 'user_post') {
+        await updateLegacyPost(item.id, trimmed);
+      }
+      setEditingActivityKey(null);
+      setEditingActivityTitle('');
+      setEditingActivityText('');
+      setEditActivityViewMode('edit');
+      showToast(lang === 'ru' ? 'Обновлено!' : 'Updated!');
+    } catch (err) {
+      console.error('Error updating activity item:', err);
+    }
+  };
+
+  const handleDeleteActivity = async (item: UnifiedActivityItem) => {
+    try {
+      if (item.source === 'thread') {
+        await deleteDoc(doc(db, 'forum_threads', item.id));
+      } else if (item.source === 'user_post') {
+        await deleteLegacyPost(item.id);
+      } else if (item.source === 'legacy_story') {
+        await deleteDoc(doc(db, 'user_stories', item.id));
+      }
+      showToast(lang === 'ru' ? 'Удалено' : 'Deleted');
+    } catch (err) {
+      console.error('Error deleting activity item:', err);
+    }
   };
 
   const handleCopyId = () => {
     navigator.clipboard.writeText(user.uid);
-    setToast(t.profileIdCopied);
-    setTimeout(() => setToast(null), 3000);
+    showToast(t.profileIdCopied);
   };
 
   const getFallbackDate = (uid: string) => {
@@ -638,7 +737,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
     for (let i = 0; i < uid.length; i++) {
       hash = uid.charCodeAt(i) + ((hash << 5) - hash);
     }
-    // Map to a range of registration dates between May 1, 2026 and July 1, 2026
     const start = new Date('2026-05-01').getTime();
     const end = new Date('2026-07-01').getTime();
     const range = end - start;
@@ -675,6 +773,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
 
   const handleDownloadData = async () => {
     if (!user) return;
+    const pass = backupPassphrase.trim();
+    if (pass.length < 4) {
+      showToast(lang === 'ru' ? 'Введите кодовую фразу (минимум 4 символа) для шифрования копии' : 'Enter a passphrase (min 4 chars) to encrypt backup');
+      return;
+    }
+
     setIsDownloadingData(true);
     try {
       const dataArchive: Record<string, any> = {
@@ -684,20 +788,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
           displayName: user.displayName,
           email: user.email,
           photoURL: photoURL || user.photoURL || '',
-          xp: xp,
-          reputation: reputation,
+          xp,
+          reputation,
           role: userRole,
           createdAt: creationDate
         },
         theories: [],
         userPosts: [],
         forumThreads: [],
-        forumComments: [],
-        comments: [],
-        chats: []
+        comments: []
       };
 
-      // 1. Fetch user profile posts
       try {
         if (vercelFallback.isAvailable()) {
           const fallbackData = await vercelFallback.lrange(`user_posts:${user.uid}`, 0, 100);
@@ -707,137 +808,60 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
         } else {
           const postsQuery = query(collection(db, 'user_posts'), where('uid', '==', user.uid));
           const postsSnap = await getDocs(postsQuery);
-          dataArchive.userPosts = postsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          dataArchive.userPosts = postsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
         }
       } catch (err) {
-        console.error("Error exporting user posts:", err);
+        console.error('Error exporting user posts:', err);
       }
 
-      // 2. Fetch theories
       try {
         if (vercelFallback.isAvailable()) {
           const fallbackData = await vercelFallback.lrange('theories', 0, 200);
           if (fallbackData && fallbackData.length > 0) {
             const parsed = fallbackData.map((str: any) => typeof str === 'string' ? JSON.parse(str) : str);
-            dataArchive.theories = parsed.filter((t: any) => t.authorUid === user.uid);
+            dataArchive.theories = parsed.filter((item: any) => item.authorUid === user.uid);
           }
         } else {
           const theoriesQuery = query(collection(db, 'theories'), where('authorUid', '==', user.uid));
           const theoriesSnap = await getDocs(theoriesQuery);
-          dataArchive.theories = theoriesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          dataArchive.theories = theoriesSnap.docs.map(d => ({ id: d.id, ...d.data() }));
         }
       } catch (err) {
-        console.error("Error exporting theories:", err);
+        console.error('Error exporting theories:', err);
       }
 
-      // 3. Fetch forum threads
       try {
-        if (vercelFallback.isAvailable()) {
-          const fallbackData = await vercelFallback.lrange('forum_threads', 0, 200);
-          if (fallbackData && fallbackData.length > 0) {
-            const parsed = fallbackData.map((str: any) => typeof str === 'string' ? JSON.parse(str) : str);
-            dataArchive.forumThreads = parsed.filter((t: any) => t.authorId === user.uid);
-          }
-        } else {
-          const forumThreadsQuery = query(collection(db, 'forum_threads'), where('authorId', '==', user.uid));
-          const forumThreadsSnap = await getDocs(forumThreadsQuery);
-          dataArchive.forumThreads = forumThreadsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        }
+        const forumThreadsQuery = query(collection(db, 'forum_threads'), where('authorId', '==', user.uid));
+        const forumThreadsSnap = await getDocs(forumThreadsQuery);
+        dataArchive.forumThreads = forumThreadsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       } catch (err) {
-        console.error("Error exporting forum threads:", err);
+        console.error('Error exporting forum threads:', err);
       }
 
-      // 4. Fetch forum comments
-      try {
-        const forumCommentsQuery = query(collection(db, 'forum_comments'), where('authorId', '==', user.uid));
-        const forumCommentsSnap = await getDocs(forumCommentsQuery);
-        dataArchive.forumComments = forumCommentsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      } catch (err) {
-        console.error("Error exporting forum comments:", err);
-      }
-
-      // 5. Fetch blog comments
       try {
         const commentsQuery = query(collection(db, 'comments'), where('authorUid', '==', user.uid));
         const commentsSnap = await getDocs(commentsQuery);
-        dataArchive.comments = commentsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        dataArchive.comments = commentsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       } catch (err) {
-        console.error("Error exporting blog comments:", err);
+        console.error('Error exporting blog comments:', err);
       }
 
-      // 6. Fetch chats and decrypt messages
-      try {
-        const chatsQuery = query(collection(db, 'chats'), where('participants', 'array-contains', user.uid));
-        const chatsSnap = await getDocs(chatsQuery);
-
-        const chatsList = [];
-        for (const chatDoc of chatsSnap.docs) {
-          const chatData = chatDoc.data();
-          const chatId = chatDoc.id;
-
-          // Fetch messages for this chat
-          const messagesQuery = query(collection(db, 'chats', chatId, 'messages'), orderBy('createdAt', 'asc'));
-          const messagesSnap = await getDocs(messagesQuery);
-
-          const decryptedMessages = messagesSnap.docs.map(msgDoc => {
-            const msgData = msgDoc.data();
-            let decryptedText = '';
-            try {
-              decryptedText = decrypt(msgData.text || '', chatId);
-            } catch (e) {
-              decryptedText = msgData.text || '';
-            }
-
-            let decryptedImages = undefined;
-            if (msgData.images) {
-              try {
-                decryptedImages = msgData.images.map((img: string) => decrypt(img, chatId));
-              } catch (e) {
-                decryptedImages = msgData.images;
-              }
-            }
-
-            return {
-              id: msgDoc.id,
-              senderId: msgData.senderId,
-              text: decryptedText,
-              type: msgData.type || 'text',
-              images: decryptedImages,
-              createdAt: msgData.createdAt?.toDate ? msgData.createdAt.toDate().toISOString() : msgData.createdAt,
-              isEdited: msgData.isEdited || false,
-              isDeleted: msgData.isDeleted || false,
-              reactions: msgData.reactions || {}
-            };
-          });
-
-          chatsList.push({
-            chatId: chatId,
-            participants: chatData.participants,
-            messages: decryptedMessages,
-            lastMessage: chatData.lastMessage ? decrypt(chatData.lastMessage, chatId) : '',
-            lastMessageAt: chatData.lastMessageAt?.toDate ? chatData.lastMessageAt.toDate().toISOString() : chatData.lastMessageAt
-          });
-        }
-        dataArchive.chats = chatsList;
-      } catch (err) {
-        console.error("Error exporting chats:", err);
-      }
-
-      // Convert entire archive to a JSON string
       const rawJson = JSON.stringify(dataArchive);
+      const salt = CryptoJS.lib.WordArray.random(16);
+      const derivedKey = CryptoJS.PBKDF2(pass, salt, {
+        keySize: 256 / 32,
+        iterations: 10000
+      }).toString();
+      const encryptedPayload = CryptoJS.AES.encrypt(rawJson, derivedKey).toString();
 
-      // Encrypt the JSON string using AES with a secure backup key
-      const encryptedPayload = CryptoJS.AES.encrypt(rawJson, "AHA_SECURE_BACKUP_KEY_2026_V2").toString();
-
-      // Wrap it in a secure backup container
       const backupContainer = {
-        type: "AHA_SECURE_BACKUP",
-        version: "2.0",
+        type: 'AHA_SECURE_BACKUP',
+        version: '3.0',
+        salt: salt.toString(CryptoJS.enc.Hex),
         checksum: CryptoJS.SHA256(encryptedPayload).toString().substring(0, 16),
         payload: encryptedPayload
       };
 
-      // Trigger the JSON file download
       const jsonString = `data:application/json;charset=utf-8,${encodeURIComponent(
         JSON.stringify(backupContainer, null, 2)
       )}`;
@@ -851,12 +875,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
       downloadAnchor.click();
       downloadAnchor.remove();
 
-      setToast(lang === 'ru' ? 'Зашифрованная копия создана!' : 'Encrypted backup created!');
-      setTimeout(() => setToast(null), 3000);
+      showToast(lang === 'ru' ? 'Зашифрованная копия создана!' : 'Encrypted backup created!');
     } catch (error) {
-      console.error("Error gathering user data:", error);
-      setToast(lang === 'ru' ? 'Ошибка создания копии!' : 'Error creating backup!');
-      setTimeout(() => setToast(null), 3000);
+      console.error('Error gathering user data:', error);
+      showToast(lang === 'ru' ? 'Ошибка создания копии!' : 'Error creating backup!');
     } finally {
       setIsDownloadingData(false);
     }
@@ -865,7 +887,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
   const handleUploadBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
-    await performRestoreBackup(file);
+    setPendingRestoreFile(file);
   };
 
   return (
@@ -873,25 +895,24 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
       <AnimatePresence>
         <div className="fixed inset-0 z-[99999] flex items-center justify-center px-4 bg-black/75 backdrop-blur-md">
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            initial={{ opacity: 0, scale: 0.96, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            exit={{ opacity: 0, scale: 0.96, y: 16 }}
             className={`glass-modal border border-white/15 rounded-[2rem] sm:rounded-[2.5rem] shadow-[0_0_60px_rgba(0,0,0,0.75)] w-full transition-all duration-300 overflow-hidden relative max-h-[92vh] flex flex-col ${
               activeProfileTab === 'security' || activeProfileTab === 'activity_logs'
                 ? 'max-w-2xl'
                 : 'max-w-lg'
             }`}
           >
-            {/* Header Section (Non-scrolling) */}
+            {/* Header Cover */}
             <div className="relative shrink-0">
-              {/* Header Cover */}
-              <div className="h-32 bg-gradient-to-br from-[#1b1429] via-[#2a1d3d] to-[#452e59] relative overflow-hidden">
-                <div className="absolute inset-0 opacity-40">
+              <div className="h-28 bg-gradient-to-br from-zinc-900/90 via-neutral-800/70 to-zinc-950/95 relative overflow-hidden border-b border-white/10">
+                <div className="absolute inset-0 opacity-35">
                   <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-72 h-72 bg-[radial-gradient(circle_at_50%_50%,#ff4d4d,transparent_70%)] blur-2xl pointer-events-none" />
                 </div>
                 <button
                   onClick={onClose}
-                  className="absolute top-5 right-5 p-2 bg-black/40 hover:bg-black/60 rounded-xl text-white/80 hover:text-white transition-all z-20 border border-white/10 hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-md"
+                  className="absolute top-5 right-5 p-2 bg-black/40 hover:bg-black/60 rounded-xl text-white/80 hover:text-white transition-all z-20 border border-white/15 hover:scale-105 active:scale-95 cursor-pointer"
                 >
                   <X size={18} />
                 </button>
@@ -900,144 +921,43 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
 
             {/* Scrollable Content */}
             <div className="px-6 sm:px-8 pt-4 pb-8 flex-1 overflow-y-auto custom-scrollbar">
-              {/* Avatar with dynamic Story Frame */}
+              {/* Avatar */}
               <div className="flex flex-col items-center justify-center mb-6 -mt-16 gap-3">
                 <div className="relative group">
-                  {/* Story Frame if user has active stories */}
-                  {userStories.length > 0 ? (
-                    <div
-                      onClick={() => {
-                        setViewerIndex(0);
-                        setIsViewerOpen(true);
-                      }}
-                      className="p-1 rounded-full bg-gradient-to-tr from-amber-400 via-[#ff4d4d] to-fuchsia-500 shadow-[0_0_35px_rgba(255,77,77,0.4)] cursor-pointer transition-transform hover:scale-105"
-                      title={lang === 'ru' ? 'Смотреть историю профиля' : 'View profile story'}
-                    >
-                      <img
-                        src={photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`}
-                        alt="Avatar"
-                        className="w-32 h-32 sm:w-36 sm:h-36 shrink-0 aspect-square rounded-full border-4 border-[#120d1c] bg-[#251c35] object-cover shadow-2xl"
-                      />
-                    </div>
-                  ) : (
-                    <div className="relative">
-                      <img
-                        src={photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=1c1528&color=fff`}
-                        alt="Avatar"
-                        className="w-32 h-32 sm:w-36 sm:h-36 shrink-0 aspect-square rounded-full border-4 border-white/20 bg-[#251c35] object-cover shadow-[0_10px_30px_rgba(0,0,0,0.6)] ring-4 ring-black/40 transition-transform group-hover:scale-105"
-                      />
-                    </div>
-                  )}
-
-                  {/* Gamification Notification Badge on Avatar */}
-                  {isOwnProfile && (
-                    <GamificationAvatarBadge
-                      lang={lang}
-                      size="lg"
-                      position="top-right"
-                      onOpenChallenges={() => {
-                        onClose();
-                        window.dispatchEvent(new CustomEvent('aha_navigate_section', { detail: { section: 'warp' } }));
-                      }}
-                    />
-                  )}
+                  <img
+                    src={photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'User')}&background=18181b&color=fff`}
+                    alt="Avatar"
+                    className="w-32 h-32 sm:w-36 sm:h-36 shrink-0 aspect-square rounded-full border-4 border-white/20 bg-zinc-900 object-cover shadow-[0_10px_30px_rgba(0,0,0,0.6)] ring-4 ring-black/40 transition-transform group-hover:scale-105"
+                  />
 
                   {isOwnProfile && (
                     <button
                       onClick={() => setIsEditingPhoto(true)}
-                      className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-full text-white backdrop-blur-xs cursor-pointer"
+                      className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-full text-white cursor-pointer"
                       title={lang === 'ru' ? 'Изменить фото профиля' : 'Change avatar'}
                     >
                       <Camera size={32} />
                     </button>
                   )}
 
-                  {/* Story indicator pill or Award badge */}
-                  {userStories.length > 0 ? (
-                    <button
-                      onClick={() => {
-                        setViewerIndex(0);
-                        setIsViewerOpen(true);
-                      }}
-                      className="absolute -bottom-1 -right-1 px-3 py-1 bg-gradient-to-r from-amber-400 to-[#ff4d4d] rounded-full shadow-lg border-2 border-[#15101e] text-[#15101e] font-black text-[10px] uppercase tracking-wider flex items-center gap-1 active:scale-95 cursor-pointer"
-                    >
-                      <Sparkles size={11} />
-                      <span>{lang === 'ru' ? 'Сториз' : 'Story'}</span>
-                    </button>
-                  ) : (
-                    <div className="absolute -bottom-1 -right-1 p-2 bg-[#ff4d4d] rounded-full shadow-lg border-2 border-[#15101e] text-[#15101e]">
-                      <Award size={16} />
-                    </div>
-                  )}
-                </div>
-
-                {/* AI Avatar & Story Actions */}
-                <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
-                  {isOwnProfile && (
-                    <>
-                      <button
-                        onClick={handleGenerateAiAvatar}
-                        disabled={isGeneratingAi}
-                        className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-purple-600/80 via-[#ff4d4d]/80 to-indigo-600/80 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-[11px] uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 disabled:opacity-50 border border-white/10"
-                      >
-                        <Sparkles size={13} className={isGeneratingAi ? 'animate-spin text-yellow-300' : 'text-yellow-300'} />
-                        <span>
-                          {isGeneratingAi
-                            ? (lang === 'ru' ? 'Генерация...' : 'Generating...')
-                            : (lang === 'ru' ? 'ИИ Аватар' : 'AI Avatar')}
-                        </span>
-                      </button>
-
-                      <button
-                        onClick={() => setIsCreateStoryOpen(true)}
-                        className="flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-white/5 hover:bg-white/10 border border-white/15 text-[#ff4d4d] hover:text-white font-bold text-[11px] uppercase tracking-wider rounded-xl transition-all active:scale-95"
-                      >
-                        <Plus size={13} className="stroke-[3]" />
-                        <span>{lang === 'ru' ? 'Сториз' : 'Story'}</span>
-                      </button>
-                    </>
-                  )}
+                  <div className="absolute -bottom-1 -right-1 p-2 bg-[#ff4d4d] rounded-full shadow-lg border-2 border-zinc-950 text-white">
+                    <Award size={16} />
+                  </div>
                 </div>
               </div>
-              {isEditingPhoto && isOwnProfile && (
-                <div className="mb-6 p-6 bg-[#1a1326] rounded-[2rem] border-2 border-dashed border-[#ff4d4d]/30 hover:border-[#ff4d4d]/60 transition-colors space-y-6 relative overflow-hidden shadow-2xl">
-                  {/* AI Quick Generator inside editing box */}
-                  <div className="p-4 bg-gradient-to-r from-purple-900/40 via-[#ff4d4d]/10 to-indigo-900/40 border border-purple-500/30 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2.5 bg-purple-500/20 rounded-xl text-yellow-300 border border-purple-500/30">
-                        <Sparkles size={20} className="animate-pulse" />
-                      </div>
-                      <div>
-                        <h6 className="text-xs font-black text-white uppercase tracking-wider">
-                          {lang === 'ru' ? 'Генерация через ИИ' : 'Generate with AI'}
-                        </h6>
-                        <p className="text-[10px] text-white/50">
-                          {lang === 'ru' ? 'Создать уникальный аватар на основе имени' : 'Create unique avatar based on your name'}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={handleGenerateAiAvatar}
-                      disabled={isGeneratingAi}
-                      className="w-full sm:w-auto px-4 py-2.5 bg-[#ff4d4d] hover:bg-[#ff6666] text-[#15101e] font-black text-xs uppercase tracking-wider rounded-xl transition-all disabled:opacity-50 active:scale-95 shrink-0"
-                    >
-                      {isGeneratingAi
-                        ? (lang === 'ru' ? 'Генерация...' : 'Generating...')
-                        : (lang === 'ru' ? 'Сгенерировать' : 'Generate')
-                      }
-                    </button>
-                  </div>
 
+              {isEditingPhoto && isOwnProfile && (
+                <div className="mb-6 p-6 glass-panel rounded-[2rem] border-2 border-dashed border-[#ff4d4d]/35 hover:border-[#ff4d4d]/60 transition-colors space-y-5 relative overflow-hidden shadow-2xl">
                   {/* Drag-and-drop zone */}
                   <div
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`p-6 bg-[#15101e]/80 border border-[#3d2b4f]/40 rounded-2xl cursor-pointer flex flex-col items-center justify-center text-center transition-all ${
+                    className={`p-6 bg-black/30 border border-white/15 rounded-2xl cursor-pointer flex flex-col items-center justify-center text-center transition-all ${
                       isDragging
                         ? 'bg-[#ff4d4d]/10 border-[#ff4d4d] scale-[0.98]'
-                        : 'hover:bg-[#251c35]/40 hover:border-[#ff4d4d]/40'
+                        : 'hover:bg-white/[0.06] hover:border-[#ff4d4d]/40'
                     }`}
                   >
                     {isUpdating ? (
@@ -1055,10 +975,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                         <h5 className="text-sm font-black text-white uppercase tracking-wider mb-1">
                           {lang === 'ru' ? 'Перетащите изображение сюда' : 'Drag & drop image here'}
                         </h5>
-                        <p className="text-[10px] text-white/40 font-black uppercase tracking-widest mb-3">
-                          {lang === 'ru' ? 'или нажмите, чтобы выбрать на ПК' : 'or click to browse local files'}
+                        <p className="text-[10px] text-white/50 font-black uppercase tracking-widest mb-3">
+                          {lang === 'ru' ? 'или нажмите, чтобы выбрать файл' : 'or click to browse files'}
                         </p>
-                        <span className="text-[9px] bg-[#3d2b4f]/40 text-white/40 border border-[#3d2b4f]/50 px-2 py-1 rounded-lg uppercase tracking-widest font-mono">
+                        <span className="text-[9px] bg-white/10 text-white/60 border border-white/15 px-2 py-1 rounded-lg uppercase tracking-widest font-mono">
                           JPG, PNG, WEBP (Max 10MB)
                         </span>
                       </>
@@ -1067,11 +987,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
 
                   {/* Or URL block */}
                   <div className="relative flex py-1 items-center">
-                    <div className="flex-grow border-t border-[#3d2b4f]/30"></div>
-                    <span className="flex-shrink mx-4 text-[10px] font-black uppercase tracking-widest text-white/30">
+                    <div className="flex-grow border-t border-white/10"></div>
+                    <span className="flex-shrink mx-4 text-[10px] font-black uppercase tracking-widest text-white/40">
                       {lang === 'ru' ? 'или используйте ссылку' : 'or use web link'}
                     </span>
-                    <div className="flex-grow border-t border-[#3d2b4f]/30"></div>
+                    <div className="flex-grow border-t border-white/10"></div>
                   </div>
 
                   <div className="space-y-4">
@@ -1079,14 +999,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       type="text"
                       value={newPhotoURL}
                       onChange={(e) => setNewPhotoURL(e.target.value)}
-                      className="w-full bg-[#15101e] border border-[#3d2b4f] rounded-xl px-4 py-3.5 text-sm text-white outline-none focus:border-[#ff4d4d] transition-all"
+                      className="w-full glass-input border border-white/15 rounded-xl px-4 py-3.5 text-sm text-white outline-none focus:border-[#ff4d4d] transition-all"
                       placeholder={lang === 'ru' ? 'Вставьте URL картинки...' : 'Paste image URL here...'}
                     />
 
                     <div className="flex gap-3 items-center justify-end">
                       <button
                         onClick={() => setIsEditingPhoto(false)}
-                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 text-xs text-white/50 hover:text-white px-4 py-3 hover:bg-white/5 border border-[#3d2b4f]/30 rounded-xl transition-all cursor-pointer font-black uppercase tracking-widest text-[10px] h-[46px]"
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 text-white/70 hover:text-white px-4 py-3 hover:bg-white/10 border border-white/15 rounded-xl transition-all cursor-pointer font-black uppercase tracking-widest text-[10px] h-[46px]"
                       >
                         <X size={14} />
                         {t.profileCancel}
@@ -1095,7 +1015,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       <button
                         onClick={handleUpdatePhoto}
                         disabled={isUpdating || !newPhotoURL.trim()}
-                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-[#ff4d4d] text-[#15101e] font-black uppercase tracking-widest text-xs rounded-xl hover:bg-[#ff7a7a] transition-all disabled:opacity-50 active:scale-95 shadow-lg cursor-pointer h-[46px]"
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-[#ff4d4d] text-white font-black uppercase tracking-widest text-xs rounded-xl hover:bg-white hover:text-zinc-950 transition-all disabled:opacity-50 active:scale-95 shadow-lg cursor-pointer h-[46px]"
                       >
                         <Check size={16} />
                         {lang === 'ru' ? 'ОК' : 'OK'}
@@ -1128,7 +1048,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       <button
                         onClick={handleUpdateName}
                         disabled={isUpdating}
-                        className="shrink-0 p-2.5 bg-[#ff4d4d] text-[#15101e] rounded-xl hover:bg-[#ff7a7a] transition-colors disabled:opacity-50 cursor-pointer"
+                        className="shrink-0 p-2.5 bg-[#ff4d4d] text-white rounded-xl hover:bg-white hover:text-zinc-950 transition-colors disabled:opacity-50 cursor-pointer"
                       >
                         <Check size={18} />
                       </button>
@@ -1151,91 +1071,37 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                     )}
                   </div>
                 )}
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.05] border border-white/10 text-[#ff4d4d] text-xs font-black uppercase tracking-wider backdrop-blur-md">
+                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[#ff4d4d] text-xs font-black uppercase tracking-wider">
                   <Zap size={13} className="text-[#ff4d4d]" />
                   <span>{getRoleDisplay()}</span>
                 </div>
               </div>
 
-              {/* Actions */}
+              {/* Logout */}
+              {(isOwnProfile || (user && currentUser && user.uid === currentUser.uid)) && (
+                <div className="mb-6">
+                  <button
+                    onClick={logout}
+                    className="w-full flex items-center justify-center gap-2 bg-red-500/10 text-red-400 border border-red-500/20 px-4 py-3 rounded-2xl font-black uppercase tracking-wider hover:bg-red-500/20 transition-all active:scale-95 text-xs cursor-pointer"
+                  >
+                    <LogOut size={16} className="shrink-0" />
+                    <span className="truncate">{t.logout}</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Tab Switcher */}
               <div className="mb-6">
-                {isOwnProfile || (user && currentUser && user.uid === currentUser.uid) ? (
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      onClick={() => { setShowChats(!showChats); setShowPosts(false); }}
-                      className={`flex items-center justify-center gap-2 px-3 py-3 rounded-2xl font-black uppercase tracking-wider transition-all active:scale-95 text-xs cursor-pointer ${
-                        showChats
-                          ? 'bg-[#ff4d4d] text-[#15101e] border border-white/30 shadow-[0_4px_20px_rgba(255,77,77,0.35)]'
-                          : 'glass-pill border border-white/10 text-white/90 hover:text-white hover:border-white/25 hover:bg-white/10'
-                      }`}
-                    >
-                      <MessageSquare size={16} className="shrink-0" />
-                      <span className="truncate">{t.navChats}</span>
-                    </button>
-                    <button
-                      onClick={logout}
-                      className="flex items-center justify-center gap-2 bg-red-500/10 text-red-400 border border-red-500/20 px-3 py-3 rounded-2xl font-black uppercase tracking-wider hover:bg-red-500/20 transition-all active:scale-95 text-xs cursor-pointer"
-                    >
-                      <LogOut size={16} className="shrink-0" />
-                      <span className="truncate">{t.logout}</span>
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => {
-                      window.dispatchEvent(new CustomEvent('openChat', { detail: { uid: user.uid, displayName: user.displayName, photoURL: user.photoURL } }));
-                      onClose();
-                    }}
-                    className="w-full flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#ff4d4d] via-[#f43f5e] to-[#ff4d4d] text-white border border-white/20 px-4 py-3.5 rounded-2xl font-black uppercase tracking-wider hover:brightness-110 transition-all active:scale-[0.98] text-xs sm:text-sm shadow-[0_8px_25px_rgba(244,63,94,0.35)] cursor-pointer"
-                  >
-                    <MessageSquare size={18} className="shrink-0" />
-                    <span className="truncate">{t.profileSendMessage}</span>
-                  </button>
-                )}
-              </div>
-
-              {/* Modern Glass Capsule Tab Switcher */}
-              <div className="relative mb-6">
-                {canScrollLeft && (
-                  <button
-                    onClick={() => scrollTabs('left')}
-                    className="absolute -left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-[#1e162a]/95 border border-white/15 text-white/80 hover:text-white shadow-lg flex items-center justify-center transition-all active:scale-90 cursor-pointer"
-                    aria-label="Scroll Left"
-                  >
-                    <ChevronLeft size={14} />
-                  </button>
-                )}
-
-                {canScrollRight && (
-                  <button
-                    onClick={() => scrollTabs('right')}
-                    className="absolute -right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-[#1e162a]/95 border border-white/15 text-white/80 hover:text-white shadow-lg flex items-center justify-center transition-all active:scale-90 cursor-pointer"
-                    aria-label="Scroll Right"
-                  >
-                    <ChevronRight size={14} />
-                  </button>
-                )}
-
                 <div
-                  ref={tabsNavRef}
-                  onWheel={handleTabsWheel}
-                  onMouseDown={handleTabsMouseDown}
-                  onMouseMove={handleTabsMouseMove}
-                  onMouseUp={handleTabsMouseUpOrLeave}
-                  onMouseLeave={handleTabsMouseUpOrLeave}
-                  onScroll={checkTabsScroll}
-                  className="flex items-center gap-1.5 p-1.5 bg-white/[0.04] border border-white/10 rounded-2xl backdrop-blur-xl overflow-x-auto scroll-smooth touch-pan-x select-none cursor-grab active:cursor-grabbing no-scrollbar"
+                  ref={profileTabsRef}
+                  className="flex items-center overflow-x-auto no-scrollbar gap-1.5 p-1.5 bg-white/[0.04] border border-white/10 rounded-2xl"
                 >
                   <button
-                    onClick={(e) => {
-                      setActiveProfileTab('info');
-                      setShowChats(false);
-                      (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-                    }}
-                    className={`px-3.5 sm:px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                      !showChats && activeProfileTab === 'info'
+                    onClick={() => setActiveProfileTab('info')}
+                    className={`px-3 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                      activeProfileTab === 'info'
                         ? 'bg-white/15 text-white border border-white/20 shadow-sm'
-                        : 'text-white/50 hover:text-white hover:bg-white/5'
+                        : 'text-white/60 hover:text-white hover:bg-white/5'
                     }`}
                   >
                     {t.profileInfo}
@@ -1244,34 +1110,30 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                   {isOwnProfile && (
                     <>
                       <button
-                        onClick={(e) => {
+                        onClick={() => {
                           setActiveProfileTab('security');
                           setSecuritySubTab('2fa');
-                          setShowChats(false);
-                          (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                         }}
-                        className={`px-3.5 sm:px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                          !showChats && activeProfileTab === 'security' && securitySubTab === '2fa'
-                            ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40 shadow-sm'
-                            : 'text-white/50 hover:text-white hover:bg-white/5'
+                        className={`px-3 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                          activeProfileTab === 'security' && securitySubTab === '2fa'
+                            ? 'bg-white/15 text-white border border-white/20 shadow-sm'
+                            : 'text-white/60 hover:text-white hover:bg-white/5'
                         }`}
                       >
                         <Smartphone size={13} className="shrink-0" />
-                        <span>{lang === 'ru' ? '2FA Защита' : '2FA Security'}</span>
-                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${totpConfig?.enabled ? 'bg-emerald-400' : 'bg-white/20'}`} />
+                        <span>{lang === 'ru' ? '2FA' : '2FA'}</span>
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${totpConfig?.enabled ? 'bg-emerald-400' : 'bg-white/25'}`} />
                       </button>
 
                       <button
-                        onClick={(e) => {
+                        onClick={() => {
                           setActiveProfileTab('activity_logs');
                           setSecuritySubTab('activity_logs');
-                          setShowChats(false);
-                          (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                         }}
-                        className={`px-3.5 sm:px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                          !showChats && (activeProfileTab === 'activity_logs' || (activeProfileTab === 'security' && securitySubTab === 'activity_logs'))
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-                            : 'text-white/50 hover:text-white hover:bg-white/5'
+                        className={`px-3 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                          (activeProfileTab === 'activity_logs' || (activeProfileTab === 'security' && securitySubTab === 'activity_logs'))
+                            ? 'bg-white/15 text-white border border-white/20 shadow-sm'
+                            : 'text-white/60 hover:text-white hover:bg-white/5'
                         }`}
                       >
                         <Clock size={13} className="shrink-0" />
@@ -1281,41 +1143,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                   )}
 
                   <button
-                    onClick={(e) => {
-                      setActiveProfileTab('posts');
-                      setShowChats(false);
-                      (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-                    }}
-                    className={`px-3.5 sm:px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                      !showChats && activeProfileTab === 'posts'
-                        ? 'bg-white/15 text-white border border-white/20 shadow-sm'
-                        : 'text-white/50 hover:text-white hover:bg-white/5'
+                    onClick={() => setActiveProfileTab('activities')}
+                    className={`px-3 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                      activeProfileTab === 'activities'
+                        ? 'bg-[#ff4d4d] text-white border border-white/20 shadow-sm'
+                        : 'text-white/60 hover:text-white hover:bg-white/5'
                     }`}
                   >
-                    <span>{t.profileUses}</span>
-                    {posts.length > 0 && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/15 font-mono">
-                        {posts.length}
-                      </span>
-                    )}
-                  </button>
-
-                  <button
-                    onClick={(e) => {
-                      setActiveProfileTab('stories');
-                      setShowChats(false);
-                      (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-                    }}
-                    className={`px-3.5 sm:px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                      !showChats && activeProfileTab === 'stories'
-                        ? 'bg-gradient-to-r from-amber-500/20 to-[#ff4d4d]/20 text-amber-300 border border-amber-500/30 shadow-sm'
-                        : 'text-white/50 hover:text-white hover:bg-white/5'
-                    }`}
-                  >
-                    <span>{lang === 'ru' ? 'Истории' : 'Stories'}</span>
-                    {userStories.length > 0 && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-gradient-to-r from-amber-400 to-[#ff4d4d] text-[#15101e] font-black font-mono">
-                        {userStories.length}
+                    <Sparkles size={13} className="shrink-0" />
+                    <span>{lang === 'ru' ? 'Активности и посты' : 'Activities & Posts'}</span>
+                    {unifiedActivities.length > 0 && (
+                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/25 font-mono">
+                        {unifiedActivities.length}
                       </span>
                     )}
                   </button>
@@ -1323,254 +1162,286 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
               </div>
 
               <AnimatePresence mode="wait">
-                {showChats && isOwnProfile ? (
+                {activeProfileTab === 'activities' ? (
                   <motion.div
-                    key="chats"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="mb-8"
-                  >
-                    <h3 className="text-[10px] font-black text-[#ff4d4d] uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                      <MessageSquare size={14} />
-                      {t.navChats}
-                    </h3>
-                    <ChatsList lang={lang as any} onSelectChat={(id, name, photo) => {
-                      window.dispatchEvent(new CustomEvent('openChat', { detail: { uid: id, displayName: name, photoURL: photo } }));
-                      onClose();
-                    }} />
-                  </motion.div>
-                ) : activeProfileTab === 'stories' ? (
-                  <motion.div
-                    key="stories"
+                    key="activities"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     className="space-y-4 mb-8"
                   >
-                    {/* Create Story Button for Profile */}
-                    {isOwnProfile && (
-                      <div className="p-4 bg-gradient-to-r from-amber-500/10 via-[#ff4d4d]/10 to-purple-500/10 border border-[#ff4d4d]/30 rounded-2xl flex items-center justify-between gap-3">
-                        <div>
-                          <h4 className="text-xs font-black text-white uppercase tracking-wider">
-                            {lang === 'ru' ? 'Ваши Истории (24 часа)' : 'Your Stories (24h)'}
-                          </h4>
-                          <p className="text-[10px] text-white/50">
-                            {lang === 'ru' ? 'Делитесь текстом, мыслями или фотографиями' : 'Share text, thoughts, or photos'}
-                          </p>
+                    {/* Header link to main "Активности и посты" feed */}
+                    <div className="glass-panel border border-white/15 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+                          <Sparkles size={14} className="text-[#ff4d4d] shrink-0" />
+                          <span>{lang === 'ru' ? 'Все публикации и активности' : 'All Posts & Activities'}</span>
                         </div>
-                        <button
-                          onClick={() => setIsCreateStoryOpen(true)}
-                          className="px-4 py-2 bg-[#ff4d4d] hover:bg-[#ff6666] text-[#15101e] font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-md active:scale-95 flex items-center gap-1.5 shrink-0"
-                        >
-                          <Plus size={14} className="stroke-[3]" />
-                          <span>{lang === 'ru' ? 'Создать' : 'Create'}</span>
-                        </button>
-                      </div>
-                    )}
-
-                    {userStories.length === 0 ? (
-                      <div className="text-center py-12 bg-[#15101e]/30 rounded-2xl border border-[#3d2b4f]/20 p-6 space-y-3">
-                        <div className="w-12 h-12 rounded-full bg-[#ff4d4d]/10 border border-[#ff4d4d]/20 text-[#ff4d4d] flex items-center justify-center mx-auto">
-                          <Sparkles size={24} />
-                        </div>
-                        <p className="text-sm font-black text-white/70">
-                          {lang === 'ru' ? 'Нет активных историй' : 'No active stories'}
-                        </p>
-                        <p className="text-xs text-white/40 max-w-xs mx-auto">
+                        <p className="text-[11px] text-white/55 mt-0.5">
                           {lang === 'ru'
-                            ? 'Опубликуйте короткую текстовую историю или фото со сроком жизни 24 часа.'
-                            : 'Publish a 24-hour story with text and images.'}
+                            ? 'Новые посты сразу появляются в ленте «Активности и посты».'
+                            : 'New posts are published directly to the Activities & Posts feed.'}
                         </p>
-                        {isOwnProfile && (
-                          <button
-                            onClick={() => setIsCreateStoryOpen(true)}
-                            className="mt-2 px-5 py-2.5 bg-[#ff4d4d] text-[#15101e] font-black text-xs uppercase tracking-wider rounded-xl shadow-lg hover:bg-white transition-all active:scale-95"
-                          >
-                            {lang === 'ru' ? 'Опубликовать историю' : 'Post a Story'}
-                          </button>
-                        )}
                       </div>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {userStories.map((story, idx) => (
-                          <div
-                            key={story.id}
-                            className={`p-4 rounded-2xl border transition-all cursor-pointer relative group flex flex-col justify-between min-h-[140px] overflow-hidden ${
-                              story.gradient
-                                ? `bg-gradient-to-br ${story.gradient} border-white/20 shadow-lg`
-                                : 'bg-[#1a1326] border-[#3d2b4f]/40 hover:border-[#ff4d4d]/50'
-                            }`}
-                            onClick={() => {
-                              const storyIdx = stories.findIndex(s => s.id === story.id);
-                              setViewerIndex(storyIdx >= 0 ? storyIdx : 0);
-                              setIsViewerOpen(true);
-                            }}
-                          >
+                      <button
+                        type="button"
+                        onClick={() => navigateToActivitiesSection()}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#ff4d4d] text-white hover:bg-white hover:text-zinc-950 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all shrink-0 cursor-pointer active:scale-95"
+                      >
+                        <span>{lang === 'ru' ? 'Открыть ленту' : 'Open Feed'}</span>
+                        <ArrowRight size={13} />
+                      </button>
+                    </div>
 
-                            {story.mediaUrl && (
-                              <div className="absolute inset-0 z-0">
-                                <img
-                                  src={story.mediaUrl}
-                                  alt="Story Media"
-                                  className="w-full h-full object-cover opacity-30 group-hover:scale-105 transition-transform duration-500"
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-[#15101e] via-[#15101e]/60 to-transparent" />
-                              </div>
-                            )}
-
-                            <div className="relative z-10 space-y-2">
-                              <p className="text-xs font-bold text-white leading-relaxed line-clamp-3 drop-shadow-md">
-                                {story.text || (story.mediaUrl ? (lang === 'ru' ? '[Фотография]' : '[Photo]') : '')}
-                              </p>
-                            </div>
-
-                            <div className="relative z-10 flex items-center justify-between pt-3 border-t border-white/10 text-[10px] text-white/70">
-                              <div className="flex items-center gap-3">
-                                <span className="flex items-center gap-1 font-mono">
-                                  <Eye size={12} className="text-cyan-400" />
-                                  {story.views?.length || 0}
-                                </span>
-                                <span className="flex items-center gap-1 font-mono">
-                                  <Flame size={12} className="text-amber-400" />
-                                  {story.likes?.length || 0}
-                                </span>
-                              </div>
-
-                              <div className="flex items-center gap-2">
-                                <span className="text-white/40 text-[9px] font-mono">
-                                  {new Date(story.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                </span>
-                                {isOwnProfile && (
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      deleteStory(story.id);
-                                    }}
-                                    className="p-1 rounded-lg text-white/40 hover:text-red-400 hover:bg-black/30 transition-colors"
-                                    title={lang === 'ru' ? 'Удалить историю' : 'Delete story'}
-                                  >
-                                    <Trash2 size={13} />
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </motion.div>
-                ) : activeProfileTab === 'posts' ? (
-                  <motion.div
-                    key="posts"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="space-y-4 mb-8"
-                  >
                     {isOwnProfile && (
-                      <form onSubmit={handleCreatePost} className="space-y-2">
-                        <textarea
-                          value={newPostText}
-                          onChange={(e) => setNewPostText(e.target.value)}
-                          placeholder={t.profileWhatsNew}
-                          className="w-full bg-[#15101e]/50 border border-[#3d2b4f]/30 rounded-2xl p-4 text-sm text-white outline-none focus:border-[#ff4d4d] transition-colors resize-none h-24"
+                      <form onSubmit={handleCreateActivityPost} className="space-y-2.5 glass-panel border border-white/10 rounded-2xl p-3.5">
+                        <input
+                          type="text"
+                          value={newPostTitle}
+                          onChange={(e) => setNewPostTitle(e.target.value)}
+                          placeholder={lang === 'ru' ? 'Заголовок (необязательно)...' : 'Title (optional)...'}
+                          className="w-full glass-input border border-white/10 rounded-xl px-3.5 py-2 text-xs font-bold text-white placeholder-white/40 outline-none focus:border-[#ff4d4d]"
                         />
+
+                        <MarkdownEditorToolbar
+                          textareaRef={createPostTextareaRef}
+                          content={newPostText}
+                          onChange={handleNewPostTextChange}
+                          viewMode={createViewMode}
+                          setViewMode={setCreateViewMode}
+                          lang={lang}
+                          compact={true}
+                          onUndo={handleCreatePostUndo}
+                          onRedo={handleCreatePostRedo}
+                          canUndo={createHistoryPast.length > 0}
+                          canRedo={createHistoryFuture.length > 0}
+                        />
+
+                        {createViewMode !== 'preview' && (
+                          <textarea
+                            ref={createPostTextareaRef}
+                            value={newPostText}
+                            onChange={(e) => handleNewPostTextChange(e.target.value)}
+                            placeholder={t.profileWhatsNew}
+                            className="w-full glass-input border border-white/10 rounded-xl p-3 text-sm text-white placeholder-white/40 outline-none focus:border-[#ff4d4d] transition-colors resize-y min-h-[100px]"
+                          />
+                        )}
+
+                        {createViewMode !== 'edit' && (
+                          <div className="glass-panel border border-white/10 rounded-xl p-3 min-h-[90px] max-h-[240px] overflow-y-auto custom-scrollbar">
+                            {newPostText.trim() ? (
+                              <MarkdownRenderer content={newPostText} />
+                            ) : (
+                              <p className="text-xs text-white/40 italic">
+                                {lang === 'ru' ? 'Предпросмотр форматирования...' : 'Formatting preview...'}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
                         <div className="flex justify-end">
                           <button
                             type="submit"
-                            disabled={!newPostText.trim()}
-                            className="bg-[#ff4d4d] text-[#15101e] px-6 py-2 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-[#ff7a7a] transition-colors disabled:opacity-50"
+                            disabled={!newPostText.trim() || isPublishingPost}
+                            className="bg-[#ff4d4d] text-white hover:bg-white hover:text-zinc-950 px-5 py-2 rounded-xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 cursor-pointer active:scale-95"
                           >
-                            {t.profilePost}
+                            {isPublishingPost
+                              ? (lang === 'ru' ? 'Публикация...' : 'Publishing...')
+                              : t.profilePost}
                           </button>
                         </div>
                       </form>
                     )}
 
-                    {postsLoading ? (
+                    {(threadsLoading || legacyPostsLoading) && unifiedActivities.length === 0 ? (
                       <div className="flex justify-center py-8">
-                        <div className="w-6 h-6 border-2 border-[#ff4d4d] border-t-transparent rounded-full animate-spin"></div>
+                        <div className="w-6 h-6 border-2 border-[#ff4d4d] border-t-transparent rounded-full animate-spin" />
                       </div>
-                    ) : posts.length === 0 ? (
-                      <div className="text-center py-12 text-white/40 italic text-sm">
-                        {t.profileNoUses}
+                    ) : unifiedActivities.length === 0 ? (
+                      <div className="text-center py-10 glass-panel rounded-2xl border border-white/10 text-white/50 text-sm">
+                        {lang === 'ru' ? 'Пока нет публикаций и активностей' : 'No activities or posts yet'}
                       </div>
                     ) : (
                       <div className="space-y-3">
-                        {posts.map((post) => (
-                          <div key={post.id} className="bg-[#15101e]/30 p-4 rounded-2xl border border-[#3d2b4f]/20 group">
-                            {editingPostId === post.id ? (
-                              <div className="space-y-2">
-                                <textarea
-                                  defaultValue={post.text}
-                                  id={`edit-${post.id}`}
-                                  className="w-full bg-[#0d0b14] border border-[#ff4d4d] rounded-xl p-3 text-sm text-white outline-none h-20"
-                                />
-                                <div className="flex justify-end gap-2">
-                                  <button onClick={() => setEditingPostId(null)} className="text-xs text-white/40 uppercase font-bold">{t.profileCancel}</button>
-                                  <button
-                                    onClick={() => handleUpdatePost(post.id, (document.getElementById(`edit-${post.id}`) as HTMLTextAreaElement).value)}
-                                    className="text-xs text-[#ff4d4d] uppercase font-bold"
-                                  >
-                                    {t.profileSave}
-                                  </button>
-                                </div>
-                              </div>
-                            ) : (
-                              <>
-                                <p className="text-sm text-white/90 whitespace-pre-wrap leading-relaxed">{post.text.replace('[CANVAS_SNAPSHOT]', '')}</p>
-                                {post.pixelsSnapshot && (
-                                  post.pixelsSnapshot.trim().startsWith('{') ? (
-                                    <div className="mt-3 aspect-square max-w-[200px] w-full bg-[#15101e] rounded-lg overflow-hidden border border-[#3d2b4f]/50">
-                                      <div
-                                        className="w-full h-full grid"
-                                        style={{
-                                          gridTemplateColumns: `repeat(32, 1fr)`,
-                                          gridTemplateRows: `repeat(32, 1fr)`
-                                        }}
-                                      >
-                                        {(() => {
-                                          let pixelsObj = {};
-                                          try { pixelsObj = JSON.parse(post.pixelsSnapshot); } catch (e) {}
-                                          const cells = [];
-                                          for (let y = 0; y < 32; y++) {
-                                            for (let x = 0; x < 32; x++) {
-                                              const pixelId = `${x},${y}`;
-                                              const pixel = (pixelsObj as any)[pixelId];
-                                              cells.push(
-                                                <div
-                                                  key={pixelId}
-                                                  style={{ backgroundColor: pixel?.color || '#15101e' }}
-                                                />
-                                              );
-                                            }
-                                          }
-                                          return cells;
-                                        })()}
-                                      </div>
-                                    </div>
-                                  ) : (
-                                    <div className="mt-3 max-w-full rounded-xl overflow-hidden border border-[#3d2b4f]/40 bg-black/40">
-                                      <MediaViewer url={post.pixelsSnapshot} isCompact={true} />
-                                    </div>
-                                  )
-                                )}
-                                <div className="flex justify-between items-center mt-3">
-                                  <span className="text-[10px] text-white/40 font-bold uppercase tracking-widest">
-                                    {new Date(post.createdAt).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
+                        {unifiedActivities.map((item) => {
+                          const itemKey = `${item.source}:${item.id}`;
+                          const isEditing = editingActivityKey === itemKey;
+                          return (
+                            <div key={itemKey} className="glass-card p-4 rounded-2xl border border-white/10 group space-y-2.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
+                                    item.source === 'thread'
+                                      ? 'bg-[#ff4d4d]/15 text-[#ff6b6b] border-[#ff4d4d]/30'
+                                      : item.source === 'legacy_story'
+                                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                        : 'bg-white/10 text-white/75 border-white/15'
+                                  }`}>
+                                    {item.source === 'thread'
+                                      ? (lang === 'ru' ? 'Лента' : 'Feed')
+                                      : item.source === 'legacy_story'
+                                        ? (lang === 'ru' ? 'Архив истории' : 'Story Archive')
+                                        : (lang === 'ru' ? 'Запись профиля' : 'Profile Note')}
                                   </span>
-                                  {isOwnProfile && (
-                                    <div className="flex gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                                      <button onClick={() => setEditingPostId(post.id)} className="text-white/40 hover:text-[#ff4d4d]"><Edit2 size={14} /></button>
-                                      <button onClick={() => deletePost(post.id)} className="text-white/40 hover:text-red-400"><X size={14} /></button>
-                                    </div>
+                                  {item.title && item.title !== item.text && (
+                                    <span className="text-xs font-bold text-white truncate">{item.title}</span>
                                   )}
                                 </div>
-                              </>
-                            )}
-                          </div>
-                        ))}
+
+                                {item.source === 'thread' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => navigateToActivitiesSection(item.id)}
+                                    className="text-[11px] font-bold text-[#ff6b6b] hover:text-white inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                                  >
+                                    <span>{lang === 'ru' ? 'Открыть' : 'View'}</span>
+                                    <ExternalLink size={11} />
+                                  </button>
+                                )}
+                              </div>
+
+                              {isEditing ? (
+                                <div className="space-y-2.5">
+                                  {item.source === 'thread' && (
+                                    <input
+                                      type="text"
+                                      value={editingActivityTitle}
+                                      onChange={(e) => setEditingActivityTitle(e.target.value)}
+                                      placeholder={lang === 'ru' ? 'Заголовок...' : 'Title...'}
+                                      className="w-full glass-input border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#ff4d4d]"
+                                    />
+                                  )}
+                                  <MarkdownEditorToolbar
+                                    textareaRef={editActivityTextareaRef}
+                                    content={editingActivityText}
+                                    onChange={setEditingActivityText}
+                                    viewMode={editActivityViewMode}
+                                    setViewMode={setEditActivityViewMode}
+                                    lang={lang}
+                                    compact={true}
+                                  />
+                                  {editActivityViewMode !== 'preview' && (
+                                    <textarea
+                                      ref={editActivityTextareaRef}
+                                      value={editingActivityText}
+                                      onChange={(e) => setEditingActivityText(e.target.value)}
+                                      className="w-full glass-input border border-[#ff4d4d]/60 rounded-xl p-3 text-sm text-white outline-none min-h-[110px] resize-y"
+                                    />
+                                  )}
+                                  {editActivityViewMode !== 'edit' && (
+                                    <div className="glass-panel border border-white/10 rounded-xl p-3 min-h-[90px] max-h-[220px] overflow-y-auto custom-scrollbar">
+                                      <MarkdownRenderer content={editingActivityText} />
+                                    </div>
+                                  )}
+                                  <div className="flex justify-end gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingActivityKey(null);
+                                        setEditingActivityTitle('');
+                                        setEditingActivityText('');
+                                        setEditActivityViewMode('edit');
+                                      }}
+                                      className="text-xs text-white/55 hover:text-white uppercase font-bold cursor-pointer"
+                                    >
+                                      {t.profileCancel}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSaveActivityEdit(item)}
+                                      className="text-xs text-[#ff6b6b] hover:text-white uppercase font-bold cursor-pointer"
+                                    >
+                                      {t.profileSave}
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <>
+                                  <div className="text-sm text-white/90 leading-relaxed break-words">
+                                    <MarkdownRenderer content={item.text} />
+                                  </div>
+
+                                  {item.mediaUrl && (
+                                    item.mediaUrl.trim().startsWith('{') ? (
+                                      <div className="mt-2 aspect-square max-w-[200px] w-full bg-black/50 rounded-lg overflow-hidden border border-white/15">
+                                        <div
+                                          className="w-full h-full grid"
+                                          style={{
+                                            gridTemplateColumns: 'repeat(32, 1fr)',
+                                            gridTemplateRows: 'repeat(32, 1fr)'
+                                          }}
+                                        >
+                                          {(() => {
+                                            let pixelsObj: any = {};
+                                            try { pixelsObj = JSON.parse(item.mediaUrl); } catch {}
+                                            const cells = [];
+                                            for (let y = 0; y < 32; y++) {
+                                              for (let x = 0; x < 32; x++) {
+                                                const pixelId = `${x},${y}`;
+                                                const pixel = pixelsObj[pixelId];
+                                                cells.push(
+                                                  <div key={pixelId} style={{ backgroundColor: pixel?.color || '#111116' }} />
+                                                );
+                                              }
+                                            }
+                                            return cells;
+                                          })()}
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <div className="mt-2 max-w-full rounded-xl overflow-hidden border border-white/15 bg-black/40">
+                                        <MediaViewer url={item.mediaUrl} isCompact={true} />
+                                      </div>
+                                    )
+                                  )}
+
+                                  <div className="flex justify-between items-center pt-1 text-[10px] text-white/45 font-bold uppercase tracking-wider">
+                                    <div className="flex items-center gap-3">
+                                      <span>
+                                        {item.createdAtMs
+                                          ? new Date(item.createdAtMs).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
+                                              day: 'numeric',
+                                              month: 'short',
+                                              hour: '2-digit',
+                                              minute: '2-digit'
+                                            })
+                                          : ''}
+                                      </span>
+                                    </div>
+
+                                    {isOwnProfile && (
+                                      <div className="flex gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                                        {item.source !== 'legacy_story' && (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setEditingActivityKey(itemKey);
+                                                setEditingActivityTitle(item.title || '');
+                                                setEditingActivityText(item.text);
+                                                setEditActivityViewMode('edit');
+                                              }}
+                                              className="text-white/50 hover:text-white cursor-pointer"
+                                              title={lang === 'ru' ? 'Редактировать' : 'Edit'}
+                                            >
+                                              <Edit2 size={14} />
+                                            </button>
+                                        )}
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteActivity(item)}
+                                          className="text-white/50 hover:text-red-400 cursor-pointer"
+                                          title={lang === 'ru' ? 'Удалить' : 'Delete'}
+                                        >
+                                          <Trash2 size={14} />
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </motion.div>
@@ -1582,8 +1453,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                     exit={{ opacity: 0, y: -10 }}
                     className="mb-8 space-y-6"
                   >
-                    {/* Security Sub-Navigation Switcher */}
-                    <div className="grid grid-cols-2 gap-2 p-1.5 bg-[#120d1c] border border-[#3d2b4f] rounded-2xl">
+                    <div className="grid grid-cols-2 gap-2 p-1.5 glass-panel border border-white/15 rounded-2xl">
                       <button
                         onClick={() => {
                           setActiveProfileTab('security');
@@ -1591,13 +1461,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                         }}
                         className={`py-2.5 px-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer text-center ${
                           (activeProfileTab === 'security' && securitySubTab === '2fa')
-                            ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'
-                            : 'text-white/50 hover:text-white/80 hover:bg-white/5'
+                            ? 'bg-[#ff4d4d] text-white shadow-md'
+                            : 'text-white/60 hover:text-white hover:bg-white/5'
                         }`}
                       >
                         <Smartphone size={14} className="shrink-0" />
                         <span className="truncate">{lang === 'ru' ? '2FA Защита' : '2FA Security'}</span>
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${totpConfig?.enabled ? 'bg-emerald-400' : 'bg-white/20'}`} />
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${totpConfig?.enabled ? 'bg-emerald-400' : 'bg-white/25'}`} />
                       </button>
 
                       <button
@@ -1607,8 +1477,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                         }}
                         className={`py-2.5 px-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer text-center ${
                           activeProfileTab === 'activity_logs' || securitySubTab === 'activity_logs'
-                            ? 'bg-gradient-to-r from-amber-500 to-[#ff4d4d] text-[#15101e] shadow-md shadow-amber-500/20 font-black'
-                            : 'text-white/50 hover:text-white/80 hover:bg-white/5'
+                            ? 'bg-gradient-to-r from-amber-500 to-[#ff4d4d] text-white shadow-md font-black'
+                            : 'text-white/60 hover:text-white hover:bg-white/5'
                         }`}
                       >
                         <Clock size={14} className="shrink-0" />
@@ -1616,30 +1486,23 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                       </button>
                     </div>
 
-                    {/* Active View */}
                     {activeProfileTab === 'activity_logs' || securitySubTab === 'activity_logs' ? (
                       <SecurityActivityLogSection
                         userId={user.uid}
                         lang={lang}
-                        onToast={(msg) => {
-                          setToast(msg);
-                          setTimeout(() => setToast(null), 3500);
-                        }}
+                        onToast={(msg) => showToast(msg)}
                       />
                     ) : (
                       <TotpProfileSection
                         userId={user.uid}
                         userEmail={user.email || ''}
                         lang={lang}
-                        onTotpStatusChanged={(enabled) => {
+                        onTotpStatusChanged={() => {
                           if (user.uid) {
                             fetchUserTotpConfig(user.uid).then(cfg => setTotpConfig(cfg));
                           }
                         }}
-                        onToast={(msg) => {
-                          setToast(msg);
-                          setTimeout(() => setToast(null), 3500);
-                        }}
+                        onToast={(msg) => showToast(msg)}
                       />
                     )}
                   </motion.div>
@@ -1653,11 +1516,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                     {/* Stats Grid */}
                     <div className="grid grid-cols-3 gap-3 mb-6">
                       {stats.map((stat, i) => (
-                        <div key={i} className="glass-panel p-3.5 rounded-2xl border border-white/10 hover:border-white/20 transition-all flex flex-col items-center text-center group bg-white/[0.03] backdrop-blur-md">
+                        <div key={i} className="glass-panel p-3.5 rounded-2xl border border-white/10 hover:border-white/20 transition-all flex flex-col items-center text-center group bg-white/[0.03]">
                           <div className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
                             <stat.icon size={17} className={stat.color} />
                           </div>
-                          <div className="text-[10px] font-bold text-white/40 uppercase tracking-wider mb-0.5">{stat.label}</div>
+                          <div className="text-[10px] font-bold text-white/45 uppercase tracking-wider mb-0.5">{stat.label}</div>
                           <div className="text-sm font-black text-white font-mono">{stat.value}</div>
                         </div>
                       ))}
@@ -1665,14 +1528,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
 
                     {/* Info List */}
                     <div className="space-y-2.5">
-                      {/* Verification status */}
                       <div className="flex flex-col sm:flex-row sm:items-center gap-3 glass-panel p-3.5 sm:p-4 rounded-2xl border border-white/10 group hover:border-white/20 transition-all">
                         <div className="flex items-center gap-3.5 flex-1">
                           <div className={`p-2 rounded-xl shrink-0 ${isVerified ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
                             {isVerified ? <Check size={18} /> : <Shield size={18} />}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-[10px] font-bold text-white/40 uppercase tracking-wider mb-0.5">
+                            <div className="text-[10px] font-bold text-white/45 uppercase tracking-wider mb-0.5">
                               {lang === 'ru' ? 'Статус верификации' : 'Verification Status'}
                             </div>
                             <div className={`text-xs font-black uppercase tracking-wider ${isVerified ? 'text-emerald-400' : 'text-red-400'}`}>
@@ -1688,16 +1550,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               try {
                                 if (sendVerificationEmail) {
                                   await sendVerificationEmail();
-                                  setToast(lang === 'ru' ? 'Ссылка для подтверждения отправлена на вашу почту!' : 'Verification link has been sent to your email!');
-                                  setTimeout(() => setToast(null), 4000);
+                                  showToast(lang === 'ru' ? 'Ссылка для подтверждения отправлена на вашу почту!' : 'Verification link sent!', 4000);
                                 }
-                              } catch (err: any) {
-                                console.error(err);
-                                setToast(lang === 'ru' ? 'Ошибка отправки ссылки!' : 'Error sending verification link!');
-                                setTimeout(() => setToast(null), 3000);
+                              } catch {
+                                showToast(lang === 'ru' ? 'Ошибка отправки ссылки!' : 'Error sending verification link!');
                               }
                             }}
-                            className="w-full sm:w-auto shrink-0 text-center text-[10px] font-black uppercase tracking-wider bg-[#ff4d4d] text-[#15101e] px-4 py-2 rounded-xl hover:bg-white hover:scale-105 transition-all cursor-pointer shadow-md"
+                            className="w-full sm:w-auto shrink-0 text-center text-[10px] font-black uppercase tracking-wider bg-[#ff4d4d] text-white px-4 py-2 rounded-xl hover:bg-white hover:text-zinc-950 hover:scale-105 transition-all cursor-pointer shadow-md"
                           >
                             {lang === 'ru' ? 'Подтвердить' : 'Verify'}
                           </button>
@@ -1710,7 +1569,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                             <Mail size={18} />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-[10px] font-bold text-white/40 uppercase tracking-wider mb-0.5">{t.profileEmail}</div>
+                            <div className="text-[10px] font-bold text-white/45 uppercase tracking-wider mb-0.5">{t.profileEmail}</div>
                             <div className="text-xs text-white/90 truncate font-mono">{user.email}</div>
                           </div>
                         </div>
@@ -1721,7 +1580,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                           <Calendar size={18} />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-[10px] font-bold text-white/40 uppercase tracking-wider mb-0.5">{t.profileMemberSince}</div>
+                          <div className="text-[10px] font-bold text-white/45 uppercase tracking-wider mb-0.5">{t.profileMemberSince}</div>
                           <div className="text-xs text-white/90">{creationDate}</div>
                         </div>
                       </div>
@@ -1731,7 +1590,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                           <Hash size={18} />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-[10px] font-bold text-white/40 uppercase tracking-wider mb-0.5">UID</div>
+                          <div className="text-[10px] font-bold text-white/45 uppercase tracking-wider mb-0.5">UID</div>
                           <div className="text-xs font-mono text-white/60 truncate">{user.uid}</div>
                         </div>
                         <button
@@ -1751,7 +1610,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                                 <Smartphone size={14} />
                                 {lang === 'ru' ? 'Двухфакторная Аутентификация (2FA / TOTP)' : 'Two-Factor Authentication (2FA / TOTP)'}
                               </h4>
-                              <p className="text-[10px] text-white/50 leading-relaxed">
+                              <p className="text-[10px] text-white/55 leading-relaxed">
                                 {lang === 'ru'
                                   ? 'Защитите аккаунт одноразовыми 6-значными кодами из Google Authenticator, Microsoft Authenticator или Apple Passwords. Требуется для подтверждения критических операций.'
                                   : 'Protect your account with 6-digit one-time passcodes from Google Authenticator, Authy, or Apple Passwords. Required for critical security actions.'}
@@ -1760,7 +1619,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                             <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full shrink-0 border ${
                               totpConfig?.enabled
                                 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                                : 'bg-white/10 text-white/50 border-white/20'
+                                : 'bg-white/10 text-white/55 border-white/20'
                             }`}>
                               {totpConfig?.enabled
                                 ? (lang === 'ru' ? 'АКТИВНА' : 'ACTIVE')
@@ -1773,9 +1632,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               onClick={() => {
                                 setActiveProfileTab('security');
                                 setSecuritySubTab('2fa');
-                                setShowChats(false);
                               }}
-                              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#ff4d4d] hover:bg-white hover:text-[#15101e] text-[#15101e] transition-all rounded-xl text-xs font-black uppercase tracking-wider shadow-md active:scale-95 cursor-pointer glass-pill"
+                              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#ff4d4d] hover:bg-white hover:text-zinc-950 text-white transition-all rounded-xl text-xs font-black uppercase tracking-wider shadow-md active:scale-95 cursor-pointer"
                             >
                               <KeyRound size={14} className="shrink-0" />
                               <span>
@@ -1789,7 +1647,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               onClick={() => {
                                 setActiveProfileTab('activity_logs');
                                 setSecuritySubTab('activity_logs');
-                                setShowChats(false);
                               }}
                               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white/5 hover:bg-white/15 text-white/90 transition-all rounded-xl text-xs font-black uppercase tracking-wider active:scale-95 cursor-pointer border border-white/15 glass-pill"
                             >
@@ -1806,7 +1663,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                             </button>
 
                             {totpConfig?.enabled && (
-                              <span className="text-[11px] text-white/40 font-mono">
+                              <span className="text-[11px] text-white/50 font-mono">
                                 {totpConfig.backupCodes?.length || 0} {lang === 'ru' ? 'резервных кодов' : 'backup codes'}
                               </span>
                             )}
@@ -1821,11 +1678,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               <Shield size={14} />
                               {lang === 'ru' ? 'Защищенное резервное копирование' : 'Secure Backup & Restore'}
                             </h4>
-                            <p className="text-[10px] text-white/50 leading-relaxed">
+                            <p className="text-[10px] text-white/55 leading-relaxed">
                               {lang === 'ru'
-                                ? 'Экспортируйте ваши переписки, посты и теории в виде зашифрованного архива. Данные будут полностью скрыты от посторонних и расшифрованы только этой системой при восстановлении.'
-                                : 'Export your chat history, posts, and theories into a secure encrypted archive. Your data remains completely private and can only be decrypted by restoring it back onto this site.'}
+                                ? 'Экспортируйте ваши публикации, активности и теории в виде зашифрованного архива. Данные защищены вашей кодовой фразой и могут быть восстановлены только с её помощью.'
+                                : 'Export your activities, posts, and theories into a passphrase-encrypted archive. Your data stays private and requires your passphrase to restore.'}
                             </p>
+                          </div>
+
+                          <div className="relative">
+                            <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/45" />
+                            <input
+                              type="password"
+                              value={backupPassphrase}
+                              onChange={(e) => setBackupPassphrase(e.target.value)}
+                              placeholder={lang === 'ru' ? 'Кодовая фраза для шифрования / расшифровки...' : 'Backup encryption / restore passphrase...'}
+                              className="w-full glass-input border border-white/15 rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white placeholder-white/40 outline-none focus:border-[#ff4d4d]"
+                            />
                           </div>
 
                           <input
@@ -1835,6 +1703,36 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                             accept=".json"
                             className="hidden"
                           />
+
+                          {pendingRestoreFile && !isUploadingBackup && (
+                            <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                              <div className="text-xs text-white/90 min-w-0">
+                                <div className="font-bold truncate">{pendingRestoreFile.name}</div>
+                                <div className="text-[10px] text-white/60">
+                                  {lang === 'ru' ? 'Подтвердите восстановление из архива' : 'Confirm restoring from archive'}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPendingRestoreFile(null);
+                                    if (backupFileInputRef.current) backupFileInputRef.current.value = '';
+                                  }}
+                                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-white/70 hover:text-white bg-white/10 cursor-pointer"
+                                >
+                                  {lang === 'ru' ? 'Отмена' : 'Cancel'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => performRestoreBackup(pendingRestoreFile)}
+                                  className="px-3 py-1.5 rounded-lg text-xs font-black uppercase bg-[#ff4d4d] text-white hover:bg-white hover:text-zinc-950 cursor-pointer"
+                                >
+                                  {lang === 'ru' ? 'Восстановить' : 'Confirm'}
+                                </button>
+                              </div>
+                            </div>
+                          )}
 
                           {isUploadingBackup ? (
                             <div className="flex flex-col items-center justify-center p-4 glass-card rounded-xl border border-[#ff4d4d]/20 gap-3">
@@ -1848,11 +1746,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
                               <button
                                 onClick={handleDownloadData}
                                 disabled={isDownloadingData}
-                                className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#ff4d4d] text-[#15101e] hover:bg-white hover:scale-[1.02] transition-all rounded-xl text-xs font-black uppercase tracking-widest disabled:opacity-50 active:scale-95 shadow-md shadow-[#ff4d4d]/10 cursor-pointer glass-pill"
+                                className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#ff4d4d] text-white hover:bg-white hover:text-zinc-950 hover:scale-[1.02] transition-all rounded-xl text-xs font-black uppercase tracking-widest disabled:opacity-50 active:scale-95 shadow-md shadow-[#ff4d4d]/15 cursor-pointer"
                               >
                                 {isDownloadingData ? (
                                   <>
-                                    <div className="w-4 h-4 border-2 border-[#15101e] border-t-transparent rounded-full animate-spin shrink-0" />
+                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" />
                                     <span>{lang === 'ru' ? 'Шифрование...' : 'Encrypting...'}</span>
                                   </>
                                 ) : (
@@ -1880,65 +1778,43 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, lan
               </AnimatePresence>
             </div>
 
-          {/* Toast */}
-          <AnimatePresence>
-            {toast && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
-                className="absolute bottom-8 left-1/2 -translate-x-1/2 bg-[#ff4d4d] text-[#15101e] px-6 py-3 rounded-2xl text-sm font-black shadow-2xl border-2 border-white/20 uppercase tracking-widest z-[70]"
-              >
-                {toast}
-              </motion.div>
+            {/* Toast */}
+            <AnimatePresence>
+              {toast && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 10 }}
+                  className="absolute bottom-8 left-1/2 -translate-x-1/2 bg-[#ff4d4d] text-white px-6 py-3 rounded-2xl text-sm font-black shadow-2xl border border-white/25 uppercase tracking-wider z-[70] text-center max-w-[90%]"
+                >
+                  {toast}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* TOTP 2FA Setup Modal */}
+            {user && (
+              <TotpSetupModal
+                isOpen={isTotpModalOpen}
+                onClose={() => {
+                  setIsTotpModalOpen(false);
+                  if (user.uid) {
+                    fetchUserTotpConfig(user.uid).then(cfg => setTotpConfig(cfg));
+                  }
+                }}
+                lang={lang}
+                userId={user.uid}
+                userEmail={user.email || ''}
+                onTotpStatusChanged={() => {
+                  if (user.uid) {
+                    fetchUserTotpConfig(user.uid).then(cfg => setTotpConfig(cfg));
+                  }
+                }}
+              />
             )}
-          </AnimatePresence>
-
-          {/* Story Viewer Modal */}
-          <StoryViewerModal
-            isOpen={isViewerOpen}
-            onClose={() => setIsViewerOpen(false)}
-            stories={stories}
-            initialIndex={viewerIndex}
-            onLikeStory={toggleLikeStory}
-            onDeleteStory={deleteStory}
-            onMarkViewed={markStoryViewed}
-            lang={lang}
-          />
-
-          {/* Create Story Modal */}
-          <CreateStoryModal
-            isOpen={isCreateStoryOpen}
-            onClose={() => setIsCreateStoryOpen(false)}
-            onPublishStory={async (params) => {
-              await createStory(params);
-            }}
-            lang={lang}
-          />
-
-          {/* TOTP 2FA Setup Modal */}
-          {user && (
-            <TotpSetupModal
-              isOpen={isTotpModalOpen}
-              onClose={() => {
-                setIsTotpModalOpen(false);
-                if (user.uid) {
-                  fetchUserTotpConfig(user.uid).then(cfg => setTotpConfig(cfg));
-                }
-              }}
-              lang={lang}
-              userId={user.uid}
-              userEmail={user.email || ''}
-              onTotpStatusChanged={(enabled) => {
-                if (user.uid) {
-                  fetchUserTotpConfig(user.uid).then(cfg => setTotpConfig(cfg));
-                }
-              }}
-            />
-          )}
-        </motion.div>
-      </div>
-    </AnimatePresence>
+          </motion.div>
+        </div>
+      </AnimatePresence>
     </ModalPortal>
   );
 };

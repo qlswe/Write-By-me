@@ -5,7 +5,7 @@ import { Language, translations } from '../../data/translations';
 import { useAuth } from '../../hooks/useAuth';
 import { TimeAgo } from '../ui/TimeAgo';
 import { MediaViewer } from '../ui/MediaViewer';
-import { calculateReadTime } from '../../utils/time';
+import { calculateReadTime, calculateReadingStats } from '../../utils/time';
 import { getLocalizedCategory } from '../../utils/categories';
 import { sanitizeBeforeRender } from '../../utils/sanitizer';
 
@@ -33,7 +33,7 @@ export const BlogCard: React.FC<BlogCardProps> = React.memo(({
   const t = translations[lang];
   const { user, isAdmin } = useAuth();
   const [copied, setCopied] = useState(false);
-  const readTime = calculateReadTime(post.content, post.summary, lang);
+  const readingStats = calculateReadingStats(post.content, post.summary, lang);
 
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -86,9 +86,14 @@ export const BlogCard: React.FC<BlogCardProps> = React.memo(({
           <div className="px-3.5 py-1.5 rounded-full glass-pill text-[#e04343] text-[10px] font-black uppercase tracking-widest border border-[#e04343]/30 whitespace-nowrap shadow-sm">
             {getLocalizedCategory(post.category, lang)}
           </div>
-          <div className="px-3 py-1.5 rounded-full glass-pill text-white/80 text-[10px] font-bold tracking-wider border border-white/10 flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+          <div
+            className="px-3 py-1.5 rounded-full glass-pill text-white/85 text-[10px] font-bold tracking-wider border border-white/10 flex items-center gap-1.5 shadow-sm whitespace-nowrap hover:border-white/25 transition-all"
+            title={readingStats.tooltip}
+          >
             <Clock size={11} className="text-[#e04343]" />
-            <span>{readTime} {t.minRead || (lang === 'ru' ? 'мин чтения' : 'min read')}</span>
+            <span>{readingStats.minutes} {t.minRead || (lang === 'ru' ? 'мин чтения' : 'min read')}</span>
+            <span className="text-white/25">•</span>
+            <span className="text-white/60 font-medium">{readingStats.wordCount.toLocaleString()} {readingStats.wordsLabel}</span>
           </div>
           <div className="flex items-center gap-1.5 text-white/40 text-[10px] font-bold uppercase tracking-widest ml-1">
             <Calendar size={10} />
@@ -143,7 +148,7 @@ export const BlogCard: React.FC<BlogCardProps> = React.memo(({
       <div className="flex items-center justify-between gap-3 mt-auto pt-4 border-t border-white/10">
         <button
           onClick={(e) => { e.stopPropagation(); onClick(); }}
-          className="flex items-center gap-2 text-[#15101e] bg-[#ff4d4d] hover:bg-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-md active:scale-95 glass-pill cursor-pointer"
+          className="flex items-center gap-2 text-white bg-[#ff4d4d] hover:bg-white hover:text-[#15101e] px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-md active:scale-95 cursor-pointer"
         >
           {t.readArticle || "Read More"} <ArrowRight size={14} />
         </button>

@@ -6,7 +6,7 @@ let globalThreatsBlocked = parseInt(safeStorage.getItem('aha_threats_blocked') |
 export const getThreatsBlockedCount = () => globalThreatsBlocked;
 
 // Allowed embed domains for iframes (YouTube, VK, Rutube, Vimeo, Coub)
-const ALLOWED_IFRAME_HOSTS = [
+export const ALLOWED_IFRAME_HOSTS = [
   'www.youtube.com',
   'youtube.com',
   'youtu.be',
@@ -155,6 +155,30 @@ export const sanitizePlainText = (input: string, maxLength?: number): string => 
 };
 
 /**
+ * Sanitizes Markdown source text without escaping '>' blockquotes or '<' inside code blocks.
+ * Strips control characters, bidi overrides, javascript:/vbscript: URIs, inline event handlers,
+ * and dangerous raw tags (<script>, <style>, <object>, <embed>, <form>, <meta>, <base>, <link>).
+ */
+export const sanitizeMarkdownText = (input: string, maxLength: number = 12000): string => {
+  if (!input || typeof input !== 'string') return '';
+
+  let cleaned = stripDangerousChars(input, { allowNewlines: true, maxLength });
+
+  if (safeStorage.getItem('aha_censor_mode') === 'true') {
+    const badWords = ['fuck', 'shit', 'bitch', 'asshole', 'dick', 'cunt'];
+    const rx = new RegExp(`\\b(${badWords.join('|')})\\b`, 'gi');
+    cleaned = cleaned.replace(rx, '***');
+  }
+
+  // Strip dangerous raw HTML container tags with body
+  cleaned = cleaned
+    .replace(/<\s*(script|style|object|embed|form|svg)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
+    .replace(/<\s*\/?\s*(script|style|object|embed|form|meta|base|link|input|textarea|button|select|svg)\b[^>]*>/gi, '');
+
+  return cleaned.trim();
+};
+
+/**
  * Core content sanitizer that prevents XSS while supporting allowed rich formatting & tags
  */
 export const sanitizeContent = (dirty: string): string => {
@@ -220,7 +244,8 @@ export const sanitizeContent = (dirty: string): string => {
 
     if (data.tagName === 'img' || data.tagName === 'source') {
       const src = el.getAttribute?.('src') || '';
-      if (src && !isSafeUrl(src) && !src.startsWith('data:image/')) {
+      const lowerSrc = src.trim().toLowerCase();
+      if (src && !isSafeUrl(src) && (!lowerSrc.startsWith('data:image/') || lowerSrc.startsWith('data:image/svg+xml'))) {
         el.removeAttribute?.('src');
       }
       el.setAttribute('loading', 'lazy');
@@ -230,9 +255,9 @@ export const sanitizeContent = (dirty: string): string => {
 
   const clean = DOMPurify.sanitize(text, {
     ALLOWED_TAGS: allowedTags,
-    ALLOWED_ATTR: ['href', 'target', 'rel', 'src', 'alt', 'class', 'className', 'controls', 'autoplay', 'loop', 'muted', 'poster', 'type', 'width', 'height', 'frameborder', 'allow', 'allowfullscreen', 'style', 'id', 'title', 'loading', 'decoding', 'sandbox'],
+    ALLOWED_ATTR: ['href', 'target', 'rel', 'src', 'alt', 'class', 'className', 'controls', 'autoplay', 'loop', 'muted', 'poster', 'type', 'width', 'height', 'frameborder', 'allow', 'allowfullscreen', 'title', 'loading', 'decoding', 'sandbox'],
     FORBID_TAGS: ['script', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'meta', 'base', 'link', 'style'],
-    FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur', 'formaction', 'action'],
+    FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur', 'formaction', 'action', 'srcdoc', 'id', 'style'],
     ALLOW_DATA_ATTR: false
   });
 

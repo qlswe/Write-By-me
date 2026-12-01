@@ -88,12 +88,16 @@ export function useUserPosts(userId?: string) {
         } catch (e) {}
       }
     };
-    fetchFallback();
-    const fallbackInterval = setInterval(fetchFallback, 10000);
+    let fallbackInterval: ReturnType<typeof setInterval> | null = null;
+    if (vercelFallback.isAvailable()) {
+      fetchFallback();
+      fallbackInterval = setInterval(fetchFallback, 10000);
+    }
 
     return () => {
+      clearTimeout(safetyTimer);
       unsubscribe();
-      clearInterval(fallbackInterval);
+      if (fallbackInterval) clearInterval(fallbackInterval);
     };
   }, [userId]);
 

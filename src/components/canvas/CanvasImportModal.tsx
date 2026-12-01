@@ -82,7 +82,7 @@ export const CanvasImportModal: React.FC<CanvasImportModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md"
           onClick={onClose}
         >
           <motion.div
@@ -90,34 +90,33 @@ export const CanvasImportModal: React.FC<CanvasImportModalProps> = ({
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.95, y: 15 }}
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#15101e] border border-[#3d2b4f] rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl relative text-white"
+            className="glass-modal border border-white/15 rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl relative text-white"
           >
             <button
               onClick={onClose}
-              className="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors"
+              className="absolute top-6 right-6 p-2 rounded-full glass-pill text-white/60 hover:text-white transition-colors cursor-pointer"
             >
-              <X size={20} />
+              <X size={18} />
             </button>
 
             <div className="flex items-center gap-3 mb-4">
-              <div className="p-2.5 bg-[#ff4d4d]/10 rounded-2xl border border-[#ff4d4d]/30 text-[#ff4d4d]">
+              <div className="p-2.5 bg-[#ff4d4d]/15 rounded-2xl border border-[#ff4d4d]/30 text-[#ff4d4d]">
                 <Upload size={24} />
               </div>
               <div>
                 <h3 className="text-xl font-black text-white uppercase tracking-wider">
                   {loc('Импорт изображения в пиксель-арт', 'Import Image to Pixel Art')}
                 </h3>
-                <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">
+                <p className="text-xs text-white/55 font-bold uppercase tracking-wider">
                   {loc('Преобразование любой картинки в пиксели', 'Convert any photo or graphic into editable pixels')}
                 </p>
               </div>
             </div>
 
             <div className="space-y-4">
-
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-[#3d2b4f] hover:border-[#ff4d4d] rounded-2xl p-6 text-center cursor-pointer transition-all bg-[#1f172e]/50 hover:bg-[#1f172e]"
+                className="border-2 border-dashed border-white/20 hover:border-[#ff4d4d] rounded-2xl p-6 text-center cursor-pointer transition-all glass-panel hover:bg-white/[0.08]"
               >
                 <input
                   ref={fileInputRef}
@@ -126,23 +125,22 @@ export const CanvasImportModal: React.FC<CanvasImportModalProps> = ({
                   onChange={handleFileChange}
                   className="hidden"
                 />
-                <ImageIcon className="w-10 h-10 text-gray-400 mx-auto mb-2" />
-                <p className="text-sm font-bold text-gray-200">
+                <ImageIcon className="w-10 h-10 text-white/50 mx-auto mb-2" />
+                <p className="text-sm font-bold text-white/90">
                   {selectedImageSrc
                     ? loc('Выбрать другой файл...', 'Choose another image...')
                     : loc('Нажмите для загрузки PNG / JPG / WebP', 'Click to upload PNG / JPG / WebP')}
                 </p>
-                <p className="text-[10px] text-gray-500 mt-1 uppercase font-mono tracking-wider">
+                <p className="text-[11px] text-white/45 mt-1 uppercase font-mono tracking-wider">
                   {loc('Автоматическая растеризация и квантование', 'Automatic pixelation & quantization')}
                 </p>
               </div>
 
               {selectedImageSrc && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#1f172e] p-4 rounded-2xl border border-[#3d2b4f]/60">
-
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 glass-panel p-4 rounded-2xl border border-white/15">
                   <div className="space-y-3">
                     <div>
-                      <label className="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1.5">
+                      <label className="block text-[10px] font-black uppercase tracking-widest text-white/55 mb-1.5">
                         {loc('Размер сетки (Разрешение):', 'Grid Resolution:')}
                       </label>
                       <div className="flex flex-wrap gap-1.5">
@@ -150,10 +148,10 @@ export const CanvasImportModal: React.FC<CanvasImportModalProps> = ({
                           <button
                             key={sz}
                             onClick={() => handleSizeChange(sz)}
-                            className={`px-2.5 py-1 text-xs font-black rounded-lg transition-all ${
+                            className={`px-2.5 py-1 text-xs font-black rounded-xl transition-all tabular-nums cursor-pointer ${
                               targetSize === sz
-                                ? 'bg-[#ff4d4d] text-[#15101e]'
-                                : 'bg-[#15101e] text-gray-400 hover:text-white border border-[#3d2b4f]'
+                                ? 'bg-[#ff4d4d] text-white'
+                                : 'glass-pill text-white/65 hover:text-white border border-white/15'
                             }`}
                           >
                             {sz}x{sz}
@@ -163,9 +161,9 @@ export const CanvasImportModal: React.FC<CanvasImportModalProps> = ({
                     </div>
 
                     <div>
-                      <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">
+                      <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-white/55 mb-1">
                         <span>{loc('Порог прозрачности:', 'Alpha Threshold:')}</span>
-                        <span className="font-mono text-[#ff4d4d]">{alphaThreshold}</span>
+                        <span className="font-mono text-[#ff4d4d] tabular-nums">{alphaThreshold}</span>
                       </div>
                       <input
                         type="range"
@@ -173,22 +171,22 @@ export const CanvasImportModal: React.FC<CanvasImportModalProps> = ({
                         max="254"
                         value={alphaThreshold}
                         onChange={(e) => handleThresholdChange(Number(e.target.value))}
-                        className="w-full accent-[#ff4d4d] bg-[#15101e] cursor-pointer"
+                        className="w-full accent-[#ff4d4d] cursor-pointer"
                       />
                     </div>
 
-                    <div className="text-[10px] text-gray-400 font-mono">
+                    <div className="text-[10px] text-white/55 font-mono">
                       {loc('Распознано пикселей:', 'Pixels detected:')}{' '}
-                      <span className="text-[#ff4d4d] font-bold">{Object.keys(previewPixels).length}</span>
+                      <span className="text-[#ff4d4d] font-bold tabular-nums">{Object.keys(previewPixels).length}</span>
                     </div>
                   </div>
 
                   {/* Right: Live Preview Box */}
-                  <div className="flex flex-col items-center justify-center p-2 bg-[#15101e] rounded-xl border border-[#3d2b4f]/60">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">
+                  <div className="flex flex-col items-center justify-center p-2 glass-card rounded-2xl border border-white/10">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-white/55 mb-2">
                       {loc('Превью результата', 'Live Pixel Preview')}
                     </p>
-                    <div className="w-32 h-32 bg-[#0d0b14] border border-[#3d2b4f] rounded-lg overflow-hidden relative shadow-inner">
+                    <div className="w-32 h-32 bg-black/50 border border-white/15 rounded-xl overflow-hidden relative shadow-inner">
                       {isProcessing ? (
                         <div className="absolute inset-0 flex items-center justify-center">
                           <div className="w-6 h-6 border-2 border-[#ff4d4d] border-t-transparent rounded-full animate-spin" />
@@ -221,17 +219,17 @@ export const CanvasImportModal: React.FC<CanvasImportModalProps> = ({
               )}
             </div>
 
-            <div className="mt-6 pt-4 border-t border-[#3d2b4f]/40 flex gap-3 justify-end">
+            <div className="mt-6 pt-4 border-t border-white/10 flex gap-3 justify-end">
               <button
                 onClick={onClose}
-                className="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white font-black uppercase text-xs rounded-xl transition-all"
+                className="px-5 py-2.5 glass-pill hover:bg-white/15 text-white/75 hover:text-white font-black uppercase text-xs rounded-2xl transition-all cursor-pointer"
               >
                 {loc('Отмена', 'Cancel')}
               </button>
               <button
                 onClick={handleApply}
                 disabled={Object.keys(previewPixels).length === 0}
-                className="px-6 py-2.5 bg-[#ff4d4d] hover:bg-[#ff7a7a] disabled:opacity-40 disabled:cursor-not-allowed text-[#15101e] font-black uppercase text-xs rounded-xl transition-all shadow-lg flex items-center gap-1.5"
+                className="px-6 py-2.5 bg-[#ff4d4d] hover:bg-[#ff6666] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black uppercase text-xs rounded-2xl transition-all shadow-lg flex items-center gap-1.5 cursor-pointer"
               >
                 <Check size={16} />
                 {loc('Загрузить на холст', 'Load onto Canvas')}

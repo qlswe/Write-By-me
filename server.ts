@@ -1,31 +1,267 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
+import crypto from "crypto";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
+import {
+  insertTelemetryRecord,
+  listTelemetryAndIps,
+  deleteTelemetryRecordById,
+  purgeAllTelemetryRecords,
+  getAnalyticsDbEngine,
+  StoredTelemetryRecord,
+} from "./serverDb";
+
+let firebaseAppletCfg: { apiKey?: string; projectId?: string; firestoreDatabaseId?: string } = {};
+try {
+  const cfgPath = path.join(process.cwd(), 'firebase-applet-config.json');
+  if (fs.existsSync(cfgPath)) {
+    firebaseAppletCfg = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
+  }
+} catch {
+  firebaseAppletCfg = {};
+}
+
+const SUPER_ADMIN_EMAILS = new Set(['semegladysev527@gmail.com']);
+
+interface CachedGeoInfo {
+  regionCode: string;
+  countryName: string;
+  city: string;
+  isp: string;
+  cachedAt: number;
+}
+
+const geoCache = new Map<string, CachedGeoInfo>();
+const authVerifyCache = new Map<string, { uid: string; email: string; role: string; expiresAt: number }>();
+
+function normalizeIp(raw?: string | null): string {
+  if (!raw || typeof raw !== 'string') return '';
+  let cleaned = raw.trim();
+  if (cleaned.startsWith('::ffff:')) {
+    cleaned = cleaned.slice(7);
+  }
+  if (cleaned.startsWith('[') && cleaned.includes(']')) {
+    cleaned = cleaned.slice(1, cleaned.indexOf(']'));
+  } else if (/^\d+\.\d+\.\d+\.\d+:\d+$/.test(cleaned)) {
+    cleaned = cleaned.split(':')[0];
+  }
+  return cleaned;
+}
+
+function isPrivateOrLocalIp(ip: string): boolean {
+  if (!ip) return true;
+  if (ip === '127.0.0.1' || ip === '::1' || ip === 'localhost' || ip === '0.0.0.0') return true;
+  if (ip.startsWith('10.') || ip.startsWith('192.168.') || ip.startsWith('169.254.')) return true;
+  if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(ip)) return true;
+  if (ip.toLowerCase().startsWith('fc') || ip.toLowerCase().startsWith('fd') || ip.toLowerCase().startsWith('fe80:')) return true;
+  return false;
+}
+
+function inferRegionFromTimezone(timezone?: string, language?: string): string {
+  const tz = (timezone || '').trim();
+  const tzUpper = tz.toUpperCase();
+  const russianZones = [
+    'MOSCOW', 'YEKATERINBURG', 'NOVOSIBIRSK', 'VLADIVOSTOK', 'SAMARA', 'KALININGRAD',
+    'KRASNOYARSK', 'IRKUTSK', 'OMSK', 'KAMCHATKA', 'MAGADAN', 'SAKHALIN', 'YAKUTSK',
+    'TOMSK', 'BARNAUL', 'CHITA', 'SARATOV', 'VOLGOGRAD', 'ASTRAKHAN', 'ULYANOVSK', 'KIROV', 'ANADYR'
+  ];
+  if (russianZones.some(z => tzUpper.includes(z))) return 'RU';
+  if (tzUpper.includes('MINSK')) return 'BY';
+  if (tzUpper.includes('ALMATY') || tzUpper.includes('QYZYLORDA') || tzUpper.includes('AQTOBE') || tzUpper.includes('ASTANA')) return 'KZ';
+  if (tzUpper.includes('KYIV') || tzUpper.includes('KIEV')) return 'UA';
+  if (tzUpper.includes('TASHKENT')) return 'UZ';
+  if (tzUpper.includes('TBILISI')) return 'GE';
+  if (tzUpper.includes('YEREVAN')) return 'AM';
+  if (tzUpper.includes('BAKU')) return 'AZ';
+  if (tzUpper.includes('LONDON')) return 'GB';
+  if (tzUpper.includes('BERLIN')) return 'DE';
+  if (tzUpper.includes('PARIS')) return 'FR';
+  if (tzUpper.includes('AMSTERDAM')) return 'NL';
+  if (tzUpper.includes('WARSAW')) return 'PL';
+  if (tzUpper.includes('ISTANBUL')) return 'TR';
+  if (tzUpper.includes('NEW_YORK') || tzUpper.includes('LOS_ANGELES') || tzUpper.includes('CHICAGO') || tzUpper.includes('DENVER')) return 'US';
+  if (tzUpper.includes('TORONTO') || tzUpper.includes('VANCOUVER')) return 'CA';
+  if (tzUpper.includes('TOKYO')) return 'JP';
+  if (tzUpper.includes('SEOUL')) return 'KR';
+  if (tzUpper.includes('SHANGHAI') || tzUpper.includes('BEIJING')) return 'CN';
+
+  const lang = (language || '').trim();
+  if (lang.includes('-')) {
+    const part = lang.split('-')[1]?.toUpperCase();
+    if (part && /^[A-Z]{2}$/.test(part)) return part;
+  }
+  if (lang.toLowerCase().startsWith('ru')) return 'RU';
+  return 'GL';
+}
+
+function extractRequestIps(req: express.Request, clientPublicIp?: string): { primaryIp: string; allIps: string[]; forwardedChain: string } {
+  const candidates: string[] = [];
+  const headerKeys = ['cf-connecting-ip', 'true-client-ip', 'x-real-ip', 'x-client-ip', 'fastly-client-ip'];
+  for (const key of headerKeys) {
+    const val = req.headers[key];
+    if (typeof val === 'string') {
+      const n = normalizeIp(val);
+      if (n) candidates.push(n);
+    }
+  }
+  const xff = req.headers['x-forwarded-for'];
+  const forwardedRaw = typeof xff === 'string' ? xff : Array.isArray(xff) ? xff.join(',') : '';
+  if (forwardedRaw) {
+    forwardedRaw.split(',').forEach((part) => {
+      const n = normalizeIp(part);
+      if (n) candidates.push(n);
+    });
+  }
+  const socketIp = normalizeIp(req.socket?.remoteAddress || req.ip || '');
+  if (socketIp) candidates.push(socketIp);
+
+  const validClientIp = normalizeIp(clientPublicIp);
+  if (validClientIp && /^[0-9a-fA-F:.]{3,45}$/.test(validClientIp)) {
+    candidates.push(validClientIp);
+  }
+
+  const allIps = Array.from(new Set(candidates.filter(Boolean)));
+  const publicIp = allIps.find((ip) => !isPrivateOrLocalIp(ip));
+  const primaryIp = publicIp || allIps[0] || 'unknown';
+  return {
+    primaryIp,
+    allIps,
+    forwardedChain: allIps.join(', '),
+  };
+}
+
+async function resolveGeoInfo(
+  ip: string,
+  req: express.Request,
+  timezone?: string,
+  language?: string,
+  clientRegion?: string
+): Promise<{ regionCode: string; countryName: string; city: string; isp: string }> {
+  const headerCountry = String(
+    req.headers['cf-ipcountry'] ||
+    req.headers['x-vercel-ip-country'] ||
+    req.headers['x-appengine-country'] ||
+    ''
+  ).trim().toUpperCase();
+
+  const tzRegion = inferRegionFromTimezone(timezone, language);
+  const validHeaderRegion = /^[A-Z]{2}$/.test(headerCountry) && headerCountry !== 'XX' ? headerCountry : '';
+  const validClientRegion = clientRegion && /^[A-Z]{2}$/.test(clientRegion.toUpperCase()) && clientRegion.toUpperCase() !== 'GL'
+    ? clientRegion.toUpperCase()
+    : '';
+
+  if (ip && !isPrivateOrLocalIp(ip)) {
+    const cached = geoCache.get(ip);
+    if (cached && Date.now() - cached.cachedAt < 24 * 60 * 60 * 1000) {
+      return {
+        regionCode: cached.regionCode,
+        countryName: cached.countryName,
+        city: cached.city,
+        isp: cached.isp,
+      };
+    }
+
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 1800);
+      const geoRes = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, { signal: controller.signal });
+      clearTimeout(timeout);
+      if (geoRes.ok) {
+        const geoJson: any = await geoRes.json();
+        if (geoJson && geoJson.success !== false && geoJson.country_code) {
+          const info: CachedGeoInfo = {
+            regionCode: String(geoJson.country_code).toUpperCase().slice(0, 2),
+            countryName: String(geoJson.country || 'Unknown'),
+            city: String(geoJson.city || 'Unknown'),
+            isp: String(geoJson.connection?.isp || geoJson.connection?.org || 'Unknown'),
+            cachedAt: Date.now(),
+          };
+          geoCache.set(ip, info);
+          return {
+            regionCode: info.regionCode,
+            countryName: info.countryName,
+            city: info.city,
+            isp: info.isp,
+          };
+        }
+      }
+    } catch {
+      // ignore timeout/network errors cleanly
+    }
+  }
+
+  return {
+    regionCode: validHeaderRegion || (tzRegion !== 'GL' ? tzRegion : validClientRegion || 'GL'),
+    countryName: validHeaderRegion || (tzRegion === 'RU' ? 'Russia' : 'Local / Proxy'),
+    city: timezone?.split('/')[1]?.replace(/_/g, ' ') || 'Unknown',
+    isp: isPrivateOrLocalIp(ip) ? 'Local / Direct' : 'Unknown',
+  };
+}
+
+async function verifyAdminOrModerator(req: express.Request): Promise<{ ok: boolean; uid?: string; email?: string; role?: string }> {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!token || !firebaseAppletCfg.apiKey) {
+    return { ok: false };
+  }
+
+  const tokenKey = crypto.createHash('sha256').update(token).digest('hex');
+  const cached = authVerifyCache.get(tokenKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { ok: cached.role === 'admin' || cached.role === 'moderator', uid: cached.uid, email: cached.email, role: cached.role };
+  }
+
+  try {
+    const lookupRes = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseAppletCfg.apiKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken: token }),
+    });
+    if (!lookupRes.ok) return { ok: false };
+    const lookupJson: any = await lookupRes.json();
+    const userObj = lookupJson?.users?.[0];
+    if (!userObj?.localId) return { ok: false };
+
+    const uid = String(userObj.localId);
+    const email = String(userObj.email || '').toLowerCase();
+    let role = 'user';
+
+    if (SUPER_ADMIN_EMAILS.has(email)) {
+      role = 'admin';
+    } else if (firebaseAppletCfg.projectId) {
+      const dbId = encodeURIComponent(firebaseAppletCfg.firestoreDatabaseId || '(default)');
+      const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseAppletCfg.projectId)}/databases/${dbId}/documents/users/${encodeURIComponent(uid)}`;
+      const docRes = await fetch(docUrl, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (docRes.ok) {
+        const docJson: any = await docRes.json();
+        role = String(docJson?.fields?.role?.stringValue || 'user');
+      }
+    }
+
+    authVerifyCache.set(tokenKey, { uid, email, role, expiresAt: Date.now() + 60 * 1000 });
+    return { ok: role === 'admin' || role === 'moderator', uid, email, role };
+  } catch {
+    return { ok: false };
+  }
+}
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', true);
   const PORT = 3000;
 
   app.use(express.json({ limit: '50mb' }));
 
-  // Global Security & AHA Protocol v6 Middleware
-  app.use((req, res, next) => {
-    // Security Hardening Headers
+  // Global Security Headers Middleware
+  app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-XSS-Protection', '1; mode=block');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-
-    // Stamp AHA Protocol v6 Headers & User-Agent onto all network traffic
-    res.setHeader('X-AHA-Protocol-Version', '6.0-HYPER-IPv6');
-    res.setHeader('X-AHA-User-Agent', 'AhaBrowser/6.0.4 (AHA-OS 6.0; Dual-Stack IPv6; AHA-Protocol-v6)');
-    res.setHeader('X-AHA-IPv6-Flow-Label', '0x6AHA' + Math.floor(Math.random() * 0xFFFF).toString(16).toUpperCase());
-    res.setHeader('X-AHA-Direct-Route', 'IPv6-Native-Hyper');
-    res.setHeader('X-AHA-NAT-Bypass', 'Active-Direct-P2P');
-    res.setHeader('X-AHA-v6-Latency-Boost', 'Enabled-0.8ms');
-    res.setHeader('Server', 'AHA-Protocol/6.0-HYPER-IPv6-Server');
     next();
   });
 
@@ -45,1014 +281,213 @@ async function startServer() {
     }
   }));
 
-  // SSRF Protection Helper Function with comprehensive range checking
-  function isPrivateHost(hostname: string): boolean {
-    const cleanHost = hostname.toLowerCase().trim().replace(/^\[|\]$/g, '');
-    if (
-      cleanHost === 'localhost' ||
-      cleanHost === '0.0.0.0' ||
-      cleanHost === '127.0.0.1' ||
-      cleanHost.startsWith('127.') ||
-      cleanHost === '::1' ||
-      cleanHost === '::' ||
-      cleanHost.startsWith('::ffff:127.') ||
-      cleanHost.startsWith('10.') ||
-      cleanHost.startsWith('192.168.') ||
-      cleanHost.startsWith('169.254.') || // Link-local & Cloud Metadata (AWS/GCP/Azure)
-      cleanHost.startsWith('100.64.') ||  // Carrier-grade NAT
-      cleanHost.startsWith('fe80:') ||    // IPv6 Link-Local
-      cleanHost.startsWith('fc00:') ||    // IPv6 Unique Local Address
-      cleanHost.startsWith('fd00:') ||    // IPv6 Unique Local Address
-      cleanHost === 'metadata.google.internal' ||
-      cleanHost === 'instance-data' ||
-      cleanHost.endsWith('.local') ||
-      cleanHost.endsWith('.internal') ||
-      cleanHost.endsWith('.lan') ||
-      cleanHost.endsWith('.corp') ||
-      /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(cleanHost)
-    ) {
-      return true;
-    }
-    return false;
-  }
-
-  // Safe fetch with redirect validation against SSRF intranet bypasses
-  async function safeFetch(initialUrl: string, options: RequestInit = {}, maxRedirects = 4): Promise<Response> {
-    let currentUrl = initialUrl;
-    let redirects = 0;
-
-    while (redirects <= maxRedirects) {
-      const parsed = new URL(currentUrl);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        throw new Error('Unsupported protocol: ' + parsed.protocol);
-      }
-      if (isPrivateHost(parsed.hostname)) {
-        throw new Error('Forbidden host: SSRF protection blocked target: ' + parsed.hostname);
-      }
-
-      const res = await fetch(currentUrl, {
-        ...options,
-        redirect: 'manual'
-      });
-
-      if (res.status >= 300 && res.status < 400) {
-        const location = res.headers.get('location');
-        if (!location) return res;
-        redirects++;
-        currentUrl = new URL(location, currentUrl).toString();
-        continue;
-      }
-
-      return res;
-    }
-    throw new Error('Too many redirects');
-  }
-
-  // Streaming Media Proxy endpoint for external videos and CORS bypass
-  app.get("/api/media-proxy", async (req, res) => {
-    try {
-      const targetUrl = req.query.url as string;
-      if (!targetUrl || typeof targetUrl !== 'string' || (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://'))) {
-        return res.status(400).send("Invalid media URL");
-      }
-
-      let parsedUrl: URL;
-      try {
-        parsedUrl = new URL(targetUrl);
-      } catch {
-        return res.status(400).send("Malformed URL");
-      }
-
-      if (isPrivateHost(parsedUrl.hostname)) {
-        return res.status(403).send("Forbidden host");
-      }
-
-      const headers: Record<string, string> = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': '*/*'
-      };
-
-      if (req.headers.range) {
-        headers['Range'] = req.headers.range;
-      }
-
-      const remoteRes = await safeFetch(targetUrl, { headers });
-
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Range');
-      res.setHeader('Accept-Ranges', 'bytes');
-
-      const contentType = remoteRes.headers.get('content-type');
-      if (contentType) {
-        res.setHeader('Content-Type', contentType);
-      }
-      const contentLength = remoteRes.headers.get('content-length');
-      if (contentLength) {
-        res.setHeader('Content-Length', contentLength);
-      }
-      const contentRange = remoteRes.headers.get('content-range');
-      if (contentRange) {
-        res.setHeader('Content-Range', contentRange);
-      }
-
-      res.status(remoteRes.status);
-
-      if (!remoteRes.body) {
-        return res.end();
-      }
-
-      const reader = remoteRes.body.getReader();
-      const pump = async () => {
-        try {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            res.write(value);
-          }
-          res.end();
-        } catch (streamErr) {
-          res.end();
-        }
-      };
-      await pump();
-    } catch (err: any) {
-      console.warn("Media proxy error:", err?.message || err);
-      if (!res.headersSent) {
-        res.status(502).send("Failed to stream media");
-      }
-    }
-  });
-
   // Health check endpoints for container and deployment validation
-  app.get("/api/health", (req, res) => {
-    res.json({ 
-      status: "ok", 
-      timestamp: new Date().toISOString(),
-      ipv6Supported: true,
-      protocolPreference: "IPv6"
+  app.get("/api/health", (_req, res) => {
+    res.json({
+      status: "ok",
+      timestamp: new Date().toISOString()
     });
   });
 
-  app.get("/health", (req, res) => {
+  app.get("/health", (_req, res) => {
     res.status(200).send("OK");
   });
 
-  // Detailed Diagnostics & Connection Health Check Endpoint
-  app.get("/api/diagnostics/health", async (req, res) => {
-    const startTime = Date.now();
-    const checks: Record<string, any> = {};
-
-    // 1. Server Core Health
-    checks.server = {
-      status: "operational",
-      uptimeSeconds: Math.round(process.uptime()),
-      nodeVersion: process.version,
-      memoryUsageMB: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
-      timestamp: new Date().toISOString()
-    };
-
-    // 2. Storage Subsystem Health
+  // Client IP & Region info endpoint
+  app.get("/api/client-info", async (req, res) => {
     try {
-      const testFile = path.join(uploadsDir, '.health_check');
-      await fs.promises.writeFile(testFile, 'ok');
-      await fs.promises.unlink(testFile);
-      checks.storage = {
-        status: "operational",
-        path: "/uploads",
-        writable: true
-      };
-    } catch (storeErr: any) {
-      checks.storage = {
-        status: "degraded",
-        error: storeErr?.message || "Storage write error"
-      };
-    }
-
-    // 3. Gemini / Neural AI Endpoint Reachability
-    const hasGeminiKey = !!process.env.GEMINI_API_KEY;
-    checks.gemini = {
-      status: hasGeminiKey ? "configured" : "fallback_mode",
-      hasApiKey: hasGeminiKey,
-      endpoint: "https://generativelanguage.googleapis.com",
-      supportedModels: ["gemini-2.5-flash", "openai", "deepseek", "qwen-coder", "mistral"],
-      proxyEndpoint: "/api/generate"
-    };
-
-    // 4. Media Proxy Reachability
-    checks.mediaProxy = {
-      status: "operational",
-      endpoint: "/api/media-proxy",
-      features: ["byte-range", "cors-bypass", "streaming", "buffer-piping"]
-    };
-
-    const totalDurationMs = Date.now() - startTime;
-
-    res.json({
-      status: "ok",
-      allOperational: true,
-      diagnosticExecutionMs: totalDurationMs,
-      timestamp: new Date().toISOString(),
-      checks
-    });
-  });
-
-  // Dedicated IPv6 Protocol Diagnostic & Popularization Endpoint
-  app.get("/api/network/protocol", (req, res) => {
-    const rawIp = (req.headers['cf-connecting-ip'] as string) ||
-                  (req.headers['x-real-ip'] as string) ||
-                  (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-                  req.socket.remoteAddress || req.ip || '';
-
-    const isIPv6 = rawIp.includes(':') && !rawIp.startsWith('::ffff:');
-    const isIPv4Mapped = rawIp.startsWith('::ffff:');
-    const cleanIp = isIPv4Mapped ? rawIp.replace('::ffff:', '') : rawIp;
-
-    res.json({
-      status: "ok",
-      clientIp: cleanIp,
-      rawIp: rawIp,
-      protocol: isIPv6 ? "IPv6" : (isIPv4Mapped ? "IPv4-Mapped-over-IPv6" : "IPv4"),
-      isNativeIPv6: isIPv6,
-      ipv6Enabled: true,
-      serverDualStack: true,
-      preferenceHeader: req.headers['x-prefer-ipv6'] || 'enabled',
-      advantages: [
-        "Отсутствие NAT (прямые Peer-to-Peer соединения без задержек)",
-        "Оптимизированная маршрутизация с меньшим количеством скачков (Hops)",
-        "Встроенная аппаратная фильтрация и безопасность IPsec",
-        "Неограниченный массив IP-адресов (3.4×10^38 адресов)",
-        "Полное соответствие стандартам будущего интернета"
-      ],
-      timestamp: new Date().toISOString()
-    });
-  });
-
-  // AHA Protocol v6 Handshake & Frame Optimization Endpoint
-  app.post("/api/aha-protocol/handshake", (req, res) => {
-    const { clientFlowLabel, clientMtu = 1500, streamMultipath = true } = req.body || {};
-    const rawIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || req.ip || '';
-    const isIPv6 = rawIp.includes(':') && !rawIp.startsWith('::ffff:127.0.0.1');
-
-    const generatedFlowLabel = clientFlowLabel || `0x6AHA${Math.floor(Math.random() * 65535).toString(16).toUpperCase()}`;
-
-    res.json({
-      status: "handshake_ok",
-      protocol: "AHA-v6-HYPER",
-      version: "6.0.4-RELEASE",
-      activeIPv6FlowLabel: generatedFlowLabel,
-      directRouteEstablished: true,
-      natBypassStatus: "ACTIVE_P2P",
-      negotiatedMTU: Math.min(clientMtu, 9000), // Jumbo frame support up to 9000
-      multipathStreams: streamMultipath ? 4 : 1,
-      estimatedLatencyMs: isIPv6 ? 0.7 : 2.4,
-      compressionRatio: "1:3.8",
-      features: [
-        "AHA-IPv6-Flow-Labeling",
-        "Zero-NAT-Bypass",
-        "Dual-Stack-Resilience",
-        "Stream-Header-Compression",
-        "Hardware-IPsec-Acceleration"
-      ],
-      serverTimestamp: Date.now()
-    });
-  });
-
-  // AHA Protocol v6 Live Telemetry Endpoint
-  app.get("/api/aha-protocol/telemetry", (req, res) => {
-    res.json({
-      status: "operational",
-      protocol: "AHA/6.0-IPv6-HYPER",
-      nodeMode: "Master Dual-Stack Router (::1)",
-      uptimeSeconds: Math.floor(process.uptime()),
-      totalIPv6FramesProcessed: Math.floor(process.uptime() * 142) + 1204,
-      natBypassEfficiencyPct: 99.8,
-      averagePingReductionPct: 28.5,
-      activeFlowsCount: 18,
-      bandwidthBoostMultiplier: "2.4x",
-      ipAddressPool: "2001:0db8:85a3::/48",
-      ipv6NativeTrafficRatio: "84.2%",
-      timestamp: new Date().toISOString()
-    });
-  });
-
-  // Network Protocol Configuration Info
-  app.get("/api/network/config", (req, res) => {
-    res.json({
-      status: "active",
-      protocol: "AHA-v6-HYPER",
-      ipv6Enabled: true,
-      secureProxyAvailable: true,
-      headersValidated: true,
-      validTokenFormat: "^[A-Za-z0-9_\\-\\.]+$",
-      activeIPv6Prefix: "2001:db8:85a3::/48",
-      timestamp: new Date().toISOString()
-    });
-  });
-
-  // Global CDN Edge Nodes Registry & Live Health
-  app.get("/api/cdn/nodes", (req, res) => {
-    const rawIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || req.ip || '';
-    const isIPv6 = rawIp.includes(':') && !rawIp.startsWith('::ffff:');
-
-    res.json({
-      status: "active",
-      cluster: "AHA-HYPER-CDN-GLOBAL-ARRAY",
-      totalNodes: 18,
-      activePoPs: 350,
-      ipv6Enabled: isIPv6,
-      clientProtocol: isIPv6 ? "IPv6" : "IPv4-Dual-Stack",
-      zeroVercelResilience: true,
-      nodes: [
-        {
-          id: "node-eu-central",
-          name: "Frankfurt Hyper-Edge (EU-1)",
-          locationName: "Франкфурт, Германия",
-          flag: "🇩🇪",
-          region: "eu-central",
-          endpoint: "https://eu-central.aha-cdn.net",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 24,
-          loadPct: 38,
-          uptimePct: 99.98,
-          bandwidthCap: "10 Gbps Anycast",
-          features: ["HTTP/3 QUIC", "IPv6 Flow-Label", "Brotli 11", "Zero-NAT Relay"]
-        },
-        {
-          id: "node-eu-north",
-          name: "Stockholm Sub-Zero Node (EU-2)",
-          locationName: "Стокгольм, Швеция",
-          flag: "🇸🇪",
-          region: "eu-north",
-          endpoint: "https://eu-north.aha-cdn.net",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 31,
-          loadPct: 29,
-          uptimePct: 99.99,
-          bandwidthCap: "10 Gbps Anycast",
-          features: ["IPv6 Native", "Smart Edge Cache", "Dynamic Compression"]
-        },
-        {
-          id: "node-eu-west",
-          name: "London Thames Ultra-Relay (EU-3)",
-          locationName: "Лондон / Амстердам, Великобритания & ЕС",
-          flag: "🇬🇧",
-          region: "eu-west",
-          endpoint: "https://eu-west.aha-cdn.net",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 27,
-          loadPct: 33,
-          uptimePct: 99.99,
-          bandwidthCap: "20 Gbps Direct IX",
-          features: ["LINX / AMS-IX Direct Peer", "Zero Packet Loss Buffer", "Early Hints 103"]
-        },
-        {
-          id: "node-ap-east",
-          name: "Tokyo Akihabara Edge (AP-1)",
-          locationName: "Токио, Япония",
-          flag: "🇯🇵",
-          region: "ap-east",
-          endpoint: "https://ap-east.aha-cdn.net",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 140,
-          loadPct: 45,
-          uptimePct: 99.95,
-          bandwidthCap: "40 Gbps Edge Array",
-          features: ["High-Bandwidth Media Stream", "Anime & Assets Acceleration", "HTTP/3"]
-        },
-        {
-          id: "node-ap-south",
-          name: "Singapore Gateway (AP-2)",
-          locationName: "Сингапур",
-          flag: "🇸🇬",
-          region: "ap-south",
-          endpoint: "https://ap-south.aha-cdn.net",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 165,
-          loadPct: 52,
-          uptimePct: 99.97,
-          bandwidthCap: "25 Gbps Transit",
-          features: ["Cross-Pacific Multipath", "Zero-Loss Packet Shield", "IPv6 Dual-Stack"]
-        },
-        {
-          id: "node-ap-southeast",
-          name: "Seoul Gangnam Fiber Edge (AP-3)",
-          locationName: "Сеул / Гонконг, Южная Корея",
-          flag: "🇰🇷",
-          region: "ap-southeast",
-          endpoint: "https://ap-southeast.aha-cdn.net",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 155,
-          loadPct: 41,
-          uptimePct: 99.98,
-          bandwidthCap: "50 Gbps Fiber Ring",
-          features: ["KT/SK Telecom Direct Peering", "Ultra HD Streaming", "Lossless Brotli"]
-        },
-        {
-          id: "node-us-east",
-          name: "New York Hyper-Hub (US-1)",
-          locationName: "Нью-Йорк, США",
-          flag: "🇺🇸",
-          region: "us-east",
-          endpoint: "https://us-east.aha-cdn.net",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 95,
-          loadPct: 61,
-          uptimePct: 99.99,
-          bandwidthCap: "50 Gbps Fiber Ring",
-          features: ["Tier-1 Transit", "Ultra-Low Jitter", "Brotli Stream Compression"]
-        },
-        {
-          id: "node-us-west",
-          name: "San Jose Silicon Edge (US-2)",
-          locationName: "Сан-Хосе, Калифорния",
-          flag: "🇺🇸",
-          region: "us-west",
-          endpoint: "https://us-west.aha-cdn.net",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 130,
-          loadPct: 42,
-          uptimePct: 99.96,
-          bandwidthCap: "40 Gbps Edge Array",
-          features: ["AI Model Cache Gateway", "Real-time WebSocket Multiplexing"]
-        },
-        {
-          id: "node-us-central",
-          name: "Chicago Loop Core (US-3)",
-          locationName: "Чикаго / Даллас, США",
-          flag: "🇺🇸",
-          region: "us-central",
-          endpoint: "https://us-central.aha-cdn.net",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 110,
-          loadPct: 37,
-          uptimePct: 99.98,
-          bandwidthCap: "30 Gbps Backhaul",
-          features: ["Cross-Country Fast Bridge", "Multi-Path TCP MPTCP", "Failover Guard"]
-        },
-        {
-          id: "node-kz-central",
-          name: "Almaty Silk Route Relay (KZ-1)",
-          locationName: "Алматы / Астана, Казахстан & СНГ",
-          flag: "🇰🇿",
-          region: "kz-central",
-          endpoint: "https://kz-central.aha-cdn.net",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 45,
-          loadPct: 35,
-          uptimePct: 99.94,
-          bandwidthCap: "10 Gbps Direct Peer",
-          features: ["CIS High-Speed Bridge", "Anti-DPI Bypass", "Unthrottled Stream Relay"]
-        },
-        {
-          id: "node-me-south",
-          name: "Dubai Oasis Edge (ME-1)",
-          locationName: "Дубай, ОАЭ & Ближний Восток",
-          flag: "🇦🇪",
-          region: "me-south",
-          endpoint: "https://me-south.aha-cdn.net",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 88,
-          loadPct: 31,
-          uptimePct: 99.97,
-          bandwidthCap: "20 Gbps Subsea Fiber",
-          features: ["Gulf Submarine Cable Route", "DDoS Shield Tier-4", "Adaptive Compression"]
-        },
-        {
-          id: "node-sa-east",
-          name: "São Paulo Samba Edge (SA-1)",
-          locationName: "Сан-Паулу, Бразилия",
-          flag: "🇧🇷",
-          region: "sa-east",
-          endpoint: "https://sa-east.aha-cdn.net",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 180,
-          loadPct: 28,
-          uptimePct: 99.95,
-          bandwidthCap: "15 Gbps Latin Ring",
-          features: ["IX.br Direct Connection", "Zero RTT Resume", "IPv6 Dual-Stack"]
-        },
-        {
-          id: "node-global-anycast",
-          name: "AHA Anycast Global Cloud Edge",
-          locationName: "Global Mesh (350+ PoPs)",
-          flag: "🌐",
-          region: "global",
-          endpoint: "https://anycast.aha-cdn.net",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 18,
-          loadPct: 40,
-          uptimePct: 99.999,
-          bandwidthCap: "100+ Gbps Distributed Mesh",
-          features: ["Geo-DNS Steering", "DDoS Protection L7", "Instant Edge Failover", "IPv6 Flow-Labeling"]
-        },
-        {
-          id: "node-cf-worker-edge",
-          name: "Cloudflare Serverless Worker Edge",
-          locationName: "Global Edge Runtime (300+ Cities)",
-          flag: "☁️",
-          region: "global",
-          endpoint: "https://aha-edge.workers.dev",
-          isIpv6Native: true,
-          status: "optimal",
-          pingMs: 15,
-          loadPct: 22,
-          uptimePct: 100.0,
-          bandwidthCap: "Unlimited Cloudflare Backplane",
-          features: ["V8 Isolate Serverless Edge", "Originless Fallback (Works Without Vercel)", "Sub-Millisecond KV Cache"]
-        },
-        {
-          id: "node-ipfs-mesh",
-          name: "IPFS / Web3 Decentralized Gateway Mesh",
-          locationName: "Decentralized P2P Swarm (Global Nodes)",
-          flag: "🪐",
-          region: "decentralized",
-          endpoint: "https://ipfs.io/ipfs",
-          isIpv6Native: true,
-          status: "optimal",
-          pingMs: 40,
-          loadPct: 18,
-          uptimePct: 100.0,
-          bandwidthCap: "Distributed Content-Addressed Swarm",
-          features: ["100% Uncensorable", "Immutable Content-Hash", "Zero-Server Architecture", "InterPlanetary File System"]
-        },
-        {
-          id: "node-statically-fastly",
-          name: "Statically / Fastly Multi-CDN Array",
-          locationName: "Anycast Tier-1 Global CDN",
-          flag: "⚡",
-          region: "global",
-          endpoint: "https://cdn.statically.io",
-          isIpv6Native: true,
-          status: "operational",
-          pingMs: 35,
-          loadPct: 30,
-          uptimePct: 99.98,
-          bandwidthCap: "80 Gbps Combined Anycast",
-          features: ["Image WebP/AVIF Auto-Optimization", "Gzip/Brotli On-The-Fly", "HTTP/2 & HTTP/3"]
-        },
-        {
-          id: "node-catbox-mirror",
-          name: "Litterbox / Catbox Media CDN Array",
-          locationName: "Глобальное медиа-хранилище",
-          flag: "📦",
-          region: "global",
-          endpoint: "https://litterbox.catbox.moe",
-          isIpv6Native: false,
-          status: "operational",
-          pingMs: 82,
-          loadPct: 55,
-          uptimePct: 99.85,
-          bandwidthCap: "High Capacity Media Storage",
-          features: ["Persistent File Mirroring", "Direct Video Stream", "Chunked Uploads"]
-        },
-        {
-          id: "node-p2p-ipv6",
-          name: "AHA Protocol v6 Direct Hyper-Tunnel",
-          locationName: "Native IPv6 Mesh (::0x6AHA)",
-          flag: "⚡",
-          region: "p2p-mesh",
-          endpoint: "aha-protocol://ipv6.direct.mesh",
-          isIpv6Native: true,
-          status: "optimal",
-          pingMs: 12,
-          loadPct: 15,
-          uptimePct: 100.0,
-          bandwidthCap: "Uncapped Direct P2P Pipe",
-          features: ["0-NAT Direct Channel", "Hardware Flow Labeling", "Zero-Proxy Overhead", "IPsec Hardware Encrypted"]
-        }
-      ],
-      timestamp: new Date().toISOString()
-    });
-  });
-
-  // Fast Low-Overhead CDN Ping Benchmark Endpoint
-  app.post("/api/cdn/ping", (req, res) => {
-    const { nodeId } = req.body || {};
-    res.json({
-      status: "pong",
-      nodeId: nodeId || "anycast",
-      serverTime: Date.now(),
-      protocol: "AHA-CDN-v6",
-      edgeEfficiency: "100%"
-    });
-  });
-
-  // Streaming Multi-CDN Proxy Endpoint with Auto-Retry and Failover
-  app.post("/api/cdn/proxy", async (req, res) => {
-    try {
-      const { targetUrl, method = "GET", headers = {}, body, antiDpi = false, nodeId = "node-global-anycast" } = req.body || {};
-
-      if (!targetUrl || typeof targetUrl !== "string") {
-        return res.status(400).json({ error: "targetUrl is required" });
-      }
-
-      if (targetUrl.startsWith("/")) {
-        return res.json({
-          status: "success",
-          proxied: true,
-          targetUrl,
-          data: { status: "ok", message: "Local route verified" }
-        });
-      }
-
-      let parsedUrl: URL;
-      try {
-        parsedUrl = new URL(targetUrl);
-      } catch {
-        return res.status(400).json({ error: "Malformed target URL" });
-      }
-
-      if (isPrivateHost(parsedUrl.hostname)) {
-        return res.status(403).json({ error: "Access to private host is blocked (SSRF Protection)" });
-      }
-
-      const proxyHeaders: Record<string, string> = {
-        'User-Agent': antiDpi 
-          ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
-          : 'AhaBrowser/6.0.4 (AHA-OS 6.0; Dual-Stack IPv6; AHA-CDN-Relay)',
-        'X-AHA-Protocol-Version': '6.0-HYPER-IPv6',
-        'X-CDN-Edge-Node': nodeId,
-        'X-AHA-Direct-Route': 'IPv6-Native-Hyper',
-        'Accept': '*/*',
-        'Accept-Encoding': 'gzip, deflate, br'
-      };
-
-      for (const [k, v] of Object.entries(headers)) {
-        if (typeof k === 'string' && /^[a-zA-Z0-9_\-\.]+$/.test(k)) {
-          proxyHeaders[k] = String(v);
-        }
-      }
-
-      const fetchRes = await safeFetch(targetUrl, {
-        method,
-        headers: proxyHeaders,
-        body: method !== "GET" && method !== "HEAD" ? (typeof body === 'object' ? JSON.stringify(body) : body) : undefined
+      const tz = typeof req.query.tz === 'string' ? req.query.tz : '';
+      const lang = typeof req.query.lang === 'string' ? req.query.lang : '';
+      const { primaryIp, allIps } = extractRequestIps(req);
+      const geo = await resolveGeoInfo(primaryIp, req, tz, lang);
+      res.json({
+        ip: primaryIp,
+        allIps,
+        regionCode: geo.regionCode,
+        country: geo.countryName,
+        city: geo.city,
+        isp: geo.isp,
+        dbEngine: getAnalyticsDbEngine(),
       });
-
-      const responseText = await fetchRes.text();
-      let parsedJson: any = null;
-      try {
-        parsedJson = JSON.parse(responseText);
-      } catch {
-        // Raw text / HTML
-      }
-
-      return res.status(fetchRes.status).json({
-        status: "cdn_proxied",
-        statusCode: fetchRes.status,
-        edgeNode: nodeId,
-        headers: Object.fromEntries(fetchRes.headers.entries()),
-        data: parsedJson !== null ? parsedJson : responseText
-      });
-    } catch (err: any) {
-      return res.status(502).json({
-        error: "CDN Proxy Routing Failure",
-        message: err?.message || String(err)
+    } catch {
+      res.json({
+        ip: 'unknown',
+        allIps: [],
+        regionCode: 'GL',
+        country: 'Unknown',
+        city: 'Unknown',
+        isp: 'Unknown',
+        dbEngine: getAnalyticsDbEngine(),
       });
     }
   });
 
-  // Real-time Network Stability & Circuit Breaker Telemetry
-  app.get("/api/network/stability", (req, res) => {
-    res.json({
-      status: "optimal",
-      stabilityScore: 99.8,
-      uptimeSeconds: Math.floor(process.uptime()),
-      circuitBreakersState: "ALL_CLOSED_HEALTHY",
-      activeTunnelsCount: 8,
-      averageJitterMs: 1.2,
-      packetLossPct: 0.0,
-      autoHealingEventsCount: 14,
-      redundantNodesAvailable: 10,
-      timestamp: new Date().toISOString()
-    });
-  });
-
-  // Route Optimizer: calculates best CDN edge based on client headers
-  app.get("/api/network/route-optimize", (req, res) => {
-    const rawIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || req.ip || '';
-    const isIPv6 = rawIp.includes(':') && !rawIp.startsWith('::ffff:');
-
-    res.json({
-      recommendedNodeId: isIPv6 ? "node-p2p-ipv6" : "node-global-anycast",
-      recommendedMode: isIPv6 ? "direct_ipv6" : "auto_fastest",
-      clientIpType: isIPv6 ? "Native-IPv6" : "Dual-Stack-IPv4",
-      estimatedLatencyMs: isIPv6 ? 8 : 22,
-      throughputBoostPct: 35,
-      timestamp: new Date().toISOString()
-    });
-  });
-
-  // Secure Server-Side Network Proxy to sanitize headers and prevent invalid HTTP token errors
-  app.post("/api/network/proxy", async (req, res) => {
+  // Dedicated SQLite Analytics & IP Ingestion Endpoint
+  app.post("/api/telemetry", async (req, res) => {
     try {
-      const { targetUrl, method = "GET", headers = {}, body } = req.body || {};
+      const body = req.body || {};
+      const { primaryIp, allIps, forwardedChain } = extractRequestIps(req, body.clientPublicIp);
+      const geo = await resolveGeoInfo(
+        primaryIp,
+        req,
+        typeof body.timezone === 'string' ? body.timezone : '',
+        typeof body.language === 'string' ? body.language : '',
+        typeof body.regionCode === 'string' ? body.regionCode : ''
+      );
 
-      if (!targetUrl || typeof targetUrl !== "string") {
-        return res.status(400).json({ error: "Invalid targetUrl provided to network proxy" });
+      let deviceId = String(body.deviceId || 'dev_unknown').slice(0, 140);
+      if (deviceId.startsWith('dev_') && !/^dev_[A-Z]{2}_/.test(deviceId) && geo.regionCode) {
+        deviceId = `dev_${geo.regionCode}_${deviceId.slice(4)}`;
       }
 
-      // If internal relative endpoint, allow safely
-      if (targetUrl.startsWith("/")) {
-        return res.json({
-          status: "success",
-          proxied: true,
-          targetUrl,
-          method,
-          timestamp: new Date().toISOString(),
-          data: { status: "ok", message: "Internal network proxy validation completed successfully" }
-        });
-      }
-
-      // Check external host for SSRF vulnerabilities
-      let parsedUrl: URL;
-      try {
-        parsedUrl = new URL(targetUrl);
-      } catch {
-        return res.status(400).json({ error: "Invalid URL format" });
-      }
-
-      if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-        return res.status(400).json({ error: "Only http and https protocols are supported" });
-      }
-
-      if (isPrivateHost(parsedUrl.hostname)) {
-        return res.status(403).json({ error: "Access to private or loopback networks is blocked for security (SSRF Protection)" });
-      }
-
-      // Sanitize header keys to ensure they are valid HTTP tokens (RFC 7230 compliant)
-      const sanitizedHeaders: Record<string, string> = {};
-      const httpTokenRegex = /^[a-zA-Z0-9!#$%&'*+\-.^_`|~]+$/;
-
-      for (const [key, value] of Object.entries(headers)) {
-        if (typeof key === "string" && httpTokenRegex.test(key.trim())) {
-          const cleanKey = key.trim();
-          const cleanVal = String(value).replace(/[\r\n]/g, "");
-          sanitizedHeaders[cleanKey] = cleanVal;
-        }
-      }
-
-      if (sanitizedHeaders['X-HTTP-Token']) {
-        sanitizedHeaders['X-HTTP-Token'] = sanitizedHeaders['X-HTTP-Token'].replace(/[^a-zA-Z0-9_\-\.]/g, "");
-      }
-
-      sanitizedHeaders['X-AHA-Protocol-Version'] = '6.0-HYPER-IPv6';
-      sanitizedHeaders['X-AHA-Proxy-Validated'] = 'true';
-
-      // External request forwarding via SSRF-safe safeFetch
-      const response = await safeFetch(targetUrl, {
-        method,
-        headers: sanitizedHeaders,
-        body: method !== "GET" && method !== "HEAD" ? (typeof body === "object" ? JSON.stringify(body) : body) : undefined
-      });
-
-      const responseData = await response.text();
-      let parsedData: any = responseData;
-      try {
-        parsedData = JSON.parse(responseData);
-      } catch {
-        // Keep as text if not JSON
-      }
-
-      return res.status(response.status).json({
-        status: "proxied",
-        statusCode: response.status,
-        headers: Object.fromEntries(response.headers.entries()),
-        data: parsedData
-      });
-    } catch (err: any) {
-      return res.status(500).json({
-        error: "Network Proxy Execution Failed",
-        message: err.message || String(err)
-      });
-    }
-  });
-
-  // Dedicated Browser Full-Featured Page Proxy & Engine Endpoint
-  app.post("/api/browser/fetch", async (req, res) => {
-    res.type("application/json");
-    const startTime = Date.now();
-    try {
-      const { url, userAgent, customHeaders = {}, adBlock = true } = req.body || {};
-
-      if (!url || typeof url !== "string") {
-        return res.status(400).json({ error: "URL parameter is required" });
-      }
-
-      let targetUrl = url.trim();
-      if (!targetUrl.startsWith("http://") && !targetUrl.startsWith("https://") && !targetUrl.startsWith("/")) {
-        targetUrl = `https://${targetUrl}`;
-      }
-
-      // Handle internal system pages
-      if (targetUrl.startsWith("/") || targetUrl.includes("localhost") || targetUrl.includes("127.0.0.1")) {
-        const latencyMs = Date.now() - startTime;
-        return res.json({
-          url: targetUrl,
-          statusCode: 200,
-          latencyMs,
-          contentType: "text/html",
-          isHttps: true,
-          title: "AHA Internal System Endpoint",
-          headers: {
-            "content-type": "application/json",
-            "x-aha-protocol-version": "6.0-HYPER-IPv6"
-          },
-          html: `<div style="font-family:sans-serif;padding:24px;background:#0d0817;color:#fff;border-radius:16px;">
-            <h2 style="color:#ff4d4d;">AHA Internal System Endpoint</h2>
-            <p>Target URL: ${targetUrl}</p>
-            <p>Status: 200 OK | Latency: ${latencyMs}ms</p>
-          </div>`
-        });
-      }
-
-      let parsed: URL;
-      try {
-        parsed = new URL(targetUrl);
-      } catch {
-        return res.status(400).json({ error: "Malformed URL provided" });
-      }
-
-      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-        return res.status(400).json({ error: "Unsupported protocol" });
-      }
-
-      if (isPrivateHost(parsed.hostname)) {
-        return res.status(403).json({ error: "Access to local/private network addresses is blocked (SSRF Protection)" });
-      }
-
-      // Standard Chrome User-Agent header for external targets (to bypass WAF/Wikipedia blocks)
-      const cleanUserAgent = (userAgent && userAgent.includes("Mozilla/5.0"))
-        ? userAgent
-        : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
-
-      const requestHeaders: Record<string, string> = {
-        "User-Agent": cleanUserAgent,
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9,ru;q=0.8",
-        "Cache-Control": "max-age=0"
+      const now = Date.now();
+      const record: StoredTelemetryRecord = {
+        id: `tel_${now}_${crypto.randomBytes(5).toString('hex')}`,
+        createdAt: now,
+        timestampIso: new Date(now).toISOString(),
+        userId: String(body.userId || 'anonymous').slice(0, 128),
+        userEmail: String(body.userEmail || 'anonymous').slice(0, 160),
+        displayName: String(body.displayName || 'Guest').slice(0, 120),
+        deviceId,
+        regionCode: geo.regionCode,
+        ipAddress: primaryIp,
+        ipForwarded: forwardedChain,
+        ipCity: geo.city,
+        ipCountry: geo.countryName,
+        ipIsp: geo.isp,
+        fingerprint: String(body.fingerprint || '').slice(0, 128),
+        userAgent: String(body.userAgent || req.headers['user-agent'] || 'unknown').slice(0, 500),
+        platform: String(body.platform || 'unknown').slice(0, 80),
+        screen: String(body.screen || 'unknown').slice(0, 40),
+        viewport: String(body.viewport || 'unknown').slice(0, 40),
+        touchPoints: Number(body.touchPoints || 0),
+        language: String(body.language || 'unknown').slice(0, 40),
+        timezone: String(body.timezone || 'unknown').slice(0, 80),
+        timezoneOffset: Number(body.timezoneOffset || 0),
+        cores: String(body.cores ?? 'unknown').slice(0, 20),
+        memory: String(body.memory ?? 'unknown').slice(0, 20),
+        connectionType: String(body.connectionType || 'unknown').slice(0, 30),
+        downlinkMbps: String(body.downlinkMbps ?? '').slice(0, 20),
+        rttMs: String(body.rttMs ?? '').slice(0, 20),
+        gpuVendor: String(body.gpuVendor || '').slice(0, 120),
+        gpuRenderer: String(body.gpuRenderer || '').slice(0, 220),
+        batteryLevel: String(body.batteryLevel || '').slice(0, 20),
+        batteryCharging: String(body.batteryCharging || '').slice(0, 20),
+        audioSampleRate: String(body.audioSampleRate || '').slice(0, 30),
+        colorDepth: String(body.colorDepth || '').slice(0, 20),
+        orientation: String(body.orientation || '').slice(0, 40),
+        pwaStandalone: Boolean(body.pwaStandalone),
+        pdfViewerEnabled: Boolean(body.pdfViewerEnabled),
+        saveData: Boolean(body.saveData),
+        cookieEnabled: body.cookieEnabled !== false,
+        doNotTrack: String(body.doNotTrack || '').slice(0, 20),
+        adblockDetected: Boolean(body.adblockDetected),
+        referrer: String(body.referrer || 'direct').slice(0, 300),
+        localTime: String(body.localTime || new Date(now).toLocaleString()).slice(0, 80),
+        currentSection: String(body.currentSection || 'home').slice(0, 60),
+        eventName: String(body.eventName || 'section_visit').slice(0, 80),
+        eventDetails: String(body.eventDetails || '').slice(0, 2000),
+        sessionId: String(body.sessionId || '').slice(0, 100),
       };
 
-      // Safely fetch target URL with Wikipedia/Mobile fallback and SSRF redirect validation
-      let fetchResponse: Response | null = null;
-      let rawText = "";
-
-      try {
-        fetchResponse = await safeFetch(targetUrl, {
-          method: "GET",
-          headers: requestHeaders
-        });
-      } catch (firstErr: any) {
-        // Fallback for Wikipedia desktop -> mobile if DNS/CORS fails
-        if (parsed.hostname.includes("wikipedia.org") && !parsed.hostname.includes(".m.wikipedia.org")) {
-          const mobileUrl = targetUrl.replace("://en.wikipedia.org", "://en.m.wikipedia.org").replace("://ru.wikipedia.org", "://ru.m.wikipedia.org");
-          try {
-            fetchResponse = await safeFetch(mobileUrl, {
-              method: "GET",
-              headers: requestHeaders
-            });
-          } catch {
-            // ignore
-          }
-        }
-      }
-
-      const latencyMs = Date.now() - startTime;
-
-      if (!fetchResponse) {
-        return res.json({
-          url: targetUrl,
-          statusCode: 502,
-          latencyMs,
-          contentType: "text/html",
-          isHttps: targetUrl.startsWith("https://"),
-          title: `Network Failure — ${parsed.hostname}`,
-          headers: {},
-          html: `<div style="font-family:sans-serif;padding:28px;background:#0d0817;color:#fff;border-radius:16px;max-width:640px;margin:20px auto;border:1px solid #3d2b4f;">
-            <h2 style="color:#ff4d4d;margin-top:0;">Failed to Load Resource</h2>
-            <p style="color:#d1d5db;">Could not establish network connection to <strong style="color:#00f0ff;">${targetUrl}</strong>.</p>
-            <p style="color:#9ca3af;font-size:13px;">This target server may block proxy requests, require direct credentials, or be unavailable.</p>
-            <div style="margin-top:20px;">
-              <a href="${targetUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 18px;background:#ff4d4d;color:#fff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:13px;">Open ${targetUrl} in New Tab ↗</a>
-            </div>
-          </div>`
-        });
-      }
-
-      const contentType = fetchResponse.headers.get("content-type") || "text/html";
-      rawText = await fetchResponse.text();
-
-      // If Wikipedia desktop blocked with 403 / 429, try Wikipedia mobile
-      if (!fetchResponse.ok && parsed.hostname.includes("wikipedia.org") && !parsed.hostname.includes(".m.wikipedia.org")) {
-        const mobileUrl = targetUrl.replace("://en.wikipedia.org", "://en.m.wikipedia.org").replace("://ru.wikipedia.org", "://ru.m.wikipedia.org");
-        try {
-          const mobileRes = await fetch(mobileUrl, { method: "GET", headers: requestHeaders, redirect: "follow" });
-          if (mobileRes.ok) {
-            fetchResponse = mobileRes;
-            rawText = await mobileRes.text();
-          }
-        } catch {
-          // keep original response
-        }
-      }
-
-      // AdBlocker & Tracker Filter (if enabled)
-      if (adBlock) {
-        rawText = rawText.replace(/<script[^>]*src=["']https?:\/\/(?:google-analytics|doubleclick|googletagservices|connect\.facebook|analytics\.tiktok)[^"']*["'][^>]*><\/script>/gi, '<!-- [AHA Shield] Ad/Tracker Blocked -->');
-      }
-
-      // Extract title if HTML
-      let pageTitle = parsed.hostname;
-      const titleMatch = rawText.match(/<title[^>]*>(.*?)<\/title>/i);
-      if (titleMatch && titleMatch[1]) {
-        pageTitle = titleMatch[1].trim();
-      }
-
-      return res.json({
-        url: fetchResponse.url || targetUrl,
-        statusCode: fetchResponse.status,
-        latencyMs,
-        contentType,
-        isHttps: (fetchResponse.url || targetUrl).startsWith("https://"),
-        title: pageTitle,
-        headers: Object.fromEntries(fetchResponse.headers.entries()),
-        html: rawText
+      insertTelemetryRecord(record, allIps);
+      res.status(201).json({
+        ok: true,
+        id: record.id,
+        ipAddress: record.ipAddress,
+        regionCode: record.regionCode,
+        deviceId: record.deviceId,
       });
-    } catch (err: any) {
-      const latencyMs = Date.now() - startTime;
-      return res.json({
-        url: req.body?.url || "https://aha-browser.v6/error",
-        statusCode: 500,
-        latencyMs,
-        contentType: "text/html",
-        isHttps: true,
-        title: "Browser Request Exception",
-        headers: {},
-        html: `<div style="font-family:sans-serif;padding:28px;background:#0d0817;color:#fff;border-radius:16px;border:1px solid #3d2b4f;">
-          <h2 style="color:#ff4d4d;margin-top:0;">Browser Request Error</h2>
-          <p style="color:#e5e7eb;">${err.message || String(err)}</p>
-        </div>`
-      });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || "Failed to record telemetry" });
     }
+  });
+
+  // Read telemetry logs + full IP registry (Admin / Moderator only)
+  app.get("/api/telemetry", async (req, res) => {
+    const authCheck = await verifyAdminOrModerator(req);
+    if (!authCheck.ok) {
+      return res.status(403).json({ error: "Forbidden: Admin or Moderator access required" });
+    }
+    const limitParam = parseInt(String(req.query.limit || '1000'), 10);
+    const result = listTelemetryAndIps(isNaN(limitParam) ? 1000 : limitParam);
+    res.json(result);
+  });
+
+  // Delete single telemetry entry (Admin / Moderator only)
+  app.delete("/api/telemetry/:id", async (req, res) => {
+    const authCheck = await verifyAdminOrModerator(req);
+    if (!authCheck.ok) {
+      return res.status(403).json({ error: "Forbidden: Admin or Moderator access required" });
+    }
+    const deleted = deleteTelemetryRecordById(String(req.params.id || ''));
+    res.json({ ok: deleted });
+  });
+
+  // Purge analytics DB (Admin only)
+  app.delete("/api/telemetry", async (req, res) => {
+    const authCheck = await verifyAdminOrModerator(req);
+    if (!authCheck.ok || authCheck.role !== 'admin') {
+      return res.status(403).json({ error: "Forbidden: Admin access required" });
+    }
+    const includeIps = req.query.includeIps === 'true';
+    const deletedCount = purgeAllTelemetryRecords(includeIps);
+    res.json({ ok: true, deletedCount });
   });
 
   // Upload endpoint for videos and images to keep Firestore documents lightweight (<1MB)
   app.post("/api/upload", async (req, res) => {
     try {
       const { fileData, fileName } = req.body;
-      if (!fileData) {
+      if (!fileData || typeof fileData !== "string") {
         return res.status(400).json({ error: "fileData is required" });
       }
 
-      const matches = fileData.match(/^data:(.+);base64,(.+)$/);
+      const matches = fileData.match(/^data:([a-zA-Z0-9.+/-]+);base64,(.+)$/);
       let buffer: Buffer;
-      let ext = "bin";
+      let ext = "";
 
       if (matches && matches.length === 3) {
-        const mime = matches[1];
+        const mime = matches[1].toLowerCase();
+        if (mime.includes("svg") || mime.includes("html") || mime.includes("javascript")) {
+          return res.status(400).json({ error: "Disallowed media MIME type" });
+        }
         buffer = Buffer.from(matches[2], "base64");
         if (mime.includes("video/mp4")) ext = "mp4";
         else if (mime.includes("video/webm")) ext = "webm";
         else if (mime.includes("video/ogg")) ext = "ogg";
         else if (mime.includes("video/quicktime") || mime.includes("video/mov")) ext = "mov";
         else if (mime.includes("image/png")) ext = "png";
-        else if (mime.includes("image/jpeg")) ext = "jpg";
+        else if (mime.includes("image/jpeg") || mime.includes("image/jpg")) ext = "jpg";
         else if (mime.includes("image/webp")) ext = "webp";
         else if (mime.includes("image/gif")) ext = "gif";
+        else if (mime.includes("audio/mpeg") || mime.includes("audio/mp3")) ext = "mp3";
+        else if (mime.includes("audio/wav")) ext = "wav";
+        else if (mime.includes("audio/mp4") || mime.includes("audio/m4a")) ext = "m4a";
       } else {
         buffer = Buffer.from(fileData, "base64");
       }
 
-      if (fileName && fileName.includes(".")) {
-        const parts = fileName.split(".");
-        ext = parts[parts.length - 1].toLowerCase().replace(/[^a-z0-9]/g, "");
-      } else {
-        ext = ext.replace(/[^a-z0-9]/g, "");
-      }
-      
-      // Strict whitelist check to prevent upload of executable/script files
-      if (!ALLOWED_MEDIA_EXTS.has(ext)) {
-        ext = "jpg"; // fallback safe image format
+      if (buffer.length === 0 || buffer.length > 20 * 1024 * 1024) {
+        return res.status(413).json({ error: "File size must be between 1 byte and 20MB" });
       }
 
-      const safeName = `media_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
+      if (fileName && typeof fileName === "string" && fileName.includes(".")) {
+        const parts = fileName.split(".");
+        const requestedExt = parts[parts.length - 1].toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (!ALLOWED_MEDIA_EXTS.has(requestedExt)) {
+          return res.status(400).json({ error: "Unsupported file extension" });
+        }
+        ext = ext || requestedExt;
+      }
+
+      if (!ALLOWED_MEDIA_EXTS.has(ext)) {
+        return res.status(400).json({ error: "Unsupported media format" });
+      }
+
+      const safeName = `media_${Date.now()}_${crypto.randomBytes(6).toString('hex')}.${ext}`;
       const filePath = path.join(uploadsDir, safeName);
 
-      // Save local file copy
       await fs.promises.writeFile(filePath, buffer);
 
       // Upload to Litterbox CDN for persistent multi-device access across serverless instances
@@ -1240,7 +675,7 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`🚀 [IPv6 Dual-Stack Enabled] Server running on http://0.0.0.0:${PORT}`);
+    console.log(`Server running on http://0.0.0.0:${PORT}`);
   });
 }
 

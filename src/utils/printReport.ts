@@ -1,9 +1,27 @@
+import DOMPurify from 'dompurify';
+
+function escapeHtmlTitle(str: string): string {
+  return String(str || 'Report')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function printHtmlReport(htmlContent: string, title: string = 'Report') {
+  const safeTitle = escapeHtmlTitle(title);
+  const safeBody = DOMPurify.sanitize(htmlContent, {
+    FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'meta', 'base', 'link', 'svg', 'math'],
+    FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur', 'formaction', 'action', 'srcdoc', 'id'],
+    ALLOW_DATA_ATTR: false
+  });
+
   const fullHtml = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
-  <title>${title}</title>
+  <title>${safeTitle}</title>
   <style>
     @page {
       size: A4 portrait;
@@ -39,7 +57,7 @@ export function printHtmlReport(htmlContent: string, title: string = 'Report') {
   </style>
 </head>
 <body>
-  ${htmlContent}
+  ${safeBody}
 </body>
 </html>`;
 
@@ -67,8 +85,7 @@ export function printHtmlReport(htmlContent: string, title: string = 'Report') {
         iframe.contentWindow?.print();
       } catch (err) {
         console.error("Iframe print error, attempting popup window:", err);
-        // Fallback Strategy 2: Popup window if iframe printing is restricted
-        const printWin = window.open('', '_blank', 'width=1000,height=800');
+        const printWin = window.open('', '_blank', 'width=1000,height=800,noopener,noreferrer');
         if (printWin) {
           printWin.document.open();
           printWin.document.write(fullHtml);

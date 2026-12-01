@@ -442,7 +442,7 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
                 <div className="flex justify-end pt-2">
                   <button
                     onClick={() => setSetupStep('backup_codes')}
-                    className="px-6 py-3 bg-[#ff4d4d] hover:bg-[#ff6666] text-[#15101e] font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center gap-2 cursor-pointer active:scale-95"
+                    className="px-6 py-3 bg-[#ff4d4d] hover:bg-[#ff6666] text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center gap-2 cursor-pointer active:scale-95"
                   >
                     <span>{lang === 'ru' ? 'Далее: Резервные коды' : 'Next: Backup Codes'}</span>
                     <ArrowRight size={15} />
@@ -504,7 +504,7 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
 
                   <button
                     onClick={() => setSetupStep('verify')}
-                    className="px-6 py-3 bg-[#ff4d4d] hover:bg-[#ff6666] text-[#15101e] font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center gap-2 cursor-pointer active:scale-95"
+                    className="px-6 py-3 bg-[#ff4d4d] hover:bg-[#ff6666] text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center gap-2 cursor-pointer active:scale-95"
                   >
                     <span>{lang === 'ru' ? 'Далее: Проверка Кода' : 'Next: Verify Code'}</span>
                     <ArrowRight size={15} />
@@ -572,10 +572,10 @@ export const TotpProfileSection: React.FC<TotpProfileSectionProps> = ({
                   <button
                     onClick={handleConfirmAndActivate}
                     disabled={isSubmitting || verificationCode.length !== 6}
-                    className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 text-[#15101e] font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-2 cursor-pointer active:scale-95"
+                    className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 text-white font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-2 cursor-pointer active:scale-95"
                   >
                     {isSubmitting ? (
-                      <div className="w-4 h-4 border-2 border-[#15101e] border-t-transparent rounded-full animate-spin" />
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                     ) : (
                       <Sparkles size={16} />
                     )}

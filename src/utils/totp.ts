@@ -16,12 +16,10 @@ const BASE32_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 export function generateTotpSecret(length = 20): string {
   const randomBytes = new Uint8Array(length);
-  if (typeof window !== 'undefined' && window.crypto) {
-    window.crypto.getRandomValues(randomBytes);
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(randomBytes);
   } else {
-    for (let i = 0; i < length; i++) {
-      randomBytes[i] = Math.floor(Math.random() * 256);
-    }
+    throw new Error('Cryptographically secure random number generator is unavailable');
   }
 
   let secret = '';
@@ -123,12 +121,19 @@ export function verifyTotpCode(
 export function generateBackupCodes(count = 8): string[] {
   const codes: string[] = [];
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const cryptoObj = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
+  if (!cryptoObj?.getRandomValues) {
+    throw new Error('Cryptographically secure random number generator is unavailable');
+  }
+  const randomBytes = new Uint8Array(count * 8);
+  cryptoObj.getRandomValues(randomBytes);
+
   for (let i = 0; i < count; i++) {
     let part1 = '';
     let part2 = '';
     for (let j = 0; j < 4; j++) {
-      part1 += chars[Math.floor(Math.random() * chars.length)];
-      part2 += chars[Math.floor(Math.random() * chars.length)];
+      part1 += chars[randomBytes[i * 8 + j] % chars.length];
+      part2 += chars[randomBytes[i * 8 + 4 + j] % chars.length];
     }
     codes.push(`${part1}-${part2}`);
   }

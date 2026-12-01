@@ -60,14 +60,14 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 15 }}
             transition={{ type: 'spring', damping: 22, stiffness: 300 }}
-            className="mb-3 p-3 bg-[#15101e]/95 backdrop-blur-xl border border-[#3d2b4f] rounded-2xl shadow-[0_10px_35px_rgba(0,0,0,0.6)] w-64 sm:w-72 overflow-hidden"
+            className="mb-3 p-3 glass-dropdown rounded-2xl w-64 sm:w-72 overflow-hidden"
           >
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#3d2b4f]/60 px-1">
-              <span className="text-[11px] font-black uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+            <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10 px-1">
+              <span className="text-[11px] font-black uppercase tracking-wider text-white/60 flex items-center gap-1.5">
                 <Sparkles size={13} className="text-[#ff4d4d]" />
                 {lang === 'ru' ? 'Быстрые действия' : 'Quick Actions'}
               </span>
-              <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 bg-[#ff4d4d]/10 text-[#ff4d4d] border border-[#ff4d4d]/30 rounded">
+              <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 bg-[#ff4d4d]/15 text-[#ff4d4d] border border-[#ff4d4d]/30 rounded-lg">
                 FAST
               </span>
             </div>
@@ -84,7 +84,7 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
                       setIsOpen(false);
                       act.action();
                     }}
-                    className="w-full p-2.5 rounded-xl bg-[#1d1728]/80 hover:bg-[#281f37] border border-[#3d2b4f]/40 hover:border-gray-600/50 transition-all flex items-center gap-3 text-left group cursor-pointer"
+                    className="w-full p-2.5 rounded-xl glass-panel hover:bg-white/10 transition-all flex items-center gap-3 text-left group cursor-pointer"
                   >
                     <div
                       className="w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 transition-all group-hover:scale-110"
@@ -120,10 +120,6 @@ export const QuickActionsMenu: React.FC<QuickActionsMenuProps> = ({
         onClick={() => setIsOpen((prev) => !prev)}
         className="relative group flex items-center gap-2.5 px-4 py-2.5 glass-island hover:bg-white/15 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-[0_10px_25px_rgba(0,0,0,0.5)] transition-all cursor-pointer active:scale-95 border border-white/20 hover:border-white/40"
       >
-        <span className="absolute -top-1 -right-1 flex h-3 w-3">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#ff4d4d] opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-3 w-3 bg-[#ff4d4d] border border-white/40 shadow-sm"></span>
-        </span>
 
         <motion.div
           animate={{ rotate: isOpen ? 45 : 0 }}

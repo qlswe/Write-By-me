@@ -32,17 +32,34 @@ service cloud.firestore {
     // Users
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && request.resource.data.get('role', 'user') == 'user';
-      allow update: if isAdmin() || (isOwner(userId) && request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'reputation', 'xp']) == false);
-      allow delete: if isAdmin() || isOwner(userId);
+      allow create: if isOwner(userId) &&
+        request.resource.data.get('role', 'user') == 'user' &&
+        request.resource.data.get('isVerified', false) == false &&
+        request.resource.data.get('isPremium', false) == false &&
+        request.resource.data.get('isBanned', false) == false &&
+        request.resource.data.get('reputation', 0) == 0 &&
+        request.resource.data.get('xp', 0) == 0;
+      allow update: if isAdmin() || (isOwner(userId) && request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'reputation', 'xp', 'isVerified', 'isPremium', 'isBanned']) == false);
+      allow delete: if isAdmin();
     }
 
     // Public Profiles
     match /public_profiles/{userId} {
       allow read: if true;
-      allow create: if isOwner(userId);
-      allow update: if isAdmin() || (isOwner(userId) && request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'reputation', 'xp']) == false);
-      allow delete: if isAdmin() || isOwner(userId);
+      allow create: if isOwner(userId) &&
+        request.resource.data.get('role', 'user') == 'user' &&
+        request.resource.data.get('isVerified', false) == false &&
+        request.resource.data.get('isPremium', false) == false &&
+        request.resource.data.get('isBanned', false) == false &&
+        request.resource.data.get('reputation', 0) == 0 &&
+        request.resource.data.get('xp', 0) == 0;
+      allow update: if isAdmin() || (isOwner(userId) && request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'reputation', 'xp', 'isVerified', 'isPremium', 'isBanned']) == false);
+      allow delete: if isAdmin();
+    }
+
+    // Private Account Security & 2FA Settings
+    match /user_security/{userId} {
+      allow read, write: if isOwner(userId) || isAdmin();
     }
 
     // Tasks (Private to user)
@@ -78,8 +95,15 @@ service cloud.firestore {
     // Collaborative and Personal Canvases
     match /canvases/{canvasId} {
       allow read: if true;
-      allow create, update: if isSignedIn() && (request.resource.data.get('pixels', null) == null || request.resource.data.pixels is map);
-      allow delete: if isAdmin();
+      allow create: if isSignedIn() &&
+        (canvasId == 'global' || request.resource.data.get('ownerId', request.auth.uid) == request.auth.uid) &&
+        (request.resource.data.get('pixels', null) == null || request.resource.data.pixels is map);
+      allow update: if isAdmin() || (
+        isSignedIn() &&
+        (canvasId == 'global' || resource.data.get('isShared', false) == true || resource.data.get('ownerId', '') == request.auth.uid) &&
+        (request.resource.data.get('pixels', null) == null || request.resource.data.pixels is map)
+      );
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.get('ownerId', '') == request.auth.uid);
     }
 
     // Forum
@@ -103,7 +127,29 @@ service cloud.firestore {
 
     match /postReactions/{targetId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow create, update: if isSignedIn() && request.resource.data.keys().size() <= 50;
+      allow delete: if isAdmin();
+    }
+
+    match /commentReactions/{targetId} {
+      allow read: if true;
+      allow create, update: if isSignedIn() && request.resource.data.keys().size() <= 50;
+      allow delete: if isAdmin();
+    }
+
+    // Custom Reactions
+    match /custom_reactions/{reactionId} {
+      allow read: if true;
+      allow create: if isSignedIn() &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.emoji is string &&
+        request.resource.data.emoji.size() > 0 &&
+        request.resource.data.emoji.size() <= 16 &&
+        request.resource.data.label is string &&
+        request.resource.data.label.size() > 0 &&
+        request.resource.data.label.size() <= 32;
+      allow update: if isAdmin() || (isSignedIn() && resource.data.createdBy == request.auth.uid);
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.createdBy == request.auth.uid);
     }
 
     match /comments/{commentId} {
@@ -174,14 +220,14 @@ service cloud.firestore {
 
     match /telemetry/{logId} {
       allow read: if isAdmin();
-      allow create: if true;
+      allow create: if isSignedIn() && request.resource.data.keys().size() <= 25;
       allow update, delete: if isAdmin();
     }
 
     // SDK Reports
     match /sdk_reports/{reportId} {
       allow read: if isAdmin();
-      allow create: if true;
+      allow create: if isSignedIn() && request.resource.data.keys().size() <= 25;
       allow update, delete: if isAdmin();
     }
 
@@ -193,7 +239,11 @@ service cloud.firestore {
     // User Notifications (Post activity, comments, replies, reactions)
     match /user_notifications/{notificationId} {
       allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() &&
+        request.resource.data.actorId == request.auth.uid &&
+        request.resource.data.userId is string &&
+        request.resource.data.message is string &&
+        request.resource.data.message.size() <= 500;
       allow update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
   }

@@ -103,7 +103,7 @@ export const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new Event('openEmailLogin'))}
-                  className="w-full py-2 px-3 bg-[#ff4d4d] text-[#15101e] hover:bg-white font-black rounded-lg transition-all shadow-md cursor-pointer block text-xs"
+                  className="w-full py-2 px-3 bg-[#ff4d4d] text-white hover:bg-white hover:text-[#15101e] font-black rounded-lg transition-all shadow-md cursor-pointer block text-xs"
                 >
                   {loc(
                     '✉️ Войти по Email / Паролю',
@@ -139,7 +139,7 @@ export const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
                 <button
                   type="button"
                   onClick={() => window.open(window.location.href, '_blank')}
-                  className="w-full py-2 px-3 bg-[#ff4d4d] text-[#15101e] hover:bg-[#ff6666] font-black rounded-lg transition-all shadow-md cursor-pointer block text-xs"
+                  className="w-full py-2 px-3 bg-[#ff4d4d] text-white hover:bg-[#ff6666] font-black rounded-lg transition-all shadow-md cursor-pointer block text-xs"
                 >
                   {loc(
                     '🚀 Открыть в новой вкладке для входа',
@@ -175,7 +175,7 @@ export const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
                 <button
                   type="button"
                   onClick={handleRedirectClick}
-                  className="w-full py-2 px-3 bg-[#ff4d4d] text-[#15101e] hover:bg-[#ff6666] font-black rounded-lg transition-all shadow-md cursor-pointer block text-xs"
+                  className="w-full py-2 px-3 bg-[#ff4d4d] text-white hover:bg-[#ff6666] font-black rounded-lg transition-all shadow-md cursor-pointer block text-xs"
                 >
                   {loc(
                     '🔑 Войти через перенаправление',
@@ -208,7 +208,7 @@ export const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new Event('openEmailLogin'))}
-                className="w-full py-2 px-3 bg-[#ff4d4d] text-[#15101e] hover:bg-white font-black rounded-lg transition-all shadow-md cursor-pointer block text-xs"
+                className="w-full py-2 px-3 bg-[#ff4d4d] text-white hover:bg-white hover:text-[#15101e] font-black rounded-lg transition-all shadow-md cursor-pointer block text-xs"
               >
                 {loc('✉️ Войти по Email / Паролю', '✉️ Sign in with Email / Password', '✉️ Ўвайсці па Email', '✉️ Mit E-Mail anmelden', '✉️ Connexion par e-mail', '✉️ 使用电子邮箱登录')}
               </button>

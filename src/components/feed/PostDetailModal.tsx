@@ -1,36 +1,27 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
 import {
   X,
   ChevronLeft,
   ChevronRight,
   ThumbsUp,
-  MessageSquare,
   Share2,
   Bookmark,
-  MoreHorizontal,
   Clock,
   Globe,
   FileDown,
-  Pencil,
-  Trash2,
-  Send,
   ShieldCheck,
   Sparkles,
-  Smile,
   ZoomIn,
   ZoomOut,
-  RotateCcw,
   Download,
-  Maximize2,
-  Minimize2,
-  Bot,
   Pin,
   ShieldAlert,
-  ExternalLink,
-  Layers
+  Layers,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
-import { Language, translations } from '../../data/translations';
+import { Language } from '../../data/translations';
 import { useAuth } from '../../hooks/useAuth';
 import { TimeAgo } from '../ui/TimeAgo';
 import { resolveMediaUrl, isVideoMedia, getEmbedVideoUrl } from '../ui/MediaViewer';
@@ -40,11 +31,10 @@ import { MarkdownRenderer } from '../ui/MarkdownRenderer';
 import { safeStorage } from '../../utils/securityStorage';
 import { getLocalizedCategory } from '../../utils/categories';
 import { ModalPortal } from '../ui/ModalPortal';
-import { PostData, CommentData } from './FacebookPostCard';
+import { PostData } from './FacebookPostCard';
 
 interface PostDetailModalProps {
   post: PostData;
-  comments: CommentData[];
   lang: Language;
   role?: 'admin' | 'moderator' | 'user' | 'beta-tester';
   isAntiIPCCensorEnabled?: boolean;
@@ -55,30 +45,13 @@ interface PostDetailModalProps {
   hasPrev?: boolean;
   hasNext?: boolean;
   onReact: (postId: string, reactionEmoji: string) => Promise<void>;
-  onAddComment: (postId: string, content: string, replyToId?: string) => Promise<void>;
-  onSummonAhaBot?: (postId: string) => Promise<void>;
   onEditPost?: (post: PostData) => void;
   onDeletePost?: (postId: string) => void;
-  onDeleteComment?: (commentId: string, postId: string) => void;
-  onEditComment?: (commentId: string, newContent: string) => void;
-  onVoteComment?: (comment: CommentData, type: 'up' | 'down') => void;
   onOpenProfile?: (uid: string, name: string) => void;
-  onOpenChat?: (uid: string, name: string) => void;
 }
-
-const REACTION_TYPES = [
-  { emoji: '👍', name: 'like', labelRu: 'Нравится', labelEn: 'Like', color: 'text-blue-400', bg: 'bg-blue-500/10' },
-  { emoji: '❤️', name: 'love', labelRu: 'Супер', labelEn: 'Love', color: 'text-rose-500', bg: 'bg-rose-500/10' },
-  { emoji: '🎭', name: 'haha', labelRu: 'Аха-ха', labelEn: 'Joyful', color: 'text-amber-400', bg: 'bg-amber-500/10' },
-  { emoji: '🔥', name: 'fire', labelRu: 'Огонь', labelEn: 'Fire', color: 'text-orange-500', bg: 'bg-orange-500/10' },
-  { emoji: '😮', name: 'wow', labelRu: 'Вау', labelEn: 'Wow', color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
-  { emoji: '😢', name: 'sad', labelRu: 'Грущу', labelEn: 'Sad', color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
-  { emoji: '🤯', name: 'mindblown', labelRu: 'Шок', labelEn: 'Shock', color: 'text-purple-400', bg: 'bg-purple-500/10' },
-];
 
 export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   post,
-  comments,
   lang,
   role,
   isAntiIPCCensorEnabled = false,
@@ -89,34 +62,15 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   hasPrev = false,
   hasNext = false,
   onReact,
-  onAddComment,
-  onSummonAhaBot,
   onEditPost,
   onDeletePost,
-  onDeleteComment,
-  onEditComment,
-  onVoteComment,
-  onOpenProfile,
-  onOpenChat
+  onOpenProfile
 }) => {
   const { user } = useAuth();
-  const t = translations[lang];
-
-  const [commentInput, setCommentInput] = useState('');
-  const [replyingToId, setReplyingToId] = useState<string | null>(null);
-  const [replyInput, setReplyInput] = useState('');
-  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
-  const [isSummoningBot, setIsSummoningBot] = useState(false);
-  const [showReactionPicker, setShowReactionPicker] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   const [zoomLevel, setZoomLevel] = useState(1);
-  const [pixelated, setPixelated] = useState(true);
-  const [fullscreenImage, setFullscreenImage] = useState(false);
+  const [pixelated, setPixelated] = useState(false);
   const [copiedToast, setCopiedToast] = useState(false);
-
-  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
-  const [editCommentText, setEditCommentText] = useState('');
 
   const [isSaved, setIsSaved] = useState(() => {
     const saved = safeStorage.getItem('saved_posts');
@@ -126,11 +80,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (fullscreenImage) {
-          setFullscreenImage(false);
-        } else {
-          onClose();
-        }
+        onClose();
       } else if (e.key === 'ArrowLeft' && hasPrev && onPrevPost) {
         onPrevPost();
       } else if (e.key === 'ArrowRight' && hasNext && onNextPost) {
@@ -140,7 +90,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, onPrevPost, onNextPost, hasPrev, hasNext, fullscreenImage]);
+  }, [onClose, onPrevPost, onNextPost, hasPrev, hasNext]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -172,51 +122,26 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
     safeStorage.setItem('saved_posts', JSON.stringify(list));
   };
 
-  const handleCommentSubmit = async (replyToId?: string) => {
-    const text = replyToId ? replyInput : commentInput;
-    if (!text.trim() || isSubmittingComment) return;
-
-    setIsSubmittingComment(true);
-    try {
-      await onAddComment(post.id, text.trim(), replyToId);
-      if (replyToId) {
-        setReplyInput('');
-        setReplyingToId(null);
-      } else {
-        setCommentInput('');
+  const { likeCount, hasLiked } = React.useMemo(() => {
+    const likeSet = new Set<string>();
+    if (Array.isArray(post.reactions?.['👍'])) {
+      for (const uid of post.reactions!['👍']) {
+        if (uid) likeSet.add(uid);
       }
-    } catch (err) {
-      console.error('Failed to post comment in modal:', err);
-    } finally {
-      setIsSubmittingComment(false);
     }
-  };
-
-  const handleSummonBotClick = async () => {
-    if (isSummoningBot) return;
-    setIsSummoningBot(true);
-    try {
-      if (onSummonAhaBot) {
-        await onSummonAhaBot(post.id);
+    if (Array.isArray(post.upvotes)) {
+      for (const uid of post.upvotes) {
+        if (uid) likeSet.add(uid);
       }
-    } finally {
-      setIsSummoningBot(false);
     }
-  };
+    return {
+      likeCount: likeSet.size,
+      hasLiked: Boolean(user && likeSet.has(user.uid)),
+    };
+  }, [post.reactions, post.upvotes, user]);
 
-  const isAuthor = user && (user.uid === post.authorId);
+  const isAuthor = user?.uid === post.authorId;
   const canModerate = role === 'admin' || role === 'moderator';
-
-  // Find user's active reaction
-  const userReaction = REACTION_TYPES.find(r =>
-    user && post.reactions?.[r.emoji]?.includes(user.uid)
-  );
-
-  // Reaction counts
-  const totalReactions = Object.values(post.reactions || {}).reduce((acc, u) => acc + (u?.length || 0), 0) + (post.upvotes?.length || 0);
-  const topReactions = REACTION_TYPES
-    .filter(r => (post.reactions?.[r.emoji]?.length || 0) > 0)
-    .sort((a, b) => (post.reactions?.[b.emoji]?.length || 0) - (post.reactions?.[a.emoji]?.length || 0));
 
   let displayTitle = post.title || '';
   let displayContent = post.content || '';
@@ -225,7 +150,6 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
     displayContent = displayContent.replace(/кмм/gi, '🤡 КММ').replace(/ipc/gi, '🤡 IPC').replace(/стелларон/gi, '🔮 Стелларон');
   }
 
-  const relevantComments = comments.filter(c => c.threadId === post.id);
   const resolvedMedia = post.imageUrl ? resolveMediaUrl(post.imageUrl) : '';
   const isVideo = post.imageUrl ? isVideoMedia(post.imageUrl) : false;
   const embedVideo = post.imageUrl ? getEmbedVideoUrl(resolvedMedia) : null;
@@ -241,7 +165,6 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           }
         }}
       >
-      {/* Toast */}
       {copiedToast && (
         <motion.div
           initial={{ opacity: 0, y: -12, scale: 0.9 }}
@@ -249,19 +172,16 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           exit={{ opacity: 0, y: -12, scale: 0.9 }}
           className="fixed top-6 left-1/2 -translate-x-1/2 z-[70] glass-modal border border-white/20 text-white px-4 py-2.5 rounded-2xl shadow-[0_12px_35px_rgba(0,0,0,0.6)] text-xs font-bold flex items-center gap-2.5 backdrop-blur-2xl"
         >
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <Sparkles size={16} className="text-[#ff4d4d]" />
           <span>{lang === 'ru' ? 'Ссылка на пост скопирована!' : 'Post link copied!'}</span>
         </motion.div>
       )}
 
-      {/* Navigation Arrow Left (Prev Post) */}
       {hasPrev && onPrevPost && (
         <motion.button
           type="button"
-          whileHover={{ scale: 1.1, x: -2 }}
+          whileHover={{ scale: 1.08, x: -2 }}
           whileTap={{ scale: 0.92 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 20 }}
           onClick={onPrevPost}
           className="hidden md:flex fixed left-4 top-1/2 -translate-y-1/2 z-[60] w-12 h-12 rounded-2xl glass-island border border-white/20 text-white hover:text-[#ff4d4d] hover:border-[#ff4d4d]/50 items-center justify-center shadow-2xl transition-colors cursor-pointer group backdrop-blur-2xl"
           title={lang === 'ru' ? 'Предыдущий пост (Стрелка влево)' : 'Previous post (Left arrow)'}
@@ -270,13 +190,11 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
         </motion.button>
       )}
 
-      {/* Navigation Arrow Right (Next Post) */}
       {hasNext && onNextPost && (
         <motion.button
           type="button"
-          whileHover={{ scale: 1.1, x: 2 }}
+          whileHover={{ scale: 1.08, x: 2 }}
           whileTap={{ scale: 0.92 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 20 }}
           onClick={onNextPost}
           className="hidden md:flex fixed right-4 top-1/2 -translate-y-1/2 z-[60] w-12 h-12 rounded-2xl glass-island border border-white/20 text-white hover:text-[#ff4d4d] hover:border-[#ff4d4d]/50 items-center justify-center shadow-2xl transition-colors cursor-pointer group backdrop-blur-2xl"
           title={lang === 'ru' ? 'Следующий пост (Стрелка вправо)' : 'Next post (Right arrow)'}
@@ -285,7 +203,6 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
         </motion.button>
       )}
 
-      {/* Main Modal Card Container */}
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -294,7 +211,6 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
         className="relative w-full max-w-2xl max-h-[88vh] glass-modal border border-white/20 rounded-3xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden my-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Header Bar */}
         <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 glass-panel border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3 min-w-0 flex-1 overflow-hidden">
             <img
@@ -318,7 +234,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-white/40 mt-0.5 flex-wrap overflow-hidden">
+              <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-white/45 mt-0.5 flex-wrap overflow-hidden">
                 <div className="flex items-center gap-1 shrink-0">
                   <Clock size={11} />
                   <TimeAgo date={post.createdAt} lang={lang} />
@@ -331,7 +247,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                 {post.category && (
                   <>
                     <span>•</span>
-                    <span className="px-2 py-0.5 rounded-md glass-pill text-[#ff4d4d] text-[10px] font-black uppercase tracking-wider border border-[#ff4d4d]/30 shrink-0">
+                    <span className="px-2.5 py-0.5 rounded-full glass-pill text-white/85 text-[10px] font-black uppercase tracking-wider border border-white/15 shrink-0">
                       {getLocalizedCategory(post.category, lang)}
                     </span>
                   </>
@@ -340,13 +256,34 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {(isAuthor || canModerate) && onEditPost && (
+              <button
+                type="button"
+                onClick={() => onEditPost(post)}
+                title={lang === 'ru' ? 'Редактировать' : 'Edit Post'}
+                className="p-2 text-white/75 hover:text-sky-300 rounded-xl glass-pill border border-white/10 hover:bg-white/15 transition-all cursor-pointer"
+              >
+                <Pencil size={16} />
+              </button>
+            )}
+
+            {(isAuthor || canModerate) && onDeletePost && (
+              <button
+                type="button"
+                onClick={() => onDeletePost(post.id)}
+                title={lang === 'ru' ? 'Удалить пост' : 'Delete Post'}
+                className="p-2 text-white/75 hover:text-red-400 rounded-xl glass-pill border border-white/10 hover:bg-red-500/15 transition-all cursor-pointer"
+              >
+                <Trash2 size={16} />
+              </button>
+            )}
 
             <button
               type="button"
               onClick={handleShare}
               title={lang === 'ru' ? 'Поделиться' : 'Share'}
-              className="p-2 text-white/60 hover:text-white rounded-xl glass-pill hover:bg-white/10 transition-all cursor-pointer"
+              className="hidden sm:flex p-2 text-white/70 hover:text-white rounded-xl glass-pill border border-white/10 hover:bg-white/15 transition-all cursor-pointer"
             >
               <Share2 size={16} />
             </button>
@@ -355,14 +292,13 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               type="button"
               onClick={handleToggleSave}
               title={isSaved ? (lang === 'ru' ? 'В закладках' : 'Saved') : (lang === 'ru' ? 'Сохранить' : 'Save')}
-              className={`p-2 rounded-xl text-xs transition-all glass-pill cursor-pointer ${
-                isSaved ? 'text-amber-400 bg-amber-400/20 border-amber-400/30' : 'text-white/60 hover:text-white hover:bg-white/10'
+              className={`p-2 rounded-xl text-xs transition-all glass-pill border cursor-pointer ${
+                isSaved ? 'text-amber-400 bg-amber-400/20 border-amber-400/35' : 'text-white/70 hover:text-white border-white/10 hover:bg-white/15'
               }`}
             >
               <Bookmark size={16} className={isSaved ? 'fill-amber-400' : ''} />
             </button>
 
-            {/* PDF Export */}
             <button
               type="button"
               onClick={() => {
@@ -377,16 +313,15 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                 });
               }}
               title={lang === 'ru' ? 'Экспорт в PDF' : 'Export to PDF'}
-              className="p-2 text-white/60 hover:text-white rounded-xl glass-pill hover:bg-white/10 transition-all cursor-pointer"
+              className="hidden sm:flex p-2 text-white/70 hover:text-white rounded-xl glass-pill border border-white/10 hover:bg-white/15 transition-all cursor-pointer"
             >
               <FileDown size={16} />
             </button>
 
-            {/* Close Button */}
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-white/60 hover:text-white hover:bg-[#ff4d4d] hover:text-[#15101e] rounded-xl transition-all ml-0.5 cursor-pointer glass-pill"
+              className="p-2 text-white/75 hover:text-white hover:bg-[#ff4d4d] rounded-xl glass-pill border border-white/10 transition-all ml-0.5 cursor-pointer"
               title={lang === 'ru' ? 'Закрыть (ESC)' : 'Close (ESC)'}
             >
               <X size={18} />
@@ -394,10 +329,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
           </div>
         </div>
 
-        {/* Modal Scrollable Content: Title -> Text -> Full Media -> Reactions -> Comments */}
         <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-4">
-
-          {/* Pinned Badge */}
           {post.pinned && (
             <div className="flex items-center gap-1.5 text-xs font-black text-amber-400 uppercase tracking-widest bg-amber-400/10 border border-amber-400/20 px-3 py-1 rounded-full w-fit">
               <Pin size={12} className="rotate-45" />
@@ -405,31 +337,27 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
             </div>
           )}
 
-          {/* Post Title */}
           {displayTitle && (
             <h1 className="text-lg sm:text-xl font-black text-white tracking-tight leading-snug">
               {displayTitle}
             </h1>
           )}
 
-          {/* Post Content Body */}
           {displayContent && (
-            <div className="text-white/90 text-sm sm:text-base leading-relaxed break-words whitespace-pre-wrap">
+            <div className="text-white/90 text-sm sm:text-base leading-relaxed break-words">
               <MarkdownRenderer content={displayContent} />
             </div>
           )}
 
-          {/* Full Media Area (Uncropped, natural aspect ratio) */}
           {post.imageUrl && (
-            <div className="rounded-2xl overflow-hidden bg-[#0d0b14] border border-[#3d2b4f]/40 relative group/media select-none my-3">
-              {/* Media Controls Toolbar */}
+            <div className="rounded-2xl overflow-hidden glass-panel border border-white/15 relative group/media select-none my-3">
               {!isVideo && !embedVideo && (
-                <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-[#15101e]/85 backdrop-blur-md border border-[#3d2b4f]/60 rounded-xl p-1 shadow-lg opacity-80 group-hover/media:opacity-100 transition-opacity">
+                <div className="absolute top-3 right-3 z-20 flex items-center gap-1 glass-modal border border-white/20 rounded-2xl p-1.5 shadow-lg opacity-85 group-hover/media:opacity-100 transition-opacity">
                   <button
                     type="button"
                     onClick={() => setZoomLevel(prev => Math.min(3, prev + 0.25))}
                     title={lang === 'ru' ? 'Приблизить' : 'Zoom In'}
-                    className="p-1.5 text-white/70 hover:text-white hover:bg-[#251c35] rounded-lg transition-all"
+                    className="p-1.5 text-white/75 hover:text-white hover:bg-white/15 rounded-xl transition-all cursor-pointer"
                   >
                     <ZoomIn size={15} />
                   </button>
@@ -438,7 +366,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                     type="button"
                     onClick={() => setZoomLevel(prev => Math.max(0.5, prev - 0.25))}
                     title={lang === 'ru' ? 'Отдалить' : 'Zoom Out'}
-                    className="p-1.5 text-white/70 hover:text-white hover:bg-[#251c35] rounded-lg transition-all"
+                    className="p-1.5 text-white/75 hover:text-white hover:bg-white/15 rounded-xl transition-all cursor-pointer"
                   >
                     <ZoomOut size={15} />
                   </button>
@@ -448,7 +376,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                       type="button"
                       onClick={() => setZoomLevel(1)}
                       title={lang === 'ru' ? 'Сбросить масштаб' : 'Reset Zoom'}
-                      className="p-1.5 text-white/70 hover:text-white hover:bg-[#251c35] rounded-lg text-[11px] font-mono font-bold"
+                      className="p-1.5 text-white/75 hover:text-white hover:bg-white/15 rounded-xl text-[11px] font-mono font-bold tabular-nums cursor-pointer"
                     >
                       {Math.round(zoomLevel * 100)}%
                     </button>
@@ -458,8 +386,8 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                     type="button"
                     onClick={() => setPixelated(!pixelated)}
                     title={pixelated ? (lang === 'ru' ? 'Пиксельный режим' : 'Pixel Mode') : (lang === 'ru' ? 'Сглаживание' : 'Smooth Mode')}
-                    className={`p-1.5 rounded-lg transition-all flex items-center gap-1 text-[11px] font-bold ${
-                      pixelated ? 'bg-[#ff4d4d]/20 text-[#ff4d4d]' : 'text-white/60 hover:text-white hover:bg-[#251c35]'
+                    className={`p-1.5 rounded-xl transition-all flex items-center gap-1 text-[11px] font-bold cursor-pointer ${
+                      pixelated ? 'bg-[#ff4d4d]/20 text-[#ff4d4d]' : 'text-white/65 hover:text-white hover:bg-white/15'
                     }`}
                   >
                     <Layers size={13} />
@@ -472,7 +400,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       title={lang === 'ru' ? 'Скачать оригинал' : 'Download Original'}
-                      className="p-1.5 text-white/70 hover:text-white hover:bg-[#251c35] rounded-lg transition-all"
+                      className="p-1.5 text-white/75 hover:text-white hover:bg-white/15 rounded-xl transition-all"
                     >
                       <Download size={15} />
                     </a>
@@ -480,10 +408,9 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                 </div>
               )}
 
-              {/* Media Content Display */}
               <div className="w-full flex items-center justify-center p-1 bg-black/40">
                 {embedVideo ? (
-                  <div className="w-full aspect-video rounded-xl overflow-hidden border border-[#3d2b4f]">
+                  <div className="w-full aspect-video rounded-xl overflow-hidden border border-white/15">
                     <iframe
                       src={embedVideo.url}
                       title={post.title || 'Video'}
@@ -522,286 +449,49 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
             </div>
           )}
 
-          {/* Reactions Summary */}
-          <div className="flex items-center justify-between text-xs text-white/50 border-t border-b border-[#3d2b4f]/30 py-2.5">
-            <div className="flex items-center gap-1.5">
-              {topReactions.length > 0 ? (
-                <div className="flex items-center -space-x-1">
-                  {topReactions.map((r, i) => (
-                    <span
-                      key={r.emoji + i}
-                      className="w-6 h-6 rounded-full bg-[#251c35] border border-[#3d2b4f] flex items-center justify-center text-xs shadow"
-                    >
-                      {r.emoji}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <ThumbsUp size={15} className="text-blue-400" />
-              )}
-              <span className="font-bold text-white/80 ml-1.5">
-                {totalReactions > 0 ? `${totalReactions} ${lang === 'ru' ? 'реакций' : 'reactions'}` : (lang === 'ru' ? 'Будьте первым!' : 'Be the first!')}
+          {/* Summary */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/55 border-t border-b border-white/10 py-3">
+            <div className="inline-flex items-center gap-1.5 text-white/65">
+              <ThumbsUp size={15} className={likeCount > 0 ? 'text-blue-400' : 'text-white/45'} />
+              <span className="font-bold tabular-nums">
+                {likeCount > 0
+                  ? (lang === 'ru' ? `Нравится: ${likeCount}` : `${likeCount} likes`)
+                  : (lang === 'ru' ? 'Будьте первым!' : 'Be the first!')}
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span>{relevantComments.length} {lang === 'ru' ? 'комментариев' : 'comments'}</span>
+            <div className="flex items-center gap-2 tabular-nums text-white/50">
+              <span>{post.shares || 0} {lang === 'ru' ? 'репост.' : 'shares'}</span>
             </div>
           </div>
 
-          {/* Action Bar (Reactions, Bot, Share) */}
-          <div className="relative flex items-center justify-between gap-1.5">
-            {/* Like / Reaction Button */}
-            <div
-              className="relative flex-1"
-              onMouseEnter={() => setShowReactionPicker(true)}
-              onMouseLeave={() => setShowReactionPicker(false)}
-            >
-              <button
-                type="button"
-                onClick={() => onReact(post.id, userReaction?.emoji || '👍')}
-                className={`w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black transition-all ${
-                  userReaction
-                    ? `${userReaction.bg} ${userReaction.color}`
-                    : 'text-white/70 hover:text-white hover:bg-[#251c35]'
-                }`}
-              >
-                <span className="text-base">{userReaction ? userReaction.emoji : '👍'}</span>
-                <span>{userReaction ? (lang === 'ru' ? userReaction.labelRu : userReaction.labelEn) : (lang === 'ru' ? 'Нравится' : 'Like')}</span>
-              </button>
-
-              <AnimatePresence>
-                {showReactionPicker && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10, scale: 0.9 }}
-                    animate={{ opacity: 1, y: -45, scale: 1 }}
-                    exit={{ opacity: 0, y: 10, scale: 0.9 }}
-                    transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                    className="absolute left-0 -top-2 z-40 bg-[#0d0b14]/95 backdrop-blur-md border border-[#ff4d4d]/40 rounded-full px-3 py-1.5 shadow-2xl flex items-center gap-2"
-                  >
-                    {REACTION_TYPES.map((r) => (
-                      <motion.button
-                        key={r.name}
-                        type="button"
-                        whileHover={{ scale: 1.35, y: -4 }}
-                        whileTap={{ scale: 0.9 }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onReact(post.id, r.emoji);
-                          setShowReactionPicker(false);
-                        }}
-                        title={lang === 'ru' ? r.labelRu : r.labelEn}
-                        className="text-2xl transition-transform cursor-pointer select-none"
-                      >
-                        {r.emoji}
-                      </motion.button>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
+          {/* Action Bar: Default Like & Share */}
+          <div className="flex items-center justify-between gap-2 pt-1 pb-2">
             <button
               type="button"
-              onClick={handleSummonBotClick}
-              disabled={isSummoningBot}
-              title={lang === 'ru' ? 'Позвать Аха-Бота' : 'Summon Aha Bot'}
-              className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-fuchsia-600/20 to-purple-600/20 hover:from-fuchsia-600/35 hover:to-purple-600/35 border border-fuchsia-500/30 text-fuchsia-300 hover:text-white transition-all shadow-sm active:scale-95 disabled:opacity-60"
+              onClick={() => onReact(post.id, '👍')}
+              className={`flex-1 min-w-0 min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer active:scale-95 border whitespace-nowrap ${
+                hasLiked
+                  ? 'bg-blue-500/20 text-blue-300 border-blue-400/45 shadow-sm'
+                  : 'text-white/80 hover:text-white glass-pill border-white/15 hover:bg-white/15'
+              }`}
             >
-              <Bot size={16} className={`text-fuchsia-400 ${isSummoningBot ? 'animate-spin' : ''}`} />
-              <span>{isSummoningBot ? (lang === 'ru' ? 'Думает...' : 'Thinking...') : (lang === 'ru' ? 'Аха-Бот' : 'Aha Bot')}</span>
+              <ThumbsUp size={16} className={`shrink-0 ${hasLiked ? 'fill-blue-400/30 text-blue-400' : 'text-white/75'}`} />
+              <span className="truncate">{lang === 'ru' ? 'Нравится' : 'Like'}</span>
+              {likeCount > 0 && (
+                <span className="font-mono text-xs tabular-nums opacity-90">{likeCount}</span>
+              )}
             </button>
 
-            {/* Share */}
             <button
               type="button"
               onClick={handleShare}
-              className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-black text-white/70 hover:text-white hover:bg-[#251c35] transition-all"
+              className="flex-1 min-w-0 min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-black text-white/80 hover:text-white glass-pill border border-white/15 hover:bg-white/15 transition-all cursor-pointer active:scale-95 whitespace-nowrap"
             >
-              <Share2 size={16} />
-              <span>{lang === 'ru' ? 'Поделиться' : 'Share'}</span>
+              <Share2 size={16} className="shrink-0 text-blue-400" />
+              <span className="truncate">{lang === 'ru' ? 'Поделиться' : 'Share'}</span>
             </button>
           </div>
-
-          {/* Comments Header */}
-          <div className="pt-2">
-            <h3 className="text-sm font-black text-white uppercase tracking-wider mb-3 flex items-center gap-2">
-              <MessageSquare size={16} className="text-[#ff4d4d]" />
-              <span>{lang === 'ru' ? 'Обсуждение' : 'Discussion'}</span>
-              <span className="text-xs text-white/40 font-normal">({relevantComments.length})</span>
-            </h3>
-
-            {/* Comment Input Box */}
-            {user ? (
-              <div className="flex items-start gap-3 mb-4">
-                <img
-                  src={user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(user.displayName || 'User')}`}
-                  alt={user.displayName || 'User'}
-                  className="w-8 h-8 shrink-0 rounded-full border border-[#3d2b4f]/60 object-cover mt-1"
-                />
-                <div className="flex-1">
-                  <div className="bg-[#0d0b14] border border-[#3d2b4f]/50 focus-within:border-[#ff4d4d] rounded-2xl p-2.5 flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={commentInput}
-                      onChange={(e) => setCommentInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault();
-                          handleCommentSubmit();
-                        }
-                      }}
-                      placeholder={lang === 'ru' ? 'Написать комментарий...' : 'Write a comment...'}
-                      className="w-full bg-transparent text-sm text-white placeholder-white/40 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleCommentSubmit()}
-                      disabled={!commentInput.trim() || isSubmittingComment}
-                      className="p-1.5 bg-[#ff4d4d] text-[#15101e] rounded-xl font-bold transition-all disabled:opacity-30 hover:bg-white shrink-0"
-                    >
-                      <Send size={14} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-3 bg-[#0d0b14] rounded-2xl border border-[#3d2b4f]/30 mb-4 text-xs text-white/50">
-                <button
-                  onClick={() => window.dispatchEvent(new CustomEvent('openEmailLogin'))}
-                  className="text-[#ff4d4d] font-bold hover:underline"
-                >
-                  {lang === 'ru' ? 'Войдите' : 'Sign in'}
-                </button>
-                {lang === 'ru' ? ', чтобы участвовать в обсуждении' : ' to join the discussion'}
-              </div>
-            )}
-
-            <div className="space-y-3 pb-4">
-              {relevantComments.length === 0 ? (
-                <p className="text-xs text-white/40 text-center py-4 italic">
-                  {lang === 'ru' ? 'Комментариев пока нет. Напишите первый отзыв!' : 'No comments yet. Write the first response!'}
-                </p>
-              ) : (
-                relevantComments.map((comment) => (
-                  <div key={comment.id} className="flex items-start gap-2.5">
-                    <img
-                      src={comment.authorPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(comment.authorName)}&background=1c1528&color=fff`}
-                      alt={comment.authorName}
-                      onClick={() => onOpenProfile?.(comment.authorId, comment.authorName)}
-                      className="w-8 h-8 shrink-0 rounded-full border border-[#3d2b4f]/60 cursor-pointer object-cover mt-0.5"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="bg-[#0d0b14]/90 border border-[#3d2b4f]/30 rounded-2xl px-3.5 py-2.5">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span
-                            onClick={() => onOpenProfile?.(comment.authorId, comment.authorName)}
-                            className="text-xs font-black text-white hover:text-[#ff4d4d] cursor-pointer"
-                          >
-                            {comment.authorName}
-                          </span>
-                          {comment.isBot && (
-                            <span className="text-[9px] bg-fuchsia-500/20 text-fuchsia-400 border border-fuchsia-500/30 px-1.5 py-0.2 rounded font-black uppercase">
-                              BOT
-                            </span>
-                          )}
-                          <span className="text-[10px] text-white/40">
-                            <TimeAgo date={comment.createdAt} lang={lang} />
-                          </span>
-                        </div>
-
-                        {editingCommentId === comment.id ? (
-                          <div className="space-y-2 mt-1">
-                            <input
-                              type="text"
-                              value={editCommentText}
-                              onChange={(e) => setEditCommentText(e.target.value)}
-                              className="w-full bg-[#15101e] border border-[#ff4d4d]/40 rounded-xl p-2 text-xs text-white"
-                            />
-                            <div className="flex gap-2">
-                              <button
-                                onClick={() => setEditingCommentId(null)}
-                                className="text-[10px] font-bold text-white/40 hover:text-white"
-                              >
-                                {lang === 'ru' ? 'Отмена' : 'Cancel'}
-                              </button>
-                              <button
-                                onClick={() => {
-                                  if (onEditComment && editCommentText.trim()) {
-                                    onEditComment(comment.id, editCommentText.trim());
-                                    setEditingCommentId(null);
-                                  }
-                                }}
-                                className="text-[10px] font-black text-[#ff4d4d] hover:underline"
-                              >
-                                {lang === 'ru' ? 'Сохранить' : 'Save'}
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <p className="text-xs text-white/85 whitespace-pre-wrap break-words leading-relaxed">
-                            {comment.content}
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Comment Actions: Reply, Like, Delete */}
-                      <div className="flex items-center gap-3 px-2 mt-1 text-[11px] text-white/40 font-semibold">
-                        <button
-                          onClick={() => {
-                            if (user) {
-                              setReplyingToId(replyingToId === comment.id ? null : comment.id);
-                            } else {
-                              window.dispatchEvent(new CustomEvent('openEmailLogin'));
-                            }
-                          }}
-                          className="hover:text-white transition-colors"
-                        >
-                          {lang === 'ru' ? 'Ответить' : 'Reply'}
-                        </button>
-
-                        {(user?.uid === comment.authorId || canModerate) && onDeleteComment && (
-                          <button
-                            onClick={() => onDeleteComment(comment.id, post.id)}
-                            className="hover:text-red-400 text-white/30 transition-colors"
-                          >
-                            {lang === 'ru' ? 'Удалить' : 'Delete'}
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Reply Input Box */}
-                      {replyingToId === comment.id && (
-                        <div className="mt-2 pl-4 flex items-center gap-2">
-                          <input
-                            type="text"
-                            value={replyInput}
-                            onChange={(e) => setReplyInput(e.target.value)}
-                            placeholder={`${lang === 'ru' ? 'Ответ для' : 'Reply to'} @${comment.authorName}...`}
-                            className="flex-1 bg-[#0d0b14] border border-[#3d2b4f]/60 rounded-xl px-3 py-1.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#ff4d4d]"
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && !e.shiftKey) {
-                                e.preventDefault();
-                                handleCommentSubmit(comment.id);
-                              }
-                            }}
-                          />
-                          <button
-                            onClick={() => handleCommentSubmit(comment.id)}
-                            disabled={!replyInput.trim() || isSubmittingComment}
-                            className="p-1.5 bg-[#ff4d4d] text-[#15101e] rounded-xl font-bold disabled:opacity-30"
-                          >
-                            <Send size={12} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
         </div>
       </motion.div>
     </div>

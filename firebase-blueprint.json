@@ -183,6 +183,20 @@
         "timestamp": { "type": "string", "format": "date-time" }
       },
       "required": ["adminUid", "action", "actionType"]
+    },
+    "custom_reactions": {
+      "title": "Custom Reaction",
+      "description": "User-created custom reactions for posts, theories, and blogs.",
+      "type": "object",
+      "properties": {
+        "emoji": { "type": "string", "maxLength": 16 },
+        "label": { "type": "string", "maxLength": 32 },
+        "color": { "type": "string", "maxLength": 16 },
+        "createdBy": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["emoji", "label", "createdBy", "createdAt"]
     }
   },
   "firestore": {
@@ -221,6 +235,10 @@
     "/admin_audit_logs/{logId}": {
       "schema": "admin_audit_logs",
       "description": "Audit history of admin actions."
+    },
+    "/custom_reactions/{reactionId}": {
+      "schema": "custom_reactions",
+      "description": "Community custom reactions."
     }
   }
 }

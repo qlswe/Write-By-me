@@ -271,7 +271,7 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
               type="button"
               onClick={handleDownloadPdf}
               disabled={isGenerating}
-              className="px-4 sm:px-5 py-2 bg-[#ff4d4d] hover:bg-[#ff4d4d]/90 text-[#15101e] text-xs font-black uppercase tracking-wider rounded-xl shadow-[0_0_20px_rgba(255,77,77,0.35)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95 shrink-0"
+              className="px-4 sm:px-5 py-2 bg-[#ff4d4d] hover:bg-[#ff4d4d]/90 text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-[0_0_20px_rgba(255,77,77,0.35)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 active:scale-95 shrink-0"
             >
               {isGenerating ? (
                 <RefreshCw size={15} className="animate-spin" />
@@ -319,7 +319,7 @@ export const ArticlePdfPreviewModal: React.FC<ArticlePdfPreviewModalProps> = ({
                   onClick={() => setTheme(tOption.id as PdfTheme)}
                   className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     theme === tOption.id
-                      ? 'bg-[#ff4d4d] text-[#15101e] shadow-sm font-black'
+                      ? 'bg-[#ff4d4d] text-white shadow-sm font-black'
                       : 'text-gray-400 hover:text-white hover:bg-white/5'
                   }`}
                 >

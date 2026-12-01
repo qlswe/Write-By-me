@@ -1,6 +1,6 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { X, Save, Video, Camera, Link as LinkIcon, Plus, Trash2 } from 'lucide-react';
+import { X, Save, Video, Camera, Link as LinkIcon, Plus, Trash2, Clock, BookOpen } from 'lucide-react';
 import { doc, setDoc, addDoc, collection } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../hooks/useAuth';
@@ -14,6 +14,7 @@ import { CustomSelect } from '../ui/CustomSelect';
 import { MarkdownEditorToolbar } from '../ui/MarkdownEditorToolbar';
 import { MarkdownRenderer } from '../ui/MarkdownRenderer';
 import { sanitizeBlogPost } from '../../utils/sanitizer';
+import { calculateReadingStats } from '../../utils/time';
 
 interface BlogEditorProps {
   post?: any;
@@ -97,6 +98,10 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
 
   const canUndo = (historyPast[currentLang] || []).length > 0;
   const canRedo = (historyFuture[currentLang] || []).length > 0;
+
+  const readingStats = useMemo(() => {
+    return calculateReadingStats(content[currentLang], summary[currentLang], currentLang);
+  }, [content, summary, currentLang]);
 
   const [isSaving, setIsSaving] = useState(false);
 
@@ -254,7 +259,7 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
                   key={l}
                   onClick={() => setCurrentLang(l as Language)}
                   className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[8px] sm:text-[10px] font-black uppercase tracking-widest transition-all shrink-0 flex-1 sm:flex-none ${
-                    currentLang === l ? 'bg-[#ff4d4d] text-[#15101e]' : 'text-white/40 hover:text-white'
+                    currentLang === l ? 'bg-[#ff4d4d] text-white' : 'text-white/50 hover:text-white'
                   }`}
                 >
                   {l}
@@ -349,7 +354,7 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
                   <button
                     type="button"
                     onClick={handleInsertMediaTagToContent}
-                    className="bg-[#ff4d4d]/20 border border-[#ff4d4d]/40 text-[#ff4d4d] hover:bg-[#ff4d4d] hover:text-[#15101e] px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition-all"
+                    className="bg-[#ff4d4d]/20 border border-[#ff4d4d]/40 text-[#ff4d4d] hover:bg-[#ff4d4d] hover:text-white px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition-all cursor-pointer"
                   >
                     <Plus size={14} />
                     {lang === 'ru' ? 'Вставить в текст' : 'Insert into Text'}
@@ -370,7 +375,7 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
                 <button
                   type="button"
                   onClick={handleApplyUrl}
-                  className="bg-[#ff4d4d] text-[#15101e] font-black text-xs px-4 py-2 rounded-xl hover:bg-white transition-all"
+                  className="bg-[#ff4d4d] text-white font-black text-xs px-4 py-2 rounded-xl hover:bg-white hover:text-[#15101e] transition-all cursor-pointer"
                 >
                   ОК
                 </button>
@@ -465,25 +470,46 @@ export const BlogEditor: React.FC<BlogEditorProps> = ({ post, onClose, lang }) =
         </div>
 
         {/* Footer */}
-        <div className="p-4 sm:p-8 bg-[#251c35]/50 border-t border-[#3d2b4f]/30 flex flex-col sm:flex-row justify-end items-center gap-4 sm:gap-6 shrink-0">
-          <button
-            onClick={onClose}
-            className="w-full sm:w-auto text-[10px] sm:text-xs font-black text-white/60 hover:text-white uppercase tracking-[0.2em] transition-colors py-2"
+        <div className="p-4 sm:p-8 bg-[#251c35]/50 border-t border-[#3d2b4f]/30 flex flex-col sm:flex-row justify-between items-center gap-4 sm:gap-6 shrink-0">
+          <div
+            className="flex items-center gap-3 text-xs bg-[#15101e]/60 px-4 py-2 rounded-2xl border border-white/10"
+            title={readingStats.tooltip}
           >
-            {t.cancel}
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={isSaving}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 sm:gap-3 bg-[#ff4d4d] text-[#15101e] px-6 sm:px-10 py-3 sm:py-4 rounded-xl sm:rounded-2xl font-black uppercase tracking-widest text-[10px] sm:text-xs hover:bg-white hover:scale-105 active:scale-95 transition-all disabled:opacity-50 shadow-[0_0_30px_rgba(255,77,77,0.3)]"
-          >
-            {isSaving ? (
-              <div className="w-5 h-5 border-2 border-[#15101e] border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <Save size={20} />
-            )}
-            {isSaving ? t.saving : t.saveBtn}
-          </button>
+            <div className="flex items-center gap-1.5 font-bold text-[#ff4d4d]">
+              <Clock size={14} />
+              <span>{readingStats.timeLabel}</span>
+            </div>
+            <span className="text-white/20">•</span>
+            <div className="flex items-center gap-1.5 text-white/70 font-medium">
+              <BookOpen size={14} className="text-purple-400" />
+              <span>{readingStats.wordCount.toLocaleString()} {readingStats.wordsLabel}</span>
+            </div>
+            <span className="text-white/20 hidden md:inline">•</span>
+            <span className="text-[11px] text-white/40 font-mono hidden md:inline">
+              {readingStats.charCount.toLocaleString()} {lang === 'ru' ? 'симв.' : 'chars'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-4 sm:gap-6 w-full sm:w-auto justify-end">
+            <button
+              onClick={onClose}
+              className="w-full sm:w-auto text-[10px] sm:text-xs font-black text-white/60 hover:text-white uppercase tracking-[0.2em] transition-colors py-2"
+            >
+              {t.cancel}
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={isSaving}
+              className="w-full sm:w-auto flex items-center justify-center gap-2 sm:gap-3 bg-[#ff4d4d] text-white px-6 sm:px-10 py-3 sm:py-4 rounded-xl sm:rounded-2xl font-black uppercase tracking-widest text-[10px] sm:text-xs hover:bg-white hover:text-[#15101e] hover:scale-105 active:scale-95 transition-all disabled:opacity-50 shadow-[0_0_30px_rgba(255,77,77,0.3)] cursor-pointer"
+            >
+              {isSaving ? (
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <Save size={20} />
+              )}
+              {isSaving ? t.saving : t.saveBtn}
+            </button>
+          </div>
         </div>
       </motion.div>
     </div>

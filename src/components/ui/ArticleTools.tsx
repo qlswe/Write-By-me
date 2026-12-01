@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { BookOpen, Copy, Check, Quote, FileText, List, Eye, Clock, Hash, Share2, Sparkles, CheckCircle2 } from 'lucide-react';
+import { BookOpen, Copy, Check, Quote, FileText, List, Eye, Clock, Hash, Share2, Sparkles, CheckCircle2, AlignLeft } from 'lucide-react';
 import { Language } from '../../data/translations';
 import { extractPlainText } from './MarkdownRenderer';
 import { ModalPortal } from './ModalPortal';
+import { calculateReadingStats } from '../../utils/time';
 
 interface ArticleToolsProps {
   title: string;
@@ -14,33 +15,43 @@ interface ArticleToolsProps {
   authorName?: string;
 }
 
-export const ArticleReadingMeta: React.FC<{ htmlContent: string; lang: Language }> = ({ htmlContent, lang }) => {
+export const ArticleReadingMeta: React.FC<{ htmlContent: string; lang: Language; summary?: string }> = ({ htmlContent, lang, summary }) => {
   const stats = useMemo(() => {
+    return calculateReadingStats(htmlContent, summary, lang);
+  }, [htmlContent, summary, lang]);
 
-    const text = extractPlainText(htmlContent);
-    const charCount = text.length;
-    const wordCount = text.split(/\s+/).filter(Boolean).length;
-
-    const readingMinutes = Math.max(1, Math.ceil(wordCount / 180));
-
-    return { charCount, wordCount, readingMinutes };
-  }, [htmlContent]);
+  const charsLabel = useMemo(() => {
+    if (lang === 'ru') return 'символов';
+    if (lang === 'by') return 'сімвалаў';
+    if (lang === 'de') return 'Zeichen';
+    if (lang === 'fr') return 'caractères';
+    if (lang === 'zh') return '字符';
+    return 'chars';
+  }, [lang]);
 
   return (
-    <div className="flex flex-wrap items-center gap-3 text-xs text-white/50 bg-[#1f172b]/80 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-[#3d2b4f]/60 print:hidden">
-      <div className="flex items-center gap-1.5 font-semibold text-[#ff4d4d]">
+    <div
+      className="flex flex-wrap items-center gap-3 text-xs text-white/60 bg-[#1f172b]/80 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-[#3d2b4f]/60 print:hidden"
+      title={stats.tooltip}
+    >
+      <div className="flex items-center gap-1.5 font-bold text-[#ff4d4d]">
         <Clock size={14} />
-        <span>~{stats.readingMinutes} {lang === 'ru' ? 'мин чтения' : 'min read'}</span>
+        <span>{stats.timeLabel}</span>
       </div>
       <span className="text-white/20">•</span>
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 font-medium">
         <BookOpen size={14} className="text-purple-400" />
-        <span>{stats.wordCount.toLocaleString()} {lang === 'ru' ? 'слов' : 'words'}</span>
+        <span>{stats.wordCount.toLocaleString()} {stats.wordsLabel}</span>
       </div>
       <span className="text-white/20">•</span>
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 text-white/45">
         <Hash size={14} className="text-cyan-400" />
-        <span>{stats.charCount.toLocaleString()} {lang === 'ru' ? 'символов' : 'chars'}</span>
+        <span>{stats.charCount.toLocaleString()} {charsLabel}</span>
+      </div>
+      <span className="text-white/20 hidden sm:inline">•</span>
+      <div className="hidden sm:flex items-center gap-1 text-[11px] text-white/40 font-mono">
+        <AlignLeft size={12} className="text-white/30" />
+        <span>{lang === 'ru' ? `~${stats.wpm} слов/мин` : (lang === 'zh' ? `~300字/分` : `~${stats.wpm} wpm`)}</span>
       </div>
     </div>
   );
@@ -124,7 +135,7 @@ export const ArticleCitationModal: React.FC<ArticleToolsProps & { isOpen: boolea
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`flex-1 py-2 px-4 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                   activeTab === tab.id
-                    ? 'bg-[#ff4d4d] text-[#15101e] shadow-lg shadow-[#ff4d4d]/20'
+                    ? 'bg-[#ff4d4d] text-white shadow-lg shadow-[#ff4d4d]/20'
                     : 'text-white/60 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -141,11 +152,11 @@ export const ArticleCitationModal: React.FC<ArticleToolsProps & { isOpen: boolea
 
             <button
               onClick={() => copyCitation(activeTab)}
-              className="mt-4 w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#ff4d4d]/10 hover:bg-[#ff4d4d] text-[#ff4d4d] hover:text-[#15101e] border border-[#ff4d4d]/30 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
+              className="mt-4 w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#ff4d4d]/10 hover:bg-[#ff4d4d] text-[#ff4d4d] hover:text-white border border-[#ff4d4d]/30 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
             >
               {copiedFormat === activeTab ? (
                 <>
-                  <CheckCircle2 size={16} className="text-green-400 group-hover:text-[#15101e]" />
+                  <CheckCircle2 size={16} className="text-green-400 group-hover:text-white" />
                   <span>{lang === 'ru' ? 'Скопировано в буфер обмена!' : 'Copied to Clipboard!'}</span>
                 </>
               ) : (

@@ -346,7 +346,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
               onClick={() => setFilter('success')}
               className={`px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1 ${
                 filter === 'success'
-                  ? 'bg-emerald-500 text-[#15101e] shadow-md shadow-emerald-500/20 font-black'
+                  ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20 font-black'
                   : 'bg-white/5 text-emerald-400/70 hover:text-emerald-300 hover:bg-emerald-500/10'
               }`}
             >
@@ -358,7 +358,7 @@ export const SecurityActivityLogSection: React.FC<SecurityActivityLogSectionProp
               onClick={() => setFilter('failed')}
               className={`px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1 ${
                 filter === 'failed'
-                  ? 'bg-red-500 text-[#15101e] shadow-md shadow-red-500/20 font-black'
+                  ? 'bg-red-500 text-white shadow-md shadow-red-500/20 font-black'
                   : 'bg-white/5 text-red-400/70 hover:text-red-300 hover:bg-red-500/10'
               }`}
             >

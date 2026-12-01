@@ -138,7 +138,7 @@ export const Changelog: React.FC<ChangelogProps> = ({ lang }) => {
 
         <button
           onClick={generatePatchNotesPDF}
-          className="flex items-center gap-2 bg-[#ff4d4d] hover:bg-white text-[#15101e] px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(255,77,77,0.3)] cursor-pointer"
+          className="flex items-center gap-2 bg-[#ff4d4d] hover:bg-white text-white hover:text-[#15101e] px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(255,77,77,0.3)] cursor-pointer"
         >
           <FileText size={16} />
           {lang === 'ru' ? 'Скачать Patch Notes (PDF)' : 'Download Patch Notes (PDF)'}

@@ -182,7 +182,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               disabled={!feedbackText.trim()}
               className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
                 feedbackType === 'bug'
-                  ? 'bg-[#ff4d4d] text-[#15101e] hover:bg-white'
+                  ? 'bg-[#ff4d4d] text-white hover:bg-white hover:text-[#15101e]'
                   : 'bg-[#8b5cf6] text-white hover:bg-white hover:text-[#15101e]'
               }`}
             >

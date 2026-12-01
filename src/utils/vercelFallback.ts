@@ -10,18 +10,16 @@ try {
   // We use a custom URL in case it's not present in the config, guessing by project ID.
   const rtdbUrl = 'https://wbm-static-default-rtdb.europe-west1.firebasedatabase.app';
   dbFallback = getDatabase(app, rtdbUrl);
-} catch (e) {
-  console.error("Failed to initialize RTDB fallback", e);
+} catch {
+  // Ignore RTDB fallback init errors silently
 }
 
-const handleDbError = (err: any) => {
-  console.warn("RTDB Fallback connection error:", err);
+const handleDbError = (_err?: unknown) => {
   consecutiveFailures++;
   if (consecutiveFailures >= 3) {
-    console.error("Fallback circuit breaker tripped. Disabling.");
     circuitBreakerTripped = true;
     window.dispatchEvent(new CustomEvent('aha_toast', { detail: 'Fallback is unavailable. Reverting to Firestore.' }));
-    localStorage.removeItem('aha_quota_fallback'); 
+    localStorage.removeItem('aha_quota_fallback');
   }
 };
 

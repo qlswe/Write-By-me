@@ -205,8 +205,8 @@ const PromoCard = React.memo(({
           onClick={onCopyClick}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md cursor-pointer ${
             copied
-              ? 'bg-emerald-500 text-[#15101e] shadow-emerald-500/30'
-              : 'bg-[#ff4d4d] text-[#15101e] hover:bg-white hover:text-[#15101e] shadow-[#ff4d4d]/20'
+              ? 'bg-emerald-500 text-white shadow-emerald-500/30'
+              : 'bg-[#ff4d4d] text-white hover:bg-white hover:text-[#15101e] shadow-[#ff4d4d]/20'
           }`}
           title={t.copyToClipboard || 'Copy to clipboard'}
         >
@@ -401,7 +401,7 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
             href="https://hsr.hoyoverse.com/gift"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-[#ff4d4d] hover:bg-white text-[#15101e] px-4 py-2.5 rounded-2xl font-black uppercase tracking-wider text-xs shadow-[0_0_20px_rgba(255,77,77,0.25)] transition-all hover:scale-105 active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-2 bg-[#ff4d4d] hover:bg-white text-white hover:text-[#15101e] px-4 py-2.5 rounded-2xl font-black uppercase tracking-wider text-xs shadow-[0_0_20px_rgba(255,77,77,0.25)] transition-all hover:scale-105 active:scale-95 cursor-pointer"
           >
             <ExternalLink size={14} />
             <span>{loc('Сайт Hoyoverse', 'Hoyoverse Site')}</span>
@@ -483,7 +483,7 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
           </div>
           <button
             type="submit"
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#ff4d4d] hover:bg-white text-[#15101e] text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-md shrink-0 flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#ff4d4d] hover:bg-white text-white hover:text-[#15101e] text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-md shrink-0 flex items-center justify-center gap-2"
           >
             <Sparkles size={14} />
             <span>{loc('Проверить / Отметить', 'Verify & Claim')}</span>
@@ -520,13 +520,13 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
               onClick={() => setActiveFilter(f.id)}
               className={`px-3.5 py-2 rounded-2xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer border ${
                 activeFilter === f.id
-                  ? 'bg-[#ff4d4d] border-[#ff4d4d] text-[#15101e] shadow-md shadow-[#ff4d4d]/20'
-                  : 'glass-pill border-white/10 text-white/50 hover:text-white hover:border-white/20'
+                  ? 'bg-[#ff4d4d] border-[#ff4d4d] text-white shadow-md shadow-[#ff4d4d]/20'
+                  : 'glass-pill border-white/10 text-white/60 hover:text-white hover:border-white/20'
               }`}
             >
               <span>{loc(f.labelRu, f.labelEn)}</span>
               {f.count !== undefined && (
-                <span className={`ml-1.5 px-2 py-0.5 rounded-full text-[10px] ${activeFilter === f.id ? 'bg-[#15101e]/30 text-[#15101e]' : 'bg-white/10 text-white/60'}`}>
+                <span className={`ml-1.5 px-2 py-0.5 rounded-full text-[10px] ${activeFilter === f.id ? 'bg-black/25 text-white' : 'bg-white/10 text-white/60'}`}>
                   {f.count}
                 </span>
               )}
@@ -585,7 +585,7 @@ export const PromoSection: React.FC<PromoSectionProps> = ({
           </p>
           <button
             onClick={() => { setSearchQuery(''); setActiveFilter('all'); }}
-            className="mt-2 px-4 py-2 rounded-xl bg-[#ff4d4d] text-[#15101e] text-xs font-black uppercase tracking-wider cursor-pointer shadow-md"
+            className="mt-2 px-4 py-2 rounded-xl bg-[#ff4d4d] text-white text-xs font-black uppercase tracking-wider cursor-pointer shadow-md"
           >
             {loc('Сбросить фильтры', 'Reset filters')}
           </button>
